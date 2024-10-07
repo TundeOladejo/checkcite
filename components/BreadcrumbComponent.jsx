@@ -17,7 +17,7 @@ const BreadcrumbComponent = () => {
   const previousSegment = pathSegments[pathSegments.length - 2];
 
   return (
-    <div className="flex flex-col gap-2 pt-4">
+    <div className="flex flex-col gap-2">
       {/* <h3 className="text-2xl font-bold capitalize">{lastSegment}</h3> */}
       <Breadcrumb>
         <BreadcrumbList>

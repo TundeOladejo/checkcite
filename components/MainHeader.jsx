@@ -35,9 +35,9 @@ const MainHeader = ({ data }) => {
         <Button
           variant="outline"
           size="icon"
-          className="hidden md:flex ml-auto h-8 w-8"
+          className="hidden md:flex ml-auto h-8 w-8 border-none shadow-none"
         >
-          <Bell className="h-4 w-4" />
+          <Bell className="h-5 w-5" />
           <span className="sr-only">Toggle notifications</span>
         </Button>
         <DropdownMenu>

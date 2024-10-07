@@ -43,7 +43,6 @@ const LoginForm = () => {
   });
 
   const handleSubmit = async (data) => {
-    console.log(data);
     window.location.href = "/login/authentication";
   };
 

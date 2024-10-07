@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { IoAdd } from "react-icons/io5";
-import { LuCog } from "react-icons/lu";
+import { HiOutlineCog6Tooth } from "react-icons/hi2";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
 import { faker } from "@faker-js/faker";
@@ -77,12 +77,12 @@ const Page = () => {
 
         <div className="flex gap-4 justify-between">
           <Button className="bg-[#D22779] max-w-[109px] md:w-full" size="xl">
-            <span className="flex gap-2 items-center">
+            <span className="flex gap-1 items-center">
               <IoAdd className="h-4 w-4" /> Add User
             </span>
           </Button>
           <Button variant="outline" size="xl" className="px-4">
-            <LuCog className="h-6 w-6" />
+            <HiOutlineCog6Tooth className="h-6 w-6" />
           </Button>
         </div>
       </div>
