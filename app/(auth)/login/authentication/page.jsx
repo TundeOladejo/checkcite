@@ -4,7 +4,7 @@ import AuthenticationForm from "@/components/AuthenticationForm";
 
 const page = () => {
   return (
-    <div className="h-full p-6 mx-auto flex flex-col justify-center items-center gap-4">
+    <div className="h-screen p-6 mx-auto flex flex-col gap-4">
       <div className="container mx-auto flex gap-12 items-center justify-between md:justify-start">
         <Link href="/">
           <Image

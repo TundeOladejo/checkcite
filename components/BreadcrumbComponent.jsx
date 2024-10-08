@@ -6,7 +6,6 @@ import {
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbList,
-  BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 
@@ -16,26 +15,31 @@ const BreadcrumbComponent = () => {
   const lastSegment = pathSegments[pathSegments.length - 1];
   const previousSegment = pathSegments[pathSegments.length - 2];
 
+  // Check if the current path is nested (has more than one segment)
+  const isNestedPath = pathSegments.length > 1;
+
   return (
     <div className="flex flex-col gap-2">
-      {/* <h3 className="text-2xl font-bold capitalize">{lastSegment}</h3> */}
       <Breadcrumb>
         <BreadcrumbList>
-          {lastSegment && (
+          {isNestedPath && previousSegment && (
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <h3 className="capitalize text-lg text-[#333333]">{lastSegment}</h3>
+                <Link href={`/${previousSegment}`} className="capitalize text-md text-[#4E5D6C]">
+                  {previousSegment}
+                </Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
           )}
-          {/* <BreadcrumbSeparator />
+          {/* Conditionally render the separator only if previousSegment is not empty */}
+          {previousSegment && <BreadcrumbSeparator />}
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
-              <Link className="capitalize" href={pathname}>
+              <Link className="capitalize text-md text-[#333333]" href={pathname}>
                 {lastSegment}
               </Link>
             </BreadcrumbLink>
-          </BreadcrumbItem> */}
+          </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
     </div>
