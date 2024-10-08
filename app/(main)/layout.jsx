@@ -2,16 +2,6 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import {
-  LayoutDashboard,
-  Users,
-  FileAudio,
-  FileText,
-  Speech,
-  CalendarClock,
-} from "lucide-react";
-import { FaPeopleRoof, FaPeopleLine } from "react-icons/fa6";
-import { IoIosChatbubbles } from "react-icons/io";
 import { LuClipboardCheck } from "react-icons/lu";
 import { HiOutlinePresentationChartBar } from "react-icons/hi2";
 import { HiOutlineOfficeBuilding } from "react-icons/hi";
@@ -24,7 +14,7 @@ import { usePathname } from "next/navigation";
 const navLinks = [
   {
     label: "Dashboard",
-    icon: <HiOutlinePresentationChartBar className="h-6 w-6" /> ,
+    icon: <HiOutlinePresentationChartBar className="h-6 w-6" />,
     href: "/dashboard",
   },
   {
@@ -49,7 +39,9 @@ const navLinks = [
   },
 ];
 
-export default function layout({ params, children }) {
+export default function Layout({ params, children }) {
+  const pathname = usePathname();
+
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
       <div className="hidden border-r bg-white md:block">
@@ -66,35 +58,31 @@ export default function layout({ params, children }) {
           </div>
           <div className="flex-1">
             <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
-            <p className="p-6 font-semibold text-[#AAB1B8]">Main Menu</p>
-            <div className="grid gap-4">
-            {navLinks.map((item, index) => {
-                const pathname = usePathname();
-                return (
+              <p className="p-6 font-semibold text-[#AAB1B8]">Main Menu</p>
+              <div className="grid gap-4">
+                {navLinks.map((item, index) => (
                   <Link
                     key={index}
                     href={item.href}
                     className={`${
-                      item.href === pathname
+                      pathname.startsWith(item.href)
                         ? "text-[#D22779] bg-[#FCF2F7] rounded-lg font-bold border border-[#D22779]"
-                        : "hover:bg-slate-100 hover:rounded "
+                        : "hover:bg-slate-100 hover:rounded"
                     } py-4 px-6 flex items-center gap-4 capitalize font-normal transition-all`}
                   >
                     {item.icon}
                     {item.label}
                   </Link>
-                );
-              })}
-            </div>
-
+                ))}
+              </div>
             </nav>
           </div>
         </div>
       </div>
       <div className="flex flex-col">
         <MainHeader data={navLinks} />
-        <div className="container mx-auto">
-          <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
+        <div className="container mx-auto h-[calc(100vh-60px)]">
+          <main className="flex flex-1 flex-col gap-4 p-2 lg:gap-6 lg:p-6 overflow-auto">
             {children}
           </main>
         </div>

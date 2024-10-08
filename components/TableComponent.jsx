@@ -79,12 +79,11 @@ export default function TableComponent({
 
   return (
     <div className="flex flex-col gap-4">
-      <ScrollArea className="w-full whitespace-nowrap rounded-md border">
+      <ScrollArea className="w-full max-h-[400px] overflow-y-auto whitespace-nowrap rounded-md border">
         <div className="overflow-x-auto">
           <Table className="table-auto min-w-full divide-y divide-gray-200 bg-white shadow-md">
             <TableHeader>
               <TableRow className="bg-[#F9F9FA] text-gray-600 text-sm leading-normal">
-                {/* <TableHead>S/N</TableHead> */}
                 {dataHead.map((item, index) => (
                   <TableHead key={index}>{item.label}</TableHead>
                 ))}
@@ -127,20 +126,17 @@ export default function TableComponent({
                       >
                         {item.key === "name" ? (
                           <div className="flex items-center gap-3">
-                            {/* Image */}
                             <Image
-                              src={row[item.key].image} // Assuming the image URL is in the row[item.key].image
+                              src={row[item.key].image}
                               alt={row[item.key].name}
                               width={48}
                               height={48}
                               className="w-10 h-10 rounded-full"
                             />
                             <div className="flex flex-col">
-                              {/* Name */}
                               <span className="font-semibold">
                                 {row[item.key].name}
                               </span>
-                              {/* Email */}
                               <span className="text-sm text-gray-500">
                                 {row[item.key].email}
                               </span>

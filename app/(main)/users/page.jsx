@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { IoAdd } from "react-icons/io5";
 import { HiOutlineCog6Tooth } from "react-icons/hi2";
@@ -11,7 +12,6 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -66,7 +66,7 @@ const Page = () => {
   };
 
   return (
-    <section className="grid gap-4">
+    <section className="grid gap-4 h-full">
       <div className="flex flex-col gap-4 md:flex-row justify-between">
         <div className="min-w-0 flex-auto">
           <p className="text-xl font-semibold leading-6 text-gray-900">Users</p>
@@ -76,13 +76,19 @@ const Page = () => {
         </div>
 
         <div className="flex gap-4 justify-between">
-          <Button className="bg-[#D22779] max-w-[109px] md:w-full" size="xl">
-            <span className="flex gap-1 items-center">
+          <Button
+            asChild
+            className="bg-[#D22779] max-w-[109px] md:w-full"
+            size="xl"
+          >
+            <Link href="/users/add-user">
               <IoAdd className="h-4 w-4" /> Add User
-            </span>
+            </Link>
           </Button>
-          <Button variant="outline" size="xl" className="px-4">
-            <HiOutlineCog6Tooth className="h-6 w-6" />
+          <Button asChild variant="outline" size="xl" className="px-4">
+            <Link href="/users/manage-users">
+              <HiOutlineCog6Tooth className="h-6 w-6" />
+            </Link>
           </Button>
         </div>
       </div>
@@ -120,7 +126,7 @@ const Page = () => {
         </div>
       </div>
 
-      <div className="grid w-full grid-cols-1 mt-4">
+      <div className="grid w-full grid-cols-1 mt-4 overflow-auto">
         {loading ? (
           <Skeleton className="w-full h-[400px] rounded" />
         ) : (
