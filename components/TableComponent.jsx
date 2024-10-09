@@ -120,7 +120,7 @@ export default function TableComponent({
                     }}
                   >
                     {dataHead.map((item, index) => (
-                      <TableCell key={index} className="px-4 py-4 font-medium text-sm max-w-[300px]">
+                      <TableCell key={index} className="px-4 py-4 font-medium text-sm max-w-[400px]">
                       {item.key === "name" ? (
                         <div className="flex items-center gap-3">
                           <Image
@@ -130,7 +130,7 @@ export default function TableComponent({
                             height={48}
                             className="w-10 h-10 rounded-full"
                           />
-                          <div className="flex flex-col max-w-[150px]">
+                          <div className="flex flex-col max-w-[400px]">
                             <span className="font-semibold truncate" title={row[item.key].name}>
                               {row[item.key].name}
                             </span>

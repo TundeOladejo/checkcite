@@ -61,7 +61,7 @@ const EditDataModal = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen} className="bg-transparent border-none border-separate rounded-lg">
-      <DialogContent className="sm:max-w-[430px] h-screen p-0 border-none rounded-lg">
+      <DialogContent className="sm:max-w-[430px]  md:h-screen p-0 border-none rounded-lg">
         <div className="bg-white w-full max-w-lg mx-auto shadow-lg rounded-lg">
             <div className="relative bg-[#D22779] h-32 flex justify-center rounded-t-lg">
               <DialogClose asChild>

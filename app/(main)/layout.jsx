@@ -82,7 +82,7 @@ export default function Layout({ params, children }) {
       <div className="flex flex-col">
         <MainHeader data={navLinks} />
         <main className="container mx-auto h-[calc(100vh-60px)]">
-          <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 overflow-auto h-full">
+          <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 overflow-auto h-5/6 md:h-full">
             {children}
           </div>
         </main>

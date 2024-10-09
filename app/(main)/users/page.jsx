@@ -48,7 +48,7 @@ const Page = () => {
 
   useEffect(() => {
     setTimeout(() => {
-      setUsers(generateFakeUsers(37));
+      setUsers(generateFakeUsers(24));
       setLoading(false);
     }, 1000);
   }, []);
