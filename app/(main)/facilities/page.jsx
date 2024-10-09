@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { IoAdd } from "react-icons/io5";
+import { IoAdd, IoFilterOutline } from "react-icons/io5";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
 import { faker } from "@faker-js/faker";
@@ -32,7 +32,12 @@ const tableConfigs = {
 const generateFakeFacilities = (numUsers) => {
   return Array.from({ length: numUsers }, () => ({
     facility: faker.lorem.word(),
-    type: faker.helpers.arrayElement(["Branch", "POS", "Charge Station", "Swap Station"]),
+    type: faker.helpers.arrayElement([
+      "Branch",
+      "POS",
+      "Charge Station",
+      "Swap Station",
+    ]),
     location: faker.location.state(),
     status: faker.helpers.arrayElement(["Active", "Inactive", "Maintenance"]),
   }));
@@ -63,27 +68,25 @@ const Page = () => {
   };
 
   return (
-    <section className="grid gap-4 h-full">
-      <div className="flex flex-col gap-4 md:flex-row justify-between">
-        <div className="min-w-0 flex-auto">
+    <section className="grid gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="md:col-span-2">
           <p className="text-xl font-semibold leading-6 text-gray-900">
             Facilities
           </p>
-          <p className="mt-1 truncate text-md leading-5 text-gray-500">
-          Add and manage facility across different locations.
+          <p className="mt-1 truncate text-sm leading-5 text-gray-500">
+            Add and manage facility across different locations.
           </p>
         </div>
 
-        <div className="flex gap-4 justify-between">
-          <Button
-            asChild
-            className="bg-[#D22779] max-w-[109px] md:w-full"
-            size="xl"
-          >
-            <Link href="/users/add-user">
-              <IoAdd className="h-4 w-4" /> Add Facility
-            </Link>
-          </Button>
+        <div>
+          <div className="flex justify-between md:justify-end gap-4">
+            <Button asChild className="bg-[#D22779]" size="xl">
+              <Link href="#">
+                <IoAdd className="h-5 w-5" /> Add Facility
+              </Link>
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -102,6 +105,7 @@ const Page = () => {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="xl">
+                <IoFilterOutline className="h-6 w-6 md:hidden" />
                 <span className="sr-only sm:not-sr-only sm:whitespace-nowrap text-sm font-bold ">
                   Filter by:
                 </span>
