@@ -9,7 +9,7 @@ const Page = () => {
   return (
     <section>
       <Tabs defaultValue="roles" className="w-full">
-        <TabsList>
+        <TabsList className="gap-4">
           <TabsTrigger value="roles">Roles</TabsTrigger>
           <TabsTrigger value="permissions">Permissions</TabsTrigger>
           <TabsTrigger value="invitations">Invitations</TabsTrigger>

@@ -82,7 +82,7 @@ const InvitationsPage = () => {
   };
 
   return (
-    <div className="flex flex-col gap-4 md:flex-row justify-between">
+    <div className="flex flex-col gap-4 md:flex-row justify-between mt-8">
       <div className="min-w-0 flex-auto">
         <p className="text-xl font-semibold leading-6 text-gray-900">
           Invitations
@@ -163,7 +163,7 @@ const InvitationsPage = () => {
                 className="mb-1 text-sm font-medium text-gray-700"
                 htmlFor="validFor"
               >
-                Valid For
+                Valid Until
               </label>
               <Select
                 value={validFor}
@@ -185,14 +185,14 @@ const InvitationsPage = () => {
           </div>
 
           {/* Submit Button */}
-          <Button className="bg-[#D22779] md:w-1/5" size="xl">
+          <Button variant="outline" className="border-[#D22779] text-[#D22779] md:w-1/5" size="xl">
             <>
               <IoIosLink className="h-4 w-4 mr-2" /> Create Link
             </>
           </Button>
         </form>
 
-        <div className="flex justify-between items-center">
+        <div className="flex justify-between items-center mt-20">
           <div className="relative flex-col gap-2 md:grow-0">
             <Search className="absolute left-2.5 top-4 h-4 w-4 text-muted-foreground" />
             <Input
