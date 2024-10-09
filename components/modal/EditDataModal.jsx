@@ -85,7 +85,7 @@ const EditDataModal = ({
             </div>
 
             <form onSubmit={handleSubmit}>
-              <ScrollArea className="h-[400px] rounded-md p-5">
+              <ScrollArea className="h-[500px] rounded-md p-5">
               <div className="border-t border-gray-200 my-8"></div>
                 {inputs.map((input, index) => (
                   <div key={index} className="mb-4">
