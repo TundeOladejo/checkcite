@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -24,8 +25,10 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { IoAdd } from "react-icons/io5";
+import { FiArrowLeft } from "react-icons/fi";
 
 const Page = () => {
+  const router = useRouter();
   const [invites, setInvites] = useState([
     { email: "", role: "", facility: [] },
   ]);
@@ -96,18 +99,25 @@ const Page = () => {
   };
 
   return (
-    <section className="overflow-y-auto p-4">
+    <section className="overflow-y-auto">
       <div className="flex flex-col gap-4 md:flex-row justify-between">
-        <div className="min-w-0 flex-auto">
-          <p className="text-xl font-semibold leading-6 text-gray-900">
-            Add User
-          </p>
-          <p className="mt-1 truncate text-md leading-5 text-gray-500">
-            Send up to 10 invite links at once.
-          </p>
+        <div className="border-b md:border-b-0 pb-5 min-w-0 flex gap-4 items-center justify-between">
+          <div className="md:hidden">
+            <Button variant="outline" size="icon" onClick={() => router.back()}>
+              <FiArrowLeft className="h-4 w-4" />
+            </Button>
+          </div>
+          <div className="flex flex-col">
+            <p className="text-xl font-semibold leading-6 text-gray-900">
+              Add User
+            </p>
+            <p className="hidden md:flex mt-1 truncate text-md leading-5 text-gray-500">
+              Send up to 10 invite links at once.
+            </p>
+          </div>
         </div>
 
-        <div className="flex gap-4 justify-between">
+        <div className="hidden md:flex gap-4 justify-between">
           <Button
             className="bg-[#D22779] max-w-[109px] md:w-full"
             size="xl"
@@ -118,12 +128,15 @@ const Page = () => {
         </div>
       </div>
 
-      <div className="mt-8">
+      <div className="mt-5">
         {invites.map((invite, index) => (
-          <div key={index} className="flex-col md:flex-row gap-2 mb-4">
-            <div className="flex gap-4 items-end">
+          <div
+            key={index}
+            className="flex-col md:flex-row gap-2 mb-4 border-b md:border-b-0 pb-8 md:pb-0"
+          >
+            <div className="flex flex-col md:flex-row gap-4 items-center md:items-end">
               {/* Email Input */}
-              <div className="w-full md:w-2/5">
+              <div className="w-full md:w-2/5 order-2 md:order-1">
                 <label className="block text-sm font-medium text-gray-700">
                   Email <span className="text-[#D22779]">*</span>
                 </label>
@@ -139,7 +152,7 @@ const Page = () => {
               </div>
 
               {/* Role Selection using Select */}
-              <div className="w-full md:w-1/5">
+              <div className="w-full md:w-1/5 order-3 md:order-2">
                 <label className="block text-sm font-medium text-gray-700">
                   Role <span className="text-[#D22779]">*</span>
                 </label>
@@ -163,7 +176,7 @@ const Page = () => {
               </div>
 
               {/* Assign to Facility using Combobox */}
-              <div className="w-full md:w-2/5">
+              <div className="w-full md:w-2/5 order-4 md:order-3">
                 <label className="block text-sm font-medium text-gray-700">
                   Assign to Facility (optional)
                 </label>
@@ -225,13 +238,16 @@ const Page = () => {
                 </Popover>
               </div>
 
-              <Button
-                variant="ghost"
-                className="px-4 text-sm md:w-1/12 text-[#D22779]"
-                onClick={() => handleRemoveInvite(index)}
-              >
-                Remove
-              </Button>
+              <div className="w-full md:w-auto order-1 md:order-4 flex items-center justify-between">
+                <p className="md:hidden font-bold">User {index + 1}</p>
+                <Button
+                  variant="ghost"
+                  className="px-4 text-sm md:w-1/12 text-[#D22779]"
+                  onClick={() => handleRemoveInvite(index)}
+                >
+                  Remove
+                </Button>
+              </div>
             </div>
           </div>
         ))}
@@ -249,6 +265,16 @@ const Page = () => {
             </span>
           </Button>
         )}
+      </div>
+
+      <div className="flex md:hidden gap-4 justify-between mt-8">
+        <Button
+          className="bg-[#D22779] w-full"
+          size="xl"
+          onClick={handleSubmit}
+        >
+          Submit
+        </Button>
       </div>
     </section>
   );

@@ -86,12 +86,12 @@ const PermissionsPage = () => {
 
   return (
     <div className="flex flex-col gap-4 mt-8">
-      <div className="flex flex-col gap-4 md:flex-row justify-between items-center">
+      <div>
         <div className="min-w-0 flex-auto">
           <p className="text-xl font-semibold leading-6 text-gray-900">
             Permissions
           </p>
-          <p className="mt-1 truncate leading-5 text-[#4E5D6C]">
+          <p className="mt-1 leading-5 text-[#4E5D6C]">
             Permissions define what users have access to based on their role.
           </p>
         </div>

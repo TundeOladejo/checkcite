@@ -57,7 +57,7 @@ const RolesPage = () => {
       <div className="flex flex-col gap-4 md:flex-row justify-between mt-8">
         <div className="min-w-0 flex-auto">
           <p className="text-xl font-semibold leading-6 text-gray-900">Roles</p>
-          <p className="mt-1 truncate leading-5 text-[#4E5D6C]">
+          <p className="mt-1 leading-5 text-[#4E5D6C]">
             Roles determine the level of access each user is granted.
           </p>
         </div>

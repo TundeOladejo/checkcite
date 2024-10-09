@@ -90,7 +90,9 @@ const InvitationsPage = () => {
         <p className="mt-1 truncate text-md leading-5 text-gray-500">
           Invite guest users and manage invitations.
         </p>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 mt-4">
+
+
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4 mt-8">
           {/* Input fields in a row */}
           <div className="flex flex-col md:flex-row gap-4">
             {/* Invitation Title Input */}
@@ -178,7 +180,6 @@ const InvitationsPage = () => {
                   <SelectItem value="1-day">1 Day</SelectItem>
                   <SelectItem value="7-days">7 Days</SelectItem>
                   <SelectItem value="30-days">30 Days</SelectItem>
-                  {/* Add more validity options as needed */}
                 </SelectContent>
               </Select>
             </div>

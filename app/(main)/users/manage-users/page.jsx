@@ -8,28 +8,30 @@ import InvitationsPage from "@/components/manage-users/InvitationsPage";
 const Page = () => {
   return (
     <section>
-      <Tabs defaultValue="roles" className="w-full">
-        <TabsList className="gap-4">
-          <TabsTrigger value="roles">Roles</TabsTrigger>
-          <TabsTrigger value="permissions">Permissions</TabsTrigger>
-          <TabsTrigger value="invitations">Invitations</TabsTrigger>
-        </TabsList>
+      <div className="container max-w-sm md:max-w-full">
+        <Tabs defaultValue="roles" className="">
+          <TabsList className="grid md:gap-4 grid-cols-3 w-full md:max-w-sm">
+            <TabsTrigger value="roles">Roles</TabsTrigger>
+            <TabsTrigger value="permissions">Permissions</TabsTrigger>
+            <TabsTrigger value="invitations">Invitations</TabsTrigger>
+          </TabsList>
 
-        {/* Roles Tab */}
-        <TabsContent value="roles">
+          {/* Roles Tab */}
+          <TabsContent value="roles">
             <RolesPage />
-        </TabsContent>
+          </TabsContent>
 
-        {/* Permissions Tab */}
-        <TabsContent value="permissions">
-          <PermissionsPage/>
-        </TabsContent>
+          {/* Permissions Tab */}
+          <TabsContent value="permissions">
+            <PermissionsPage />
+          </TabsContent>
 
-        {/* Invitations Tab */}
-        <TabsContent value="invitations">
-          <InvitationsPage />
-        </TabsContent>
-      </Tabs>
+          {/* Invitations Tab */}
+          <TabsContent value="invitations">
+            <InvitationsPage />
+          </TabsContent>
+        </Tabs>
+      </div>
     </section>
   );
 };
