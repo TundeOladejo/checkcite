@@ -90,7 +90,7 @@ const RolesPage = () => {
         <p className="text-lg font-semibold leading-6 text-gray-900">
           Custom Roles
         </p>
-        <p className="mt-1 truncate text-md leading-5 text-gray-500">
+        <p className="mt-1 text-md leading-5 text-gray-500">
           These are roles with permissions that fall outside of the default
           scope.
         </p>
