@@ -48,7 +48,7 @@ const AuthenticationForm = () => {
 
   return (
     <div className="w-full h-screen flex mx-auto items-center justify-center">
-      <div className="w-full max-w-md h-4/5">
+      <div className="w-full max-w-md">
         <div className="mb-8">
           <Button variant="outline" size="icon" onClick={() => router.back()}>
             <FiArrowLeft className="h-4 w-4" />

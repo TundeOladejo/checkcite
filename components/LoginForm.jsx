@@ -48,7 +48,7 @@ const LoginForm = () => {
 
   return (
     <div className="h-screen flex mx-auto items-center justify-center">
-      <div className="w-full max-w-sm h-4/5">
+      <div className="w-full max-w-sm">
         <p className="text-4xl font-semibold mb-6">
          Log in to your checkCITE account
         </p>

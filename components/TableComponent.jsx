@@ -79,9 +79,9 @@ export default function TableComponent({
 
   return (
     <div className="flex flex-col gap-4">
-      <ScrollArea className="w-full max-h-[400px] overflow-y-auto whitespace-nowrap rounded-md border">
+      <ScrollArea className="w-full overflow-y-auto whitespace-nowrap rounded-md border">
         <div className="overflow-x-auto">
-          <Table className="table-auto min-w-full divide-y divide-gray-200 bg-white shadow-md">
+          <Table className="table-auto w-full divide-y divide-gray-200 bg-white shadow-md">
             <TableHeader>
               <TableRow className="bg-[#F9F9FA] text-gray-600 text-sm leading-normal">
                 {dataHead.map((item, index) => (
@@ -120,32 +120,30 @@ export default function TableComponent({
                     }}
                   >
                     {dataHead.map((item, index) => (
-                      <TableCell
-                        key={index}
-                        className="font-medium text-wrap py-4"
-                      >
-                        {item.key === "name" ? (
-                          <div className="flex items-center gap-3">
-                            <Image
-                              src={row[item.key].image}
-                              alt={row[item.key].name}
-                              width={48}
-                              height={48}
-                              className="w-10 h-10 rounded-full"
-                            />
-                            <div className="flex flex-col">
-                              <span className="font-semibold">
-                                {row[item.key].name}
-                              </span>
-                              <span className="text-sm text-gray-500">
-                                {row[item.key].email}
-                              </span>
-                            </div>
+                      <TableCell key={index} className="px-4 py-4 font-medium text-sm max-w-[300px]">
+                      {item.key === "name" ? (
+                        <div className="flex items-center gap-3">
+                          <Image
+                            src={row[item.key].image}
+                            alt={row[item.key].name}
+                            width={48}
+                            height={48}
+                            className="w-10 h-10 rounded-full"
+                          />
+                          <div className="flex flex-col max-w-[150px]">
+                            <span className="font-semibold truncate" title={row[item.key].name}>
+                              {row[item.key].name}
+                            </span>
+                            <span className="text-sm text-gray-500 truncate" title={row[item.key].email}>
+                              {row[item.key].email}
+                            </span>
                           </div>
-                        ) : (
-                          row[item.key]
-                        )}
-                      </TableCell>
+                        </div>
+                      ) : (
+                        row[item.key]
+                      )}
+                    </TableCell>
+
                     ))}
                   </TableRow>
                 ))
@@ -164,7 +162,7 @@ export default function TableComponent({
                 href="#"
                 onClick={goToPreviousPage}
                 disabled={currentPage === 1}
-                className={"border"}
+                className={"border rounded-lg"}
               />
             </PaginationItem>
             <div className="flex gap-2">
@@ -190,7 +188,7 @@ export default function TableComponent({
                 href="#"
                 onClick={goToNextPage}
                 disabled={currentPage === totalPages}
-                className={"border"}
+                className={"border rounded-lg"}
               />
             </PaginationItem>
           </PaginationContent>

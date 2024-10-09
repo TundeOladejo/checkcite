@@ -3,7 +3,7 @@ export const adminUserConfigs = [
         type: "text",
         id: "email",
         name: "email",
-        label: "Email",
+        label: "Email Address",
         placeholder: "johndoe@example.com",
         required: true,
       },

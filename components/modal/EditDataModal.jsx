@@ -60,45 +60,36 @@ const EditDataModal = ({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="sm:max-w-[500px]">
-        <DialogHeader>
-          <DialogTitle>{dialogBtnTitle}</DialogTitle>
-          <DialogDescription>
-            Make changes to the record here. Click save when done.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="fixed inset-0 bg-gray-800 bg-opacity-50 flex justify-center items-center">
-          <div className="bg-white w-full max-w-lg mx-auto shadow-lg">
-            <div className="relative bg-[#D22779] h-32 flex justify-center">
+    <Dialog open={isOpen} onOpenChange={setIsOpen} className="bg-transparent border-none border-separate rounded-lg">
+      <DialogContent className="sm:max-w-[430px] h-screen p-0 border-none rounded-lg">
+        <div className="bg-white w-full max-w-lg mx-auto shadow-lg rounded-lg">
+            <div className="relative bg-[#D22779] h-32 flex justify-center rounded-t-lg">
               <DialogClose asChild>
                 <button
-                  className="absolute top-4 right-4 text-white text-xl"
+                  className="absolute top-4 right-4 text-white text-xl border rounded p-3"
                   aria-label="Close"
                 >
-                  <IoClose />
+                  <IoClose className="h-4 w-4"/>
                 </button>
               </DialogClose>
 
-              <div className="absolute -bottom-12 w-24 h-24 rounded-full bg-gray-200 border-4 overflow-hidden"></div>
+              <div className="absolute -bottom-12 w-20 h-20 rounded-full bg-[#F9F9FA] overflow-hidden"></div>
             </div>
 
             <div className="mt-12 text-center p-4">
               {/* Make sure to access the correct fields of the selectedRow object */}
-              <h2 className="text-2xl font-bold">
+              <h2 className="text-xl font-bold">
                 {selectedRow?.name?.name || "Name"}
               </h2>
-              <p className="text-gray-600">{selectedRow?.role || "Role"}</p>
+              <p className="text-gray-600 text-sm">{selectedRow?.role || "Role"}</p>
             </div>
-
-            <div className="border-t border-gray-200 my-4"></div>
 
             <form onSubmit={handleSubmit}>
               <ScrollArea className="h-[400px] rounded-md p-5">
+              <div className="border-t border-gray-200 my-8"></div>
                 {inputs.map((input, index) => (
                   <div key={index} className="mb-4">
-                    <Label htmlFor={input.id}>{input.label}</Label>
+                    <Label htmlFor={input.id} className="text-[#4E5D6C]">{input.label}</Label>
 
                     {input.type === "textarea" ? (
                       <textarea
@@ -182,7 +173,6 @@ const EditDataModal = ({
               </ScrollArea>
             </form>
           </div>
-        </div>
       </DialogContent>
     </Dialog>
   );

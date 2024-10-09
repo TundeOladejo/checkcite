@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { IoAdd } from "react-icons/io5";
+import { IoAdd, IoFilterOutline } from "react-icons/io5";
 import { HiOutlineCog6Tooth } from "react-icons/hi2";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
@@ -66,30 +66,32 @@ const Page = () => {
   };
 
   return (
-    <section className="grid gap-4 h-full">
-      <div className="flex flex-col gap-4 md:flex-row justify-between">
-        <div className="min-w-0 flex-auto">
+    <section className="grid gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="md:col-span-2">
           <p className="text-xl font-semibold leading-6 text-gray-900">Users</p>
-          <p className="mt-1 truncate text-md leading-5 text-gray-500">
+          <p className="mt-1 truncate text-sm md:text-md leading-5 text-gray-500">
             Add and manage user profiles, roles, and permissions.
           </p>
         </div>
 
-        <div className="flex gap-4 justify-between">
+        <div className="">
+          <div className="flex justify-between md:justify-end gap-4">
           <Button
             asChild
-            className="bg-[#D22779] max-w-[109px] md:w-full"
+            className="bg-[#D22779]"
             size="xl"
           >
             <Link href="/users/add-user">
-              <IoAdd className="h-4 w-4" /> Add User
+              <IoAdd className="h-5 w-5" /> Add User
             </Link>
           </Button>
-          <Button asChild variant="outline" size="xl" className="px-4">
+          <Button asChild variant="outline" size="xl">
             <Link href="/users/manage-users">
               <HiOutlineCog6Tooth className="h-6 w-6" />
             </Link>
           </Button>
+          </div>
         </div>
       </div>
 
@@ -107,7 +109,8 @@ const Page = () => {
         <div className="flex gap-4">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="xl">
+              <Button variant="outline" size="xl" className="px">
+              <IoFilterOutline className="h-6 w-6 md:hidden" />
                 <span className="sr-only sm:not-sr-only sm:whitespace-nowrap text-sm font-bold ">
                   Filter by:
                 </span>
