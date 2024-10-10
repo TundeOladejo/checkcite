@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { Bell, CircleUser, Menu, Search } from "lucide-react";
+import { Bell } from "lucide-react";
 import BreadcrumbComponent from "@/components/BreadcrumbComponent";
 import { Button } from "@/components/ui/button";
 import {
@@ -86,14 +86,13 @@ const MainHeader = ({ data }) => {
       {/* Bottom Navigation Bar for Mobile */}
       <nav className="fixed bottom-0 left-0 right-0 bg-white border-t md:hidden flex justify-between items-center p-2">
         {data.map((item, index) => {
-          const fullPath = `/admin/main/${item.href}`;
           return (
             <Link
               key={index}
               href={item.href}
               className={`${
-                fullPath === pathname
-                  ? "text-black"
+                pathname.startsWith(item.href)
+                  ? "text-[#D22779]"
                   : "text-gray-500 hover:text-black"
               } flex flex-col items-center justify-center w-full capitalize font-medium transition-all`}
             >

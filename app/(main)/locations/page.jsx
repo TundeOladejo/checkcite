@@ -18,6 +18,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import { adminUserConfigs } from "@/components/input-configs/ActivityConfigs";
+import AddDataModal from "@/components/modal/AddDataModal";
+import { addLocationConfigs } from "@/components/input-configs/AddDataConfigs";
 
 const tableConfigs = {
   locations: [
@@ -70,15 +72,7 @@ const Page = () => {
 
         <div>
         <div className="flex justify-between md:justify-end gap-4">
-          <Button
-            asChild
-            className="bg-[#D22779]"
-            size="xl"
-          >
-            <Link href="#">
-              <IoAdd className="h-5 w-5" /> Add Location
-            </Link>
-          </Button>
+          <AddDataModal dialogBtnTitle="Add Location" dialogTitle="Add a location" inputs={addLocationConfigs} />
         </div>
         </div>
       </div>
