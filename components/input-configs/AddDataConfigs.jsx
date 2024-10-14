@@ -12,9 +12,9 @@ export const addLocationConfigs = [
     name: "state",
     label: "State",
     options: [
-      { value: "admin", label: "Admin" },
-      { value: "supervisor", label: "Supervisor" },
-      { value: "inspector", label: "Inspector" },
+      { value: "kano", label: "Kano" },
+      { value: "lagos", label: "Lagos" },
+      { value: "oyo", label: "Oyo" },
     ],
     required: true,
   },
