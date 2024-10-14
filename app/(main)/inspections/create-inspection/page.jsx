@@ -367,7 +367,7 @@ const Page = () => {
         )}
 
         {formValues.type && (
-          <div className="flex justify-end mt-8">
+          <div className="flex justify-end my-8">
             <Button asChild className="bg-[#D22779]" size="xl">
               <Link href="/inspections">Create Inspection</Link>
             </Button>
