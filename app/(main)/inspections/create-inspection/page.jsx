@@ -243,9 +243,15 @@ const Page = () => {
 
         {formValues.type && (
           <div className="mt-8 border rounded-lg">
-            <h3 className="text-lg font-semibold p-4 bg-[#FCFCFC] rounded-lg">
+            <div className="flex p-4 bg-[#FCFCFC] rounded-lg">
+            <p className="w-2/3">
               Questions
-            </h3>
+            </p>
+            <p className="w-1/3">
+              Answer Type
+            </p>
+            </div>
+
 
             <Accordion type="multiple">
               {visibleTypes.map(
