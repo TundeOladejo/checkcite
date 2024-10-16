@@ -61,7 +61,7 @@ const Page = () => {
 
   useEffect(() => {
     setTimeout(() => {
-      setInspections(generateFakeInspections(7));
+      setInspections(generateFakeInspections(0));
       setLoading(false);
     }, 1000);
   }, []);
@@ -146,6 +146,9 @@ const Page = () => {
             dataHead={tableConfigs.inspections}
             dataRows={filteredData.inspections}
             inputs={adminUserConfigs}
+            emptyStatusIcon=""
+            emptyStatusTitle="You haven’t created inspections"
+            emptyStatusDescription="All inspections you create can be seen and managed here."
           />
         )}
       </div>

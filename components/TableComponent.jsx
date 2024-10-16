@@ -1,5 +1,7 @@
 import { useState } from "react";
 import Image from "next/image";
+import { MoreVertical } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   Pagination,
   PaginationContent,
@@ -16,17 +18,28 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import { FaBoxOpen } from "react-icons/fa6";
+import TableModal from "./modal/TableModal";
 import EditDataModal from "./modal/EditDataModal";
 
 export default function TableComponent({
   dataHead,
   dataRows,
   dataFields,
+  hasAction,
   handleDelete,
   handleUpdate,
   inputs,
+  emptyStatusIcon,
+  emptyStatusTitle,
+  emptyStatusDescription,
   onSubmit,
 }) {
   const [currentPage, setCurrentPage] = useState(1);
@@ -85,8 +98,11 @@ export default function TableComponent({
             <TableHeader>
               <TableRow className="bg-[#F9F9FA] text-gray-600 text-sm leading-normal">
                 {dataHead.map((item, index) => (
-                  <TableHead key={index}>{item.label}</TableHead>
+                  <TableHead className="px-4" key={index}>
+                    {item.label}
+                  </TableHead>
                 ))}
+                {hasAction ? <TableHead></TableHead> : null}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -98,14 +114,10 @@ export default function TableComponent({
                   >
                     <div className="flex flex-col">
                       <div className="flex justify-center text-center">
-                        <FaBoxOpen className="h-24 w-24 text-rose-500" />
+                        {emptyStatusIcon}
                       </div>
-                      <p className="text-2xl font-bold">
-                        You haven’t added users
-                      </p>
-                      <p>
-                        All users you add will appear, and can be managed here.
-                      </p>
+                      <p className="text-xl font-bold mt-2">{emptyStatusTitle}</p>
+                      <p className="text-sm">{emptyStatusDescription}</p>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -116,35 +128,81 @@ export default function TableComponent({
                     className="cursor-pointer"
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleEdit(row);
+                      handleViewDetails(row);
                     }}
                   >
                     {dataHead.map((item, index) => (
-                      <TableCell key={index} className="px-4 py-4 font-medium text-sm max-w-[400px]">
-                      {item.key === "name" ? (
-                        <div className="flex items-center gap-3">
-                          <Image
-                            src={row[item.key].image}
-                            alt={row[item.key].name}
-                            width={48}
-                            height={48}
-                            className="w-10 h-10 rounded-full"
-                          />
-                          <div className="flex flex-col max-w-[400px]">
-                            <span className="font-semibold truncate" title={row[item.key].name}>
-                              {row[item.key].name}
-                            </span>
-                            <span className="text-sm text-gray-500 truncate" title={row[item.key].email}>
-                              {row[item.key].email}
-                            </span>
+                      <TableCell
+                        key={index}
+                        className="px-4 py-4 font-medium text-sm max-w-[400px] capitalize"
+                      >
+                        {item.key === "name" ? (
+                          <div className="flex items-center gap-3">
+                            <Image
+                              src={row[item.key].image}
+                              alt={row[item.key].name}
+                              width={48}
+                              height={48}
+                              className="w-10 h-10 rounded-full"
+                            />
+                            <div className="flex flex-col max-w-[400px]">
+                              <span
+                                className="font-semibold truncate"
+                                title={row[item.key].name}
+                              >
+                                {row[item.key].name}
+                              </span>
+                              <span
+                                className="text-sm text-gray-500 truncate"
+                                title={row[item.key].email}
+                              >
+                                {row[item.key].email}
+                              </span>
+                            </div>
                           </div>
-                        </div>
-                      ) : (
-                        row[item.key]
-                      )}
-                    </TableCell>
-
+                        ) : (
+                          row[item.key]
+                        )}
+                      </TableCell>
                     ))}
+
+                    {hasAction ? (
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              aria-haspopup="true"
+                              size="icon"
+                              variant="ghost"
+                            >
+                              <MoreVertical className="h-4 w-4" />
+                              <span className="sr-only">Toggle menu</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem
+                              className="cursor-pointer"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleEdit(row);
+                              }}
+                            >
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              className="cursor-pointer"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDelete(row);
+                              }}
+                            >
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    ) : null}
                   </TableRow>
                 ))
               )}
@@ -194,6 +252,15 @@ export default function TableComponent({
           </PaginationContent>
         </Pagination>
       )}
+
+      <TableModal
+        row={selectedRow}
+        fields={dataFields}
+        setSelectedRow={setSelectedRow}
+        modalOpen={modalOpen}
+        setModalOpen={setModalOpen}
+        handleUpdate={handleUpdate}
+      />
 
       <EditDataModal
         dialogBtnTitle="Edit Record"

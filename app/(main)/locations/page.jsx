@@ -1,12 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { IoAdd, IoFilterOutline } from "react-icons/io5";
+import Image from "next/image";
+import { IoFilterOutline } from "react-icons/io5";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
-import { faker } from "@faker-js/faker";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -17,9 +16,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
-import { adminUserConfigs } from "@/components/input-configs/ActivityConfigs";
 import AddDataModal from "@/components/modal/AddDataModal";
 import { addLocationConfigs } from "@/components/input-configs/AddDataConfigs";
+import { db } from "@/lib/firebase";
+import { collection, addDoc, getDocs } from "firebase/firestore";
 
 const tableConfigs = {
   locations: [
@@ -28,12 +28,14 @@ const tableConfigs = {
   ],
 };
 
-// Generate fake locations data
-const generateFakeLocations = (numUsers) => {
-  return Array.from({ length: numUsers }, () => ({
-    address: faker.location.streetAddress({ useFullAddress: true }),
-    state: faker.location.state(),
-  }));
+const tableModalConfigs = {
+  locationsFields: {
+    title: "address",
+    id: "id",
+    dataFields: [
+      { label: "State", key: "state" },
+    ],
+  },
 };
 
 const Page = () => {
@@ -41,11 +43,17 @@ const Page = () => {
   const [loading, setLoading] = useState(true);
   const [locations, setLocations] = useState([]);
 
+  // Function to fetch locations from Firestore
+  const fetchLocations = async () => {
+    const querySnapshot = await getDocs(collection(db, "locations"));
+    const fetchedLocations = querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    setLocations(fetchedLocations);
+  };
+
   useEffect(() => {
-    setTimeout(() => {
-      setLocations(generateFakeLocations(15));
-      setLoading(false);
-    }, 1000);
+    setLoading(true);
+    fetchLocations(); // Fetch locations on mount
+    setLoading(false); // Set loading to false after fetching
   }, []);
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
@@ -53,27 +61,28 @@ const Page = () => {
   const filteredData = {
     locations: locations.filter(
       (location) =>
-        location.address.toLowerCase().includes(searchTerm.toLowerCase()) || // Search in role
-        location.state.toLowerCase().includes(searchTerm.toLowerCase()) // Search in facility
+        location.address.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        location.state.toLowerCase().includes(searchTerm.toLowerCase())
     ),
+  };
+
+  const handleAddLocation = async (locationData) => {
+    await addDoc(collection(db, "locations"), locationData);
+    fetchLocations(); // Refresh the list after adding
   };
 
   return (
     <section className="grid gap-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="md:col-span-2">
-          <p className="text-xl font-semibold leading-6 text-gray-900">
-            Locations
-          </p>
-          <p className="mt-1 truncate text-sm leading-5 text-gray-500">
-            Add and manage facility locations.
-          </p>
+          <p className="text-xl font-semibold leading-6 text-gray-900">Locations</p>
+          <p className="mt-1 truncate text-sm leading-5 text-gray-500">Add and manage facility locations.</p>
         </div>
 
         <div>
-        <div className="flex justify-between md:justify-end gap-4">
-          <AddDataModal dialogBtnTitle="Add Location" dialogTitle="Add a location" inputs={addLocationConfigs} />
-        </div>
+          <div className="flex justify-between md:justify-end gap-4">
+            <AddDataModal dialogBtnTitle="Add Location" dialogTitle="Add a location" inputs={addLocationConfigs} onSubmit={handleAddLocation} />
+          </div>
         </div>
       </div>
 
@@ -92,18 +101,14 @@ const Page = () => {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="xl">
-              <IoFilterOutline className="h-6 w-6 md:hidden" />
-                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap text-sm font-bold ">
-                  Filter by:
-                </span>
+                <IoFilterOutline className="h-6 w-6 md:hidden" />
+                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap text-sm font-bold">Filter by:</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Filter by</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuCheckboxItem checked>
-                Active
-              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem checked>Active</DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem>Draft</DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem>Archived</DropdownMenuCheckboxItem>
             </DropdownMenuContent>
@@ -118,7 +123,18 @@ const Page = () => {
           <TableComponent
             dataHead={tableConfigs.locations}
             dataRows={filteredData.locations}
-            inputs={adminUserConfigs}
+            dataFields={tableModalConfigs.locationsFields}
+            hasAction={true}
+            emptyStatusIcon={
+              <Image
+                src="/location_empty.svg"
+                alt="Image"
+                width={56}
+                height={64}
+              />
+            }
+            emptyStatusTitle="You haven’t added facilities"
+            emptyStatusDescription="All facilities you add can be seen and managed here."
           />
         )}
       </div>

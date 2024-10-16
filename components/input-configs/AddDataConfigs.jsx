@@ -1,75 +1,101 @@
-export const addLocationConfigs = [
-  {
-    type: "text",
-    id: "country",
-    name: "country",
-    label: "Country",
-    placeholder: "Nigeria",
-  },
-  {
-    type: "select",
-    id: "state",
-    name: "state",
-    label: "State",
-    options: [
-      { value: "kano", label: "Kano" },
-      { value: "lagos", label: "Lagos" },
-      { value: "oyo", label: "Oyo" },
-    ],
-    required: true,
-  },
-  {
-    type: "text",
-    id: "address",
-    name: "address",
-    label: "Address",
-    placeholder: "Input our address",
-    required: true,
-  },
-];
+import { getStates } from 'nigeria-states-lga-select';
+import { fetchLocations } from '@/lib/fetchLocations';
+import { useEffect, useState } from 'react';
 
-export const addFacilityConfigs = [
-  {
-    type: "text",
-    id: "facility-name",
-    name: "facility-name",
-    label: "Facility Name",
-    placeholder: "Nigeria",
-  },
-  {
-    type: "select",
-    id: "type",
-    name: "type",
-    label: "Type",
-    options: [
-      { value: "admin", label: "Admin" },
-      { value: "supervisor", label: "Supervisor" },
-      { value: "inspector", label: "Inspector" },
-    ],
-    required: true,
-  },
-  {
-    type: "select",
-    id: "location",
-    name: "location",
-    label: "Location",
-    options: [
-      { value: "kano", label: "Kano" },
-      { value: "lagos", label: "Lagos" },
-      { value: "oyo", label: "Oyo" },
-    ],
-    required: true,
-  },
-  {
-    type: "select",
-    id: "status",
-    name: "status",
-    label: "Status",
-    options: [
-      { value: "active", label: "Active" },
-      { value: "inactive", label: "Inactive" },
-      { value: "maintenance", label: "Maintenance" },
-    ],
-    required: true,
-  },
-];
+const AddDataConfigs = () => {
+  const [locations, setLocations] = useState([]);
+  const [statesArray, setStatesArray] = useState([]);
+
+  useEffect(() => {
+    const loadData = async () => {
+      // Fetch locations
+      const fetchedLocations = await fetchLocations();
+      setLocations(fetchedLocations);
+
+      // Get states and convert to array format
+      const states = getStates();
+      const statesArrayData = states.map((state) => ({
+        name: state,
+        value: state,
+      }));
+      setStatesArray(statesArrayData);
+    };
+
+    loadData();
+  }, []);
+
+  // Define configs dynamically after fetching locations and states
+  const addLocationConfigs = [
+    {
+      type: "text",
+      id: "country",
+      name: "country",
+      label: "Country",
+      placeholder: "Nigeria",
+      isDisabled: true,
+    },
+    {
+      type: "combobox",
+      id: "state",
+      name: "state",
+      label: "State",
+      comboBoxData: statesArray,
+      required: true,
+    },
+    {
+      type: "text",
+      id: "address",
+      name: "address",
+      label: "Address",
+      placeholder: "Input your address",
+      required: true,
+    },
+  ];
+
+  const addFacilityConfigs = [
+    {
+      type: "text",
+      id: "facilityName",
+      name: "facilityName",
+      label: "Facility Name",
+      placeholder: "Enter facility name",
+    },
+    {
+      type: "select",
+      id: "type",
+      name: "type",
+      label: "Type",
+      options: [
+        { value: "branch", label: "Branch" },
+        { value: "charge-station", label: "Charge Station" },
+        { value: "pos", label: "POS" },
+        { value: "swap-station", label: "Swap Station" },
+      ],
+      required: true,
+    },
+    {
+      type: "combobox",
+      id: "location",
+      name: "location",
+      label: "Location",
+      comboBoxData: locations,
+      required: true,
+    },
+    {
+      type: "select",
+      id: "status",
+      name: "status",
+      label: "Status",
+      options: [
+        { value: "active", label: "Active" },
+        { value: "inactive", label: "Inactive" },
+        { value: "maintenance", label: "Maintenance" },
+      ],
+      required: true,
+    },
+  ];
+
+  return { addLocationConfigs, addFacilityConfigs };
+};
+
+export default AddDataConfigs;

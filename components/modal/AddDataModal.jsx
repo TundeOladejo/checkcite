@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { IoAdd } from "react-icons/io5";
+import { ComboBox } from "@/components/ComboBox";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 
 const AddDataModal = ({
   dialogTitle,
@@ -25,13 +27,8 @@ const AddDataModal = ({
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
-    // Initialize form data
     const initialData = inputs.reduce((acc, input) => {
-      if (input.type === "select") {
-        acc[input.name] = input.value || input.options[0]?.value || "";
-      } else {
-        acc[input.name] = input.value || "";
-      }
+      acc[input.name] = input.value || "";
       return acc;
     }, {});
     setFormData(initialData);
@@ -85,6 +82,13 @@ const AddDataModal = ({
     }
   };
 
+  const handleComboBoxChange = (selectedValue, inputName) => {
+    setFormData((prevData) => ({
+      ...prevData,
+      [inputName]: selectedValue,
+    }));
+  };
+
   const handleSubmit = (event) => {
     event.preventDefault();
     if (validate()) {
@@ -114,26 +118,38 @@ const AddDataModal = ({
                 <Label htmlFor={input.id}>{input.label}</Label>
                 {input.type === "select" ? (
                   <div className="my-2">
-                    <select
+                    <Select
                       id={input.id}
                       name={input.name}
-                      autoComplete={input.name}
-                      className="block w-full rounded-md border-0 py-3 px-2.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
                       value={formData[input.name]}
-                      onChange={handleChange}
+                      onValueChange={(value) =>
+                        handleChange({ target: { name: input.name, value } })
+                      }
                     >
-                      {input.options.map((option, idx) => (
-                        <option key={idx} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
+                      <SelectTrigger className="">
+                        <SelectValue placeholder="Select an option" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {input.options.map((option, idx) => (
+                          <SelectItem key={idx} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     {errors[input.name] && (
-                      <p className="text-red-500 text-sm">
-                        {errors[input.name]}
-                      </p>
+                      <p className="text-red-500 text-sm">{errors[input.name]}</p>
                     )}
                   </div>
+                ) : input.type === "combobox" ? (
+                  <ComboBox
+                    comboBoxData={input.comboBoxData}
+                    searchQuery={formData[input.name]}
+                    value={formData[input.name]}
+                    onSelect={(selectedValue) =>
+                      handleComboBoxChange(selectedValue, input.name)
+                    }
+                  />
                 ) : input.type === "textarea" ? (
                   <div className="my-2">
                     <textarea
@@ -145,9 +161,7 @@ const AddDataModal = ({
                       onChange={handleChange}
                     />
                     {errors[input.name] && (
-                      <p className="text-red-500 text-sm">
-                        {errors[input.name]}
-                      </p>
+                      <p className="text-red-500 text-sm">{errors[input.name]}</p>
                     )}
                   </div>
                 ) : input.type === "file" ? (
@@ -168,9 +182,7 @@ const AddDataModal = ({
                       </p>
                     )}
                     {errors[input.name] && (
-                      <p className="text-red-500 text-sm">
-                        {errors[input.name]}
-                      </p>
+                      <p className="text-red-500 text-sm">{errors[input.name]}</p>
                     )}
                   </div>
                 ) : (
@@ -179,20 +191,19 @@ const AddDataModal = ({
                       type={input.type}
                       id={input.id}
                       name={input.name}
+                      className="text-sm"
                       value={formData[input.name]}
                       placeholder={input.placeholder}
                       onChange={handleChange}
+                      disabled={input.isDisabled}
                     />
                     {errors[input.name] && (
-                      <p className="text-red-500 text-sm">
-                        {errors[input.name]}
-                      </p>
+                      <p className="text-red-500 text-sm">{errors[input.name]}</p>
                     )}
                   </div>
                 )}
               </div>
             ))}
-
 
             <Button type="submit" disabled={isSubmitting} className="w-full bg-[#D22779] text-white my-4">
               {isSubmitting ? (

@@ -1,12 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { IoAdd, IoFilterOutline } from "react-icons/io5";
+import { IoFilterOutline } from "react-icons/io5";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
-import { faker } from "@faker-js/faker";
+import Image from "next/image";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -17,32 +16,30 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
-import { adminUserConfigs } from "@/components/input-configs/ActivityConfigs";
 import AddDataModal from "@/components/modal/AddDataModal";
 import { addFacilityConfigs } from "@/components/input-configs/AddDataConfigs";
+import { db } from "@/lib/firebase";
+import { collection, addDoc, getDocs } from "firebase/firestore";
 
 const tableConfigs = {
   facilities: [
-    { key: "facility", label: "Facility Name" },
+    { key: "facilityName", label: "Facility Name" },
     { key: "type", label: "Type" },
     { key: "location", label: "Location" },
     { key: "status", label: "Status" },
   ],
 };
 
-// Generate fake facilities data
-const generateFakeFacilities = (numUsers) => {
-  return Array.from({ length: numUsers }, () => ({
-    facility: faker.lorem.word(),
-    type: faker.helpers.arrayElement([
-      "Branch",
-      "POS",
-      "Charge Station",
-      "Swap Station",
-    ]),
-    location: faker.location.state(),
-    status: faker.helpers.arrayElement(["Active", "Inactive", "Maintenance"]),
-  }));
+const tableModalConfigs = {
+  facilitiesFields: {
+    title: "facilityName",
+    id: "id",
+    dataFields: [
+      { label: "Type", key: "type" },
+      { label: "Location", key: "location" },
+      { label: "Status", key: "status" },
+    ],
+  },
 };
 
 const Page = () => {
@@ -50,11 +47,19 @@ const Page = () => {
   const [loading, setLoading] = useState(true);
   const [facilities, setFacilities] = useState([]);
 
+  const fetchFacilities = async () => {
+    const querySnapshot = await getDocs(collection(db, "facilities"));
+    const fetchedFacilities = querySnapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+    setFacilities(fetchedFacilities);
+  };
+
   useEffect(() => {
-    setTimeout(() => {
-      setFacilities(generateFakeFacilities(7));
-      setLoading(false);
-    }, 1000);
+    setLoading(true);
+    fetchFacilities();
+    setLoading(false);
   }, []);
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
@@ -62,11 +67,18 @@ const Page = () => {
   const filteredData = {
     facilities: facilities.filter(
       (facility) =>
-        facility.facility.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        facility.facilityName
+          .toLowerCase()
+          .includes(searchTerm.toLowerCase()) ||
         facility.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
         facility.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
         facility.status.toLowerCase().includes(searchTerm.toLowerCase())
     ),
+  };
+
+  const handleAddFacility = async (facilityData) => {
+    await addDoc(collection(db, "facilities"), facilityData);
+    fetchFacilities();
   };
 
   return (
@@ -83,7 +95,12 @@ const Page = () => {
 
         <div>
           <div className="flex justify-between md:justify-end gap-4">
-          <AddDataModal dialogBtnTitle="Add Facility" dialogTitle="Add a location" inputs={addFacilityConfigs} />
+            <AddDataModal
+              dialogBtnTitle="Add Facility"
+              dialogTitle="Add a facility"
+              inputs={addFacilityConfigs}
+              onSubmit={handleAddFacility}
+            />
           </div>
         </div>
       </div>
@@ -129,7 +146,18 @@ const Page = () => {
           <TableComponent
             dataHead={tableConfigs.facilities}
             dataRows={filteredData.facilities}
-            inputs={adminUserConfigs}
+            dataFields={tableModalConfigs.facilitiesFields}
+            hasAction={true}
+            emptyStatusIcon={
+              <Image
+                src="/location_empty.svg"
+                alt="Image"
+                width={56}
+                height={64}
+              />
+            }
+            emptyStatusTitle="You haven’t added facilities"
+            emptyStatusDescription="All facilities you add can be seen and managed here."
           />
         )}
       </div>

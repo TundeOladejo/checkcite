@@ -29,25 +29,18 @@ export default function TableModal({
   return (
     <Dialog open={modalOpen} onOpenChange={setModalOpen}>
       <DialogOverlay className="fixed inset-0 bg-black opacity-50" />
-      <DialogContent className="fixed top-1/2 left-1/2 w-full max-w-md transform -translate-x-1/2 -translate-y-1/2 bg-white rounded-lg shadow-lg">
+      <DialogContent className="fixed top-1/2 left-1/2 w-full max-w-md transform -translate-x-1/2 -translate-y-1/2 rounded-lg shadow-lg">
         <Card className="overflow-hidden">
-          <CardHeader className="flex flex-row items-start bg-muted/50">
+          <CardHeader className="flex flex-row items-start bg-[#D22779] text-white">
             <div className="grid gap-0.5">
-              <CardTitle className="group flex items-center gap-2 text-lg">
+              <CardTitle className="group flex items-center gap-2 text-xl capitalize">
                 {row[fields.title] || "Title"}
               </CardTitle>
-              <div>{row[fields.subtitle] || "Subtitle"}</div>
-            </div>
-            <div className="ml-auto flex items-center gap-1">
-              <div>
-                {" "}
-                <span className="font-semibold">ID: </span>
-                {row[fields.id] || "ID"}
-              </div>
+              <div className="text-sm">{row[fields.id] || "Id"}</div>
             </div>
           </CardHeader>
 
-          <CardContent className="p-6 text-sm">
+          <CardContent className="p-6 text-sm capitalize">
             {fields.dataFields.map((field, index) => (
               <>
                 <div

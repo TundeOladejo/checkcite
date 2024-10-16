@@ -5,29 +5,34 @@ import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Form, FormMessage } from "@/components/ui/form";
 import {
   InputOTP,
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { FiArrowLeft } from "react-icons/fi";
-
-import React from "react";
+import axios from "axios";
 
 const AuthenticationForm = () => {
-  const [value, setValue] = React.useState("");
+  const [value, setValue] = useState("");
+  const [otpAttempts, setOtpAttempts] = useState(0);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
 
   const formSchema = z.object({
     otp: z
       .string()
-      .min(6, { message: "OTP must be exactly 6 digits." })
-      .max(6, { message: "OTP must be exactly 6 digits." })
+      .length(6, { message: "OTP must be exactly 6 digits." })
       .regex(/^\d+$/, { message: "OTP must contain only numbers." }),
   });
 
@@ -39,11 +44,40 @@ const AuthenticationForm = () => {
   });
 
   const handleSubmit = async (data) => {
-    console.log(data);
-    toast.success("Login successful", {
-      description: "You’ll be redirected to your dashboard shortly.",
-    });
-    window.location.href = "/dashboard";
+    if (otpAttempts >= 3) {
+      setIsDialogOpen(true);
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const email = localStorage.getItem("userEmail");
+      const response = await axios.post("/api/verify-otp", {
+        email,
+        otp: data.otp,
+      });
+
+      if (response.data.message === "OTP verified successfully!") {
+        // Store the JWT token in localStorage or sessionStorage
+        localStorage.setItem("token", response.data.token);
+        console.log("Token set:", localStorage.getItem("token"));
+        document.cookie = `next-auth.session-token=${data.token}; path=/;`;
+        toast.success("Login successful", {
+          description: "You’ll be redirected to your dashboard shortly.",
+        });
+        router.push("/dashboard");
+      } else {
+        setOtpAttempts((prev) => prev + 1);
+        toast.error(response.data.error || "Invalid OTP. Please try again.");
+      }
+    } catch (error) {
+      console.error("OTP Verification Error:", error);
+      setOtpAttempts((prev) => prev + 1);
+      toast.error("OTP verification failed.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -63,10 +97,7 @@ const AuthenticationForm = () => {
         </div>
 
         <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(handleSubmit)}
-            className="space-y-8"
-          >
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-8">
             <InputOTP
               maxLength={6}
               value={value}
@@ -88,11 +119,32 @@ const AuthenticationForm = () => {
               className="w-full mt-4 bg-[#D22779] hover:text-[#D22779] hover:border hover:border-[#D22779]"
               size="xl"
               type="submit"
+              disabled={loading}
             >
-              Submit
+              {loading ? (
+                <span className="relative flex h-4 w-4 mr-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-50 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-4 w-4 bg-slate-200"></span>
+                </span>
+              ) : (
+                "Submit"
+              )}
             </Button>
           </form>
         </Form>
+
+        {/* Dialog for too many login attempts */}
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogContent aria-describedby="user-block">
+            <DialogHeader>
+              <DialogTitle className="text-center">Access restricted</DialogTitle>
+            </DialogHeader>
+            <p className="text-center text-[#4E5D6C]">
+              For security reasons, your account has been locked following
+              failed login attempts. For assistance, contact admin.
+            </p>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
