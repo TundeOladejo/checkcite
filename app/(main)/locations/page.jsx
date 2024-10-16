@@ -135,8 +135,8 @@ const Page = () => {
                 height={64}
               />
             }
-            emptyStatusTitle="You haven’t added facilities"
-            emptyStatusDescription="All facilities you add can be seen and managed here."
+            emptyStatusTitle="You haven’t added locations"
+            emptyStatusDescription="Locations you add can be seen and managed here."
           />
         )}
       </div>

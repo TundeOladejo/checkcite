@@ -112,7 +112,7 @@ const Page = () => {
           <Search className="absolute left-2.5 top-4 h-4 w-4 text-muted-foreground" />
           <Input
             type="search"
-            placeholder="Search facilities by name, type, status"
+            placeholder="Search facilities by name, type, location, status"
             className="w-full text-sm rounded-lg bg-background pl-8 md:w-[200px] lg:w-[336px]"
             onChange={handleSearchChange}
           />
@@ -152,7 +152,7 @@ const Page = () => {
             hasAction={true}
             emptyStatusIcon={
               <Image
-                src="/location_empty.svg"
+                src="/noFacility.svg"
                 alt="Image"
                 width={56}
                 height={64}

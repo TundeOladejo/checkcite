@@ -60,7 +60,7 @@ export function ComboBox({ comboBoxData, searchQuery, value, onSelect }) {
                   <Check
                     className={cn(
                       "mr-2 p-0.5 rounded h-4 w-4  ",
-                      value === item.name ? "opacity-100 text-white bg-red-500" : "opacity-50 bg-slate-200 text-slate-200 "
+                      value === item.name ? "opacity-100 text-white bg-[#D22779]" : "opacity-50 bg-slate-200 text-slate-200 "
                     )}
                   />
                   {item.name}

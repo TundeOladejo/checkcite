@@ -32,14 +32,17 @@ const MainHeader = ({ data }) => {
             <BreadcrumbComponent />
           </div>
         </div>
+
+        <div className="border-r p-1">
         <Button
           variant="outline"
           size="icon"
-          className="hidden md:flex ml-auto h-8 w-8 border-none shadow-none"
+          className="hidden md:flex ml-auto h-8 w-8 border-none rounded-none p-1 shadow-none"
         >
           <Bell className="h-5 w-5" />
           <span className="sr-only">Toggle notifications</span>
         </Button>
+        </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <div className="flex min-w-0 md:gap-x-4 cursor-pointer">

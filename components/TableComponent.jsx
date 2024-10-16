@@ -90,6 +90,32 @@ export default function TableComponent({
     setEditModalOpen(true);
   };
 
+  // Function to determine status styling
+  const getStatusClass = (status) => {
+    switch (status) {
+      case 'active':
+        return 'text-[#01B348] bg-[#F0FBF4] border-[#E0F6E9]';
+      case 'ongoing':
+        return 'text-[#01B348] bg-[#F0FBF4] border-[#E0F6E9]';
+      case 'maintenance':
+        return 'text-[#D49502] bg-[#FEFAF0] border-[#FDF4E0]';
+      case 'upcoming':
+        return 'text-[#D49502] bg-[#FEFAF0] border-[#FDF4E0]';
+      case 'inactive':
+        return 'text-[#4E5D6C] bg-[#F9F9FA] border-[#F2F2F2]';
+      case 'queued':
+        return 'text-[#4E5D6C] bg-[#F9F9FA] border-[#F2F2F2]';
+      case 'completed':
+        return 'text-[#048BE5] bg-[#F0F8FE] border-[#E0F1FB]';
+      case 'flagged':
+        return 'text-[#D22727] bg-[#FCF2F7] border-[#F9E5E5]';
+      case 'past-due':
+        return 'text-[#D22727] bg-[#FCF2F7] border-[#F9E5E5]';
+      default:
+        return ''; // No class for other statuses
+    }
+  };
+
   return (
     <div className="flex flex-col gap-4">
       <ScrollArea className="w-full overflow-y-auto whitespace-nowrap rounded-md border">
@@ -134,7 +160,7 @@ export default function TableComponent({
                     {dataHead.map((item, index) => (
                       <TableCell
                         key={index}
-                        className="px-4 py-4 font-medium text-sm max-w-[400px] capitalize"
+                        className={`px-4 py-4 font-medium text-sm max-w-[400px] capitalize`}
                       >
                         {item.key === "name" ? (
                           <div className="flex items-center gap-3">
@@ -161,7 +187,7 @@ export default function TableComponent({
                             </div>
                           </div>
                         ) : (
-                          row[item.key]
+                          <span className={`${item.key === 'status' ? `${getStatusClass(row[item.key])} px-4 py-2 rounded-lg border` : ''}`}>{row[item.key]}</span>
                         )}
                       </TableCell>
                     ))}

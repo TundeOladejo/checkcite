@@ -231,7 +231,7 @@ const AddDataModal = ({
                 "Submit"
               )}
             </Button>
-            <Button variant="ghost" className="px-12 w-full text-[#D22779]" onClick={() => setIsOpen(false)}>
+            <Button type="button" variant="ghost" className="px-12 w-full text-[#D22779]" onClick={() => setIsOpen(false)}>
               Cancel
             </Button>
           </ScrollArea>

@@ -28,6 +28,17 @@ const tableConfigs = {
   ],
 };
 
+const tableModalConfigs = {
+  inspectionsFields: {
+    title: "name.name",
+    id: "id",
+    dataFields: [
+      { label: "Type", key: "type" },
+      { label: "Status", key: "status" },
+    ],
+  },
+};
+
 // Generate fake inspections data
 const generateFakeInspections = (numUsers) => {
   return Array.from({ length: numUsers }, () => ({
@@ -45,11 +56,11 @@ const generateFakeInspections = (numUsers) => {
       email: faker.internet.email(), // Email address
     },
     status: faker.helpers.arrayElement([
-      "Queued",
-      "Ongoing",
-      "Upcoming",
-      "Completed",
-      "Past Due",
+      "queued",
+      "ongoing",
+      "upcoming",
+      "completed",
+      "past-due",
     ]),
   }));
 };
@@ -61,7 +72,7 @@ const Page = () => {
 
   useEffect(() => {
     setTimeout(() => {
-      setInspections(generateFakeInspections(0));
+      setInspections(generateFakeInspections(16));
       setLoading(false);
     }, 1000);
   }, []);
@@ -145,6 +156,7 @@ const Page = () => {
           <TableComponent
             dataHead={tableConfigs.inspections}
             dataRows={filteredData.inspections}
+            dataFields={tableModalConfigs.inspectionsFields}
             inputs={adminUserConfigs}
             emptyStatusIcon=""
             emptyStatusTitle="You haven’t created inspections"

@@ -21,6 +21,31 @@ export default function TableModal({
     return null;
   }
 
+  const getStatusClass = (status) => {
+    switch (status) {
+      case 'active':
+        return 'text-[#01B348] bg-[#F0FBF4] border-[#E0F6E9]';
+      case 'ongoing':
+        return 'text-[#01B348] bg-[#F0FBF4] border-[#E0F6E9]';
+      case 'maintenance':
+        return 'text-[#D49502] bg-[#FEFAF0] border-[#FDF4E0]';
+      case 'upcoming':
+        return 'text-[#D49502] bg-[#FEFAF0] border-[#FDF4E0]';
+      case 'inactive':
+        return 'text-[#4E5D6C] bg-[#F9F9FA] border-[#F2F2F2]';
+      case 'queued':
+        return 'text-[#4E5D6C] bg-[#F9F9FA] border-[#F2F2F2]';
+      case 'completed':
+        return 'text-[#048BE5] bg-[#F0F8FE] border-[#E0F1FB]';
+      case 'flagged':
+        return 'text-[#D22727] bg-[#FCF2F7] border-[#F9E5E5]';
+      case 'past-due':
+        return 'text-[#D22727] bg-[#FCF2F7] border-[#F9E5E5]';
+      default:
+        return ''; // No class for other statuses
+    }
+  };
+
   const handleCloseModal = () => {
     setModalOpen(false);
     setSelectedRow(null);
@@ -50,12 +75,12 @@ export default function TableModal({
                     field.key === "meetingSummary" ||
                     field.key === "remark"
                       ? "grid"
-                      : "grid grid-cols-2 gap-4"
+                      : "grid grid-cols-3 gap-4"
                   } mb-3`}
                 >
-                  <div className="font-semibold">{field.label}</div>
-                  <div className="text-muted-foreground">
-                    {row[field.key] || "N/A"}
+                  <div className="font-semibold col-span-1">{field.label}</div>
+                  <div className="text-muted-foreground col-span-2">
+                  <span className={`${field.key === 'status' ? `${getStatusClass(row[field.key])} px-4 py-2 rounded-lg border` : ''}`}>{row[field.key]}</span>
                   </div>
                 </div>
                 <Separator className="my-4" />
@@ -64,7 +89,11 @@ export default function TableModal({
           </CardContent>
 
           <CardFooter className="flex justify-end">
-            <Button onClick={handleCloseModal} className="mt-4">
+            <Button
+              type="button"
+              onClick={handleCloseModal}
+              className="mt-4 bg-[#D22779]"
+            >
               Close
             </Button>
           </CardFooter>
