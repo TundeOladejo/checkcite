@@ -8,23 +8,26 @@ const AddDataConfigs = () => {
 
   useEffect(() => {
     const loadData = async () => {
-      // Fetch locations
-      const fetchedLocations = await fetchLocations();
-      setLocations(fetchedLocations);
+      try {
+        // Fetch locations
+        const fetchedLocations = await fetchLocations();
+        setLocations(fetchedLocations);
 
-      // Get states and convert to array format
-      const states = getStates();
-      const statesArrayData = states.map((state) => ({
-        name: state,
-        value: state,
-      }));
-      setStatesArray(statesArrayData);
+        // Get states and convert to array format
+        const states = getStates();
+        const statesArrayData = states.map((state) => ({
+          name: state,
+          value: state,
+        }));
+        setStatesArray(statesArrayData);
+      } catch (error) {
+        console.error("Error loading data", error);
+      }
     };
 
     loadData();
   }, []);
 
-  // Define configs dynamically after fetching locations and states
   const addLocationConfigs = [
     {
       type: "text",

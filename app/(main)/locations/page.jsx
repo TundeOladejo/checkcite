@@ -17,7 +17,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import AddDataModal from "@/components/modal/AddDataModal";
-import { addLocationConfigs } from "@/components/input-configs/AddDataConfigs";
+import AddDataConfigs from "@/components/input-configs/AddDataConfigs";
 import { db } from "@/lib/firebase";
 import { collection, addDoc, getDocs } from "firebase/firestore";
 
@@ -43,6 +43,8 @@ const Page = () => {
   const [loading, setLoading] = useState(true);
   const [locations, setLocations] = useState([]);
 
+  const { addLocationConfigs } = AddDataConfigs();
+
   // Function to fetch locations from Firestore
   const fetchLocations = async () => {
     const querySnapshot = await getDocs(collection(db, "locations"));
@@ -52,8 +54,8 @@ const Page = () => {
 
   useEffect(() => {
     setLoading(true);
-    fetchLocations(); // Fetch locations on mount
-    setLoading(false); // Set loading to false after fetching
+    fetchLocations();
+    setLoading(false);
   }, []);
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
@@ -68,7 +70,7 @@ const Page = () => {
 
   const handleAddLocation = async (locationData) => {
     await addDoc(collection(db, "locations"), locationData);
-    fetchLocations(); // Refresh the list after adding
+    fetchLocations();
   };
 
   return (

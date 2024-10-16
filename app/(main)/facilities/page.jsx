@@ -17,7 +17,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import AddDataModal from "@/components/modal/AddDataModal";
-import { addFacilityConfigs } from "@/components/input-configs/AddDataConfigs";
+import AddDataConfigs from "@/components/input-configs/AddDataConfigs";
 import { db } from "@/lib/firebase";
 import { collection, addDoc, getDocs } from "firebase/firestore";
 
@@ -46,6 +46,8 @@ const Page = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
   const [facilities, setFacilities] = useState([]);
+
+  const { addFacilityConfigs } = AddDataConfigs();
 
   const fetchFacilities = async () => {
     const querySnapshot = await getDocs(collection(db, "facilities"));
