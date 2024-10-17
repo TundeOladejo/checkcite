@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { IoAdd, IoFilterOutline } from "react-icons/io5";
 import { HiOutlineCog6Tooth } from "react-icons/hi2";
@@ -19,6 +20,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import { adminUserConfigs } from "@/components/input-configs/ActivityConfigs";
+import { db } from "@/lib/firebase";
+import { collection, addDoc, getDocs } from "firebase/firestore";
 
 const tableConfigs = {
   users: [
@@ -28,17 +31,15 @@ const tableConfigs = {
   ],
 };
 
-// Generate fake user data
-const generateFakeUsers = (numUsers) => {
-  return Array.from({ length: numUsers }, () => ({
-    name: {
-      image: faker.image.avatar(), // Generates a random avatar image URL
-      name: faker.name.fullName(), // Full name
-      email: faker.internet.email(), // Email address
-    },
-    role: faker.helpers.arrayElement(["Admin", "Supervisor", "Inspector"]),
-    facility: faker.company.name(),
-  }));
+const tableModalConfigs = {
+  usersFields: {
+    title: "name.name",
+    id: "id",
+    dataFields: [
+      { label: "Role", key: "role" },
+      { label: "Facility", key: "facility" },
+    ],
+  },
 };
 
 const Page = () => {
@@ -46,11 +47,16 @@ const Page = () => {
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState([]);
 
+  const fetchUsers = async () => {
+    const querySnapshot = await getDocs(collection(db, "userss"));
+    const fetchedUsers = querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    setUsers(fetchedUsers);
+  };
+
   useEffect(() => {
-    setTimeout(() => {
-      setUsers(generateFakeUsers(24));
-      setLoading(false);
-    }, 1000);
+    setLoading(true);
+    fetchUsers();
+    setLoading(false);
   }, []);
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
@@ -136,7 +142,18 @@ const Page = () => {
           <TableComponent
             dataHead={tableConfigs.users}
             dataRows={filteredData.users}
+            dataFields={tableModalConfigs.usersFields}
             inputs={adminUserConfigs}
+            emptyStatusIcon={
+              <Image
+                src="/noUsers.svg"
+                alt="Image"
+                width={40}
+                height={64}
+              />
+            }
+            emptyStatusTitle="You haven’t added users"
+            emptyStatusDescription="All users you add will appear, and can be managed here."
           />
         )}
       </div>
