@@ -14,45 +14,76 @@ import {
 import { IoIosLink } from "react-icons/io";
 import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
-import { faker } from "@faker-js/faker";
+import * as z from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { db } from "@/lib/firebase";
+import {
+  collection,
+  addDoc,
+  onSnapshot,
+} from "firebase/firestore";
+
+// Zod schema for validation
+const invitationSchema = z.object({
+  invitationTitle: z.string().nonempty("Invitation title is required"),
+  role: z.string().nonempty("Role is required"),
+  usageLimit: z.string().optional(),
+  validFor: z.string().optional(),
+});
 
 const tableConfigs = {
   invitations: [
     { key: "title", label: "Title" },
-    { key: "access_type", label: "Access Type" },
-    { key: "usage", label: "Usage" },
+    { key: "role", label: "Role" },
     { key: "created_on", label: "Created On" },
-    { key: "valid_until", label: "Valid Until" },
   ],
 };
 
-// Generate fake user data
-const generateFakeInvitations = (numUsers) => {
-  return Array.from({ length: numUsers }, () => ({
-    title: faker.string.alpha(5),
-    access_type: faker.string.alpha(5),
-    usage: faker.number.int(10),
-    created_on: faker.date.past().toLocaleDateString(),
-    valid_until: faker.date.future().toLocaleDateString(),
-  }));
-};
-
 const InvitationsPage = () => {
-  // State to manage input values
-  const [invitationTitle, setInvitationTitle] = useState("");
-  const [role, setRole] = useState("");
-  const [usageLimit, setUsageLimit] = useState("");
-  const [validFor, setValidFor] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
   const [invitations, setInvitations] = useState([]);
 
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    setValue,
+  } = useForm({
+    resolver: zodResolver(invitationSchema),
+  });
+
+  // Real-time Firestore listener for updates
   useEffect(() => {
-    setTimeout(() => {
-      setInvitations(generateFakeInvitations(5));
+    const unsubscribe = onSnapshot(collection(db, "invitations"), (snapshot) => {
+      const invitationsData = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      }));
+      setInvitations(invitationsData);
       setLoading(false);
-    }, 1000);
+    });
+
+    return () => unsubscribe();
   }, []);
+
+  // Handle form submit
+  const onSubmit = async (data) => {
+    console.log("Form Submitted", data);
+
+    try {
+      await addDoc(collection(db, "invitations"), {
+        title: data.invitationTitle,
+        role: data.role,
+        created_on: new Date().toLocaleDateString(),
+      });
+
+      console.log("Invitation saved successfully!");
+    } catch (error) {
+      console.error("Error adding document: ", error);
+    }
+  };
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
 
@@ -60,133 +91,67 @@ const InvitationsPage = () => {
     invitations: invitations.filter(
       (invitation) =>
         invitation.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        invitation.access_type
-          .toLowerCase()
-          .includes(searchTerm.toLowerCase()) ||
-        invitation.created_on
-          .toLowerCase()
-          .includes(searchTerm.toLowerCase()) ||
-        invitation.valid_until.toLowerCase().includes(searchTerm.toLowerCase())
+        invitation.role.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        invitation.created_on.toLowerCase().includes(searchTerm.toLowerCase())
     ),
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    // Handle form submission logic here
-    console.log({
-      invitationTitle,
-      role,
-      usageLimit,
-      validFor,
-    });
+  const handleRoleChange = (value) => {
+    setValue("role", value);
   };
 
   return (
     <div className="flex flex-col gap-4 md:flex-row justify-between mt-8">
       <div className="min-w-0 flex-auto">
-        <p className="text-xl font-semibold leading-6 text-gray-900">
-          Invitations
-        </p>
+        <p className="text-xl font-semibold leading-6 text-gray-900">Invitations</p>
         <p className="mt-1 truncate text-md leading-5 text-gray-500">
           Invite guest users and manage invitations.
         </p>
 
-
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 mt-8">
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 mt-8">
           {/* Input fields in a row */}
           <div className="flex flex-col md:flex-row gap-4">
-            {/* Invitation Title Input */}
             <div className="flex flex-col flex-1 md:flex-[2]">
-              {" "}
-              {/* Adjusted width for Invitation Title */}
-              <label
-                className="mb-1 text-sm font-medium text-gray-700"
-                htmlFor="invitationTitle"
-              >
+              <label className="mb-1 text-sm font-medium text-gray-700" htmlFor="invitationTitle">
                 Invitation Title <span className="text-[#D22779]">*</span>
               </label>
               <Input
                 id="invitationTitle"
                 type="text"
                 placeholder="Enter Invitation Title"
-                value={invitationTitle}
-                onChange={(e) => setInvitationTitle(e.target.value)}
+                {...register("invitationTitle")}
                 className="input"
               />
+              {errors.invitationTitle && (
+                <span className="text-red-500 text-sm">{errors.invitationTitle.message}</span>
+              )}
             </div>
 
-            {/* Role Select Input */}
             <div className="flex flex-col flex-1">
-              <label
-                className="mb-1 text-sm font-medium text-gray-700"
-                htmlFor="role"
-              >
+              <label className="mb-1 text-sm font-medium text-gray-700" htmlFor="role">
                 Role <span className="text-[#D22779]">*</span>
               </label>
-              <Select
-                value={role}
-                onChange={setRole}
-                className="input"
-                defaultValue=""
-              >
+              <Select onValueChange={handleRoleChange} defaultValue="">
                 <SelectTrigger>
                   <SelectValue placeholder="Select Role" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="admin">Admin</SelectItem>
-                  <SelectItem value="editor">Editor</SelectItem>
-                  <SelectItem value="viewer">Viewer</SelectItem>
-                  {/* Add more roles as needed */}
+                  <SelectItem value="supervisor">Supervisor</SelectItem>
+                  <SelectItem value="inspector">Inspector</SelectItem>
+                  <SelectItem value="vendor">Vendor</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-
-            {/* Usage Limit Input */}
-            <div className="flex flex-col flex-1">
-              <label
-                className="mb-1 text-sm font-medium text-gray-700"
-                htmlFor="usageLimit"
-              >
-                Usage Limit <span className="text-[#D22779]">*</span>
-              </label>
-              <Input
-                id="usageLimit"
-                type="number"
-                placeholder="Enter Usage Limit"
-                value={usageLimit}
-                onChange={(e) => setUsageLimit(e.target.value)}
-                className="input"
-              />
-            </div>
-
-            {/* Valid For Select Input */}
-            <div className="flex flex-col flex-1">
-              <label
-                className="mb-1 text-sm font-medium text-gray-700"
-                htmlFor="validFor"
-              >
-                Valid Until
-              </label>
-              <Select
-                value={validFor}
-                onChange={setValidFor}
-                className="input"
-                defaultValue=""
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select Validity" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="1-day">1 Day</SelectItem>
-                  <SelectItem value="7-days">7 Days</SelectItem>
-                  <SelectItem value="30-days">30 Days</SelectItem>
-                </SelectContent>
-              </Select>
+              {errors.role && <span className="text-red-500 text-sm">{errors.role.message}</span>}
             </div>
           </div>
 
-          {/* Submit Button */}
-          <Button variant="outline" className="border-[#D22779] text-[#D22779] md:w-1/5" size="xl">
+          <Button
+            type="submit"
+            variant="outline"
+            className="border-[#D22779] text-[#D22779] md:w-1/5"
+            size="xl"
+          >
             <>
               <IoIosLink className="h-4 w-4 mr-2" /> Create Link
             </>

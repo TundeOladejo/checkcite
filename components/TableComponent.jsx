@@ -1,5 +1,4 @@
 import { useState } from "react";
-import Image from "next/image";
 import { MoreVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,6 +27,23 @@ import {
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import TableModal from "./modal/TableModal";
 import EditDataModal from "./modal/EditDataModal";
+
+// Utility function to generate a random color
+const getRandomColor = () => {
+  const colors = ["#F87171", "#60A5FA", "#FBBF24", "#34D399", "#A78BFA", "#F472B6", "#10B981"];
+  return colors[Math.floor(Math.random() * colors.length)];
+};
+
+// Function to ensure text contrast
+const getContrastingColor = (backgroundColor) => {
+  const color = backgroundColor.substring(1); // Remove the '#'
+  const rgb = parseInt(color, 16); // Convert to integer
+  const r = (rgb >> 16) & 0xff;
+  const g = (rgb >> 8) & 0xff;
+  const b = (rgb >> 0) & 0xff;
+  const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+  return brightness > 155 ? '#000000' : '#FFFFFF'; // Use white text on dark background and black on light
+};
 
 export default function TableComponent({
   dataHead,
@@ -90,7 +106,7 @@ export default function TableComponent({
     setEditModalOpen(true);
   };
 
-  // Function to determine status styling
+   // Function to determine status styling
   const getStatusClass = (status) => {
     switch (status) {
       case 'active':
@@ -119,6 +135,7 @@ export default function TableComponent({
         return ''; // No class for other statuses
     }
   };
+
 
   return (
     <div className="flex flex-col gap-4">
@@ -168,20 +185,20 @@ export default function TableComponent({
                       >
                         {item.key === "name" ? (
                           <div className="flex items-center gap-3">
-                            <Image
+                            {/* <Image
                               src={row[item.key].image}
                               alt={row[item.key].name}
                               width={48}
                               height={48}
                               className="w-10 h-10 rounded-full"
-                            />
+                            /> */}
                             <div className="flex flex-col max-w-[400px]">
-                              <span
+                              {/* <span
                                 className="font-semibold truncate"
                                 title={row[item.key].name}
                               >
                                 {row[item.key].name}
-                              </span>
+                              </span> */}
                               <span
                                 className="text-sm text-gray-500 truncate"
                                 title={row[item.key].email}
@@ -190,8 +207,31 @@ export default function TableComponent({
                               </span>
                             </div>
                           </div>
+                        ) : item.key === "email" ? (
+                          <div className="flex items-center gap-3">
+                            {/* Avatar with initial */}
+                            <div
+                              style={{
+                                backgroundColor: getRandomColor(),
+                                color: getContrastingColor(getRandomColor()),
+                              }}
+                              className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg"
+                            >
+                              {row[item.key][0].toUpperCase()}
+                            </div>
+                            <div className="flex flex-col max-w-[400px]">
+                              <span
+                                className="text-sm text-gray-500 truncate"
+                                title={row[item.key]}
+                              >
+                                {row[item.key]}
+                              </span>
+                            </div>
+                          </div>
                         ) : (
-                          <span className={`${item.key === 'status' ? `${getStatusClass(row[item.key])} px-4 py-2 rounded-lg border` : ''}`}>{row[item.key]}</span>
+                          <span className={`${item.key === 'status' ? `${getStatusClass(row[item.key])} px-4 py-2 rounded-lg border` : ''}`}>
+                            {row[item.key]}
+                          </span>
                         )}
                       </TableCell>
                     ))}
@@ -289,18 +329,17 @@ export default function TableComponent({
         setSelectedRow={setSelectedRow}
         modalOpen={modalOpen}
         setModalOpen={setModalOpen}
-        handleUpdate={handleUpdate}
       />
-
       <EditDataModal
-        dialogBtnTitle="Edit Record"
-        inputs={inputs}
-        isOpen={editModalOpen}
-        setIsOpen={setEditModalOpen}
-        selectedRow={selectedRow}
+        row={selectedRow}
+        fields={dataFields}
+        setSelectedRow={setSelectedRow}
+        editModalOpen={editModalOpen}
+        setEditModalOpen={setEditModalOpen}
         onSubmit={onSubmit}
-        isSubmitting={false}
+        inputs={inputs}
       />
     </div>
   );
 }
+

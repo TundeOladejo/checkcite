@@ -25,7 +25,7 @@ import { collection, addDoc, getDocs } from "firebase/firestore";
 
 const tableConfigs = {
   users: [
-    { key: "name", label: "Name" },
+    { key: "email", label: "Email" },
     { key: "role", label: "Role" },
     { key: "facility", label: "Facility" },
   ],
@@ -33,7 +33,7 @@ const tableConfigs = {
 
 const tableModalConfigs = {
   usersFields: {
-    title: "name.name",
+    title: "email",
     id: "id",
     dataFields: [
       { label: "Role", key: "role" },
@@ -48,15 +48,21 @@ const Page = () => {
   const [users, setUsers] = useState([]);
 
   const fetchUsers = async () => {
-    const querySnapshot = await getDocs(collection(db, "userss"));
-    const fetchedUsers = querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    const querySnapshot = await getDocs(collection(db, "invites"));
+    const fetchedUsers = querySnapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
     setUsers(fetchedUsers);
   };
 
   useEffect(() => {
-    setLoading(true);
-    fetchUsers();
-    setLoading(false);
+    const fetchData = async () => {
+      setLoading(true);
+      await fetchUsers();
+      setLoading(false);
+    };
+    fetchData();
   }, []);
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
@@ -64,10 +70,12 @@ const Page = () => {
   const filteredData = {
     users: users.filter(
       (user) =>
-        user.name.name.toLowerCase().includes(searchTerm.toLowerCase()) || // Search in full name
-        user.name.email.toLowerCase().includes(searchTerm.toLowerCase()) || // Search in email
-        user.role.toLowerCase().includes(searchTerm.toLowerCase()) || // Search in role
-        user.facility.toLowerCase().includes(searchTerm.toLowerCase()) // Search in facility
+        user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        user.role.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (Array.isArray(user.facilities) &&
+          user.facilities.some((facility) =>
+            facility.name?.toLowerCase().includes(searchTerm.toLowerCase())
+          ))
     ),
   };
 
@@ -83,20 +91,16 @@ const Page = () => {
 
         <div className="">
           <div className="flex justify-between md:justify-end gap-4">
-          <Button
-            asChild
-            className="bg-[#D22779]"
-            size="xl"
-          >
-            <Link href="/users/add-user">
-              <IoAdd className="h-5 w-5" /> Add User
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="xl">
-            <Link href="/users/manage-users">
-              <HiOutlineCog6Tooth className="h-6 w-6" />
-            </Link>
-          </Button>
+            <Button asChild className="bg-[#D22779]" size="xl">
+              <Link href="/users/add-user">
+                <IoAdd className="h-5 w-5" /> Add User
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="xl">
+              <Link href="/users/manage-users">
+                <HiOutlineCog6Tooth className="h-6 w-6" />
+              </Link>
+            </Button>
           </div>
         </div>
       </div>
@@ -116,7 +120,7 @@ const Page = () => {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="xl" className="px">
-              <IoFilterOutline className="h-6 w-6 md:hidden" />
+                <IoFilterOutline className="h-6 w-6 md:hidden" />
                 <span className="sr-only sm:not-sr-only sm:whitespace-nowrap text-sm font-bold ">
                   Filter by:
                 </span>
@@ -141,16 +145,16 @@ const Page = () => {
         ) : (
           <TableComponent
             dataHead={tableConfigs.users}
-            dataRows={filteredData.users}
+            dataRows={filteredData.users.map((user) => ({
+              ...user,
+              facility: Array.isArray(user.facilities)
+                ? user.facilities.map((facility) => facility.name).join(", ")
+                : "No Facilities",
+            }))}
             dataFields={tableModalConfigs.usersFields}
             inputs={adminUserConfigs}
             emptyStatusIcon={
-              <Image
-                src="/noUsers.svg"
-                alt="Image"
-                width={40}
-                height={64}
-              />
+              <Image src="/noUsers.svg" alt="Image" width={40} height={64} />
             }
             emptyStatusTitle="You haven’t added users"
             emptyStatusDescription="All users you add will appear, and can be managed here."

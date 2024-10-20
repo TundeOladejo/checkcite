@@ -5,6 +5,7 @@ import Image from "next/image";
 import { LuClipboardCheck } from "react-icons/lu";
 import { HiOutlinePresentationChartBar } from "react-icons/hi2";
 import { HiOutlineOfficeBuilding } from "react-icons/hi";
+import { RiInformation2Fill } from "react-icons/ri";
 import { PiMapPinArea } from "react-icons/pi";
 import { SlPeople } from "react-icons/sl";
 
@@ -31,6 +32,11 @@ const navLinks = [
     label: "Locations",
     icon: <PiMapPinArea className="h-6 w-6" />,
     href: "/locations",
+  },
+  {
+    label: "Issues",
+    icon: <RiInformation2Fill className="h-6 w-6" />,
+    href: "/issues",
   },
   {
     label: "Users",

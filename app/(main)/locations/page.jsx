@@ -53,9 +53,12 @@ const Page = () => {
   };
 
   useEffect(() => {
-    setLoading(true);
-    fetchLocations();
-    setLoading(false);
+    const fetchData = async () => {
+      setLoading(true);
+      await fetchLocations();
+      setLoading(false);
+    };
+    fetchData();
   }, []);
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);

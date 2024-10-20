@@ -2,8 +2,9 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
-import { faker } from "@faker-js/faker";
 import { IoAdd } from "react-icons/io5";
+import { collection, getDocs, query, where } from "firebase/firestore"; // Firestore imports
+import { db } from "@/lib/firebase"; // Your firebase configuration
 
 const tableConfigs = {
   roles: [
@@ -17,41 +18,44 @@ const tableConfigs = {
   ],
 };
 
-// Generate fake user data
-const generateFakeRoles = (numUsers) => {
-  return Array.from({ length: numUsers }, () => ({
-    role_name: faker.helpers.uniqueArray(
-      ["Admin", "Supervisor", "Inspector", "Vendors"],
-      1
-    )[0], // Correctly get a single role name
-    users_num: faker.number.int(100),
-  }));
-};
-
-// Generate fake custom roles data
-const generateFakeCustomRoles = (numUsers) => {
-  return Array.from({ length: numUsers }, () => ({
-    role_name: faker.helpers.uniqueArray(
-      ["Custom Role A", "Custom Role B", "Custom Role C"],
-      1
-    )[0], // Correctly get a single custom role name
-    users_num: faker.number.int(100),
-    created_on: faker.date.past().toLocaleDateString(), // Format the date as needed
-  }));
-};
-
 const RolesPage = () => {
   const [loading, setLoading] = useState(true);
   const [roles, setRoles] = useState([]);
   const [customRoles, setCustomRoles] = useState([]);
 
+  // Function to fetch role data from Firestore
+  const fetchRolesData = async () => {
+    try {
+      const rolesArray = ["admin", "supervisor", "inspector", "vendor"];
+      const rolesData = [];
+
+      for (const role of rolesArray) {
+        // Query Firestore for the number of users per role
+        const roleQuery = query(collection(db, "invites"), where("role", "==", role));
+        const roleSnapshot = await getDocs(roleQuery);
+        rolesData.push({
+          role_name: role,
+          users_num: roleSnapshot.size, // Number of users assigned to this role
+        });
+      }
+
+      setRoles(rolesData);
+    } catch (error) {
+      console.error("Error fetching roles data:", error);
+    }
+  };
+
   useEffect(() => {
-    setTimeout(() => {
-      setRoles(generateFakeRoles(4));
-      setCustomRoles(generateFakeCustomRoles(1)); // Generate fake custom roles
+    const loadData = async () => {
+      await fetchRolesData();
+      // Custom roles logic remains for now (you can later update this to fetch from Firestore as well)
+      setCustomRoles([{ role_name: "Custom Role A", users_num: 3, created_on: "01/10/2024" }]);
       setLoading(false);
-    }, 1000);
+    };
+
+    loadData();
   }, []);
+
   return (
     <div>
       <div className="flex flex-col gap-4 md:flex-row justify-between mt-8">
@@ -64,7 +68,7 @@ const RolesPage = () => {
 
         <div className="flex gap-4 justify-between">
           <Button className="bg-[#D22779]" size="xl">
-          <span className="flex items-center">
+            <span className="flex items-center">
               <IoAdd className="h-5 w-5" /> Create Custom Role
             </span>
           </Button>

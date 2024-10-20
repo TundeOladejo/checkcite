@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,20 +26,23 @@ import {
 } from "@/components/ui/select";
 import { IoAdd } from "react-icons/io5";
 import { FiArrowLeft } from "react-icons/fi";
+import { z } from "zod";
+import { fetchFacilities } from "@/lib/fetchFacilities";
+import { collection, addDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { toast } from "sonner";
+
+const inviteSchema = z.object({
+  email: z.string().email({ message: "Invalid email address" }),
+  role: z.string().min(1, { message: "Role is required" }),
+  facility: z.array(z.string()),
+});
 
 const Page = () => {
   const router = useRouter();
-  const [invites, setInvites] = useState([
-    { email: "", role: "", facility: [] },
-  ]);
-
-  const facilityOptions = [
-    { value: "facility1", label: "Facility 1" },
-    { value: "facility2", label: "Facility 2" },
-    { value: "facility3", label: "Facility 3" },
-    { value: "facility4", label: "Facility 4" },
-    { value: "facility5", label: "Facility 5" },
-  ];
+  const [invites, setInvites] = useState([{ email: "", role: "", facility: [] }]);
+  const [errors, setErrors] = useState([]);
+  const [facilities, setFacilities] = useState([]);
 
   const roleOptions = [
     { value: "admin", label: "Admin" },
@@ -48,55 +51,156 @@ const Page = () => {
     { value: "visitor", label: "Visitor" },
   ];
 
-  // Function to handle input change
   const handleInputChange = (index, field, value) => {
     const updatedInvites = [...invites];
     updatedInvites[index][field] = value;
     setInvites(updatedInvites);
   };
 
-  // Function to handle facility selection
   const handleFacilityChange = (index, selectedFacilities) => {
     const updatedInvites = [...invites];
     updatedInvites[index].facility = selectedFacilities;
     setInvites(updatedInvites);
   };
 
-  // Function to add a new invite row (max 10 rows)
+    // Function to remove an invite row
+  const handleRemoveInvite = (index) => {
+    const updatedInvites = invites.filter((_, i) => i !== index);
+    setInvites(updatedInvites);
+  };
+
+  const formatSelectedFacilities = (selectedFacilities) => {
+    if (selectedFacilities.length <= 2) {
+      return selectedFacilities.map(
+        (facility) =>
+          facilities.find((opt) => opt.value === facility)?.name || facility
+      );
+    }
+    const firstTwo = selectedFacilities
+      .slice(0, 2)
+      .map(
+        (facility) =>
+          facilities.find((opt) => opt.value === facility)?.name || facility
+      );
+    const remainingCount = selectedFacilities.length - 2;
+    return [...firstTwo, `+${remainingCount}`];
+  };
+
+
+    // Function to add a new invite row (max 10 rows)
   const handleAddInvite = () => {
     if (invites.length < 10) {
       setInvites([...invites, { email: "", role: "", facility: [] }]);
     }
   };
 
-  // Function to remove an invite row
-  const handleRemoveInvite = (index) => {
-    const updatedInvites = invites.filter((_, i) => i !== index);
-    setInvites(updatedInvites);
+  const validateInvites = () => {
+    const validationErrors = invites.map((invite, index) => {
+      const result = inviteSchema.safeParse(invite);
+      if (!result.success) {
+        const errorMessages = result.error.issues.reduce((acc, issue) => {
+          acc[issue.path[0]] = issue.message;
+          return acc;
+        }, {});
+        return errorMessages;
+      }
+      return null;
+    });
+
+    setErrors(validationErrors);
+    return validationErrors.every((err) => err === null);
   };
 
-  // Function to format selected facilities
-  const formatSelectedFacilities = (facilities) => {
-    if (facilities.length <= 2) {
-      return facilities.map(
-        (facility) =>
-          facilityOptions.find((opt) => opt.value === facility)?.label
-      );
+  const generatePassword = () => {
+    return Math.random().toString(36).slice(-8); // Generates an 8-character password
+  };
+
+  const sendEmail = async (email, password) => {
+    try {
+      // Create a Nodemailer transporter
+      const transporter = nodemailer.createTransport({
+        service: "gmail",
+        auth: {
+          user: process.env.EMAIL_USER, // Add your email
+          pass: process.env.EMAIL_PASS, // Add your email password
+        },
+      });
+
+      // Send the email
+      await transporter.sendMail({
+        from: `"checkCITE" ${process.env.EMAIL_USER}`,
+        to: email,
+        subject: "Your Account Details",
+        text: `Your account has been created. Your password is: ${password}`,
+      });
+
+      toast.success("Email sent successfully!");
+    } catch (error) {
+      toast.error("Error sending email");
+      console.error("Error sending email", error);
     }
-    const firstTwo = facilities
-      .slice(0, 2)
-      .map(
-        (facility) =>
-          facilityOptions.find((opt) => opt.value === facility)?.label
-      );
-    const remainingCount = facilities.length - 2;
-    return [...firstTwo, `+${remainingCount}`];
   };
 
-  // Function to handle form submission
-  const handleSubmit = () => {
-    console.log("Invites: ", invites);
+  const handleSubmit = async () => {
+    const isValid = validateInvites();
+
+    if (isValid) {
+      try {
+        for (const invite of invites) {
+          const facilityDetails = invite.facility.map((facilityValue) => {
+            const facility = facilities.find(
+              (opt) => opt.value === facilityValue
+            );
+            return { name: facility?.name, value: facilityValue };
+          });
+          // Generate a random password for the user
+          const password = Math.random().toString(36).slice(-8);
+
+          // Save to Firestore
+          await addDoc(collection(db, "invites"), {
+            email: invite.email,
+            role: invite.role,
+            facilities: facilityDetails,
+            createdAt: new Date(),
+          });
+
+          // Send email using API route
+          await fetch('/api/send-invite', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              email: invite.email,
+              password: password,
+              role: invite.role,
+              facilities: facilityDetails,
+            }),
+          });
+        }
+
+        toast.success('Invites saved and emails sent successfully!');
+      } catch (error) {
+        toast.error('Error saving invites or sending emails:', error);
+      }
+    } else {
+      console.log('Validation errors:', errors);
+    }
   };
+
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const fetchedFacilities = await fetchFacilities();
+        setFacilities(fetchedFacilities);
+      } catch (error) {
+        console.error("Error loading data", error);
+      }
+    };
+
+    loadData();
+  }, []);
 
   return (
     <section className="overflow-y-auto">
@@ -149,6 +253,9 @@ const Page = () => {
                   }
                   className="border p-2 rounded w-full text-sm"
                 />
+                {errors[index]?.email && (
+                  <p className="text-red-500 text-sm">{errors[index]?.email}</p>
+                )}
               </div>
 
               {/* Role Selection using Select */}
@@ -173,6 +280,9 @@ const Page = () => {
                     ))}
                   </SelectContent>
                 </Select>
+                {errors[index]?.role && (
+                  <p className="text-red-500 text-sm">{errors[index]?.role}</p>
+                )}
               </div>
 
               {/* Assign to Facility using Combobox */}
@@ -189,12 +299,12 @@ const Page = () => {
                       {invite.facility.length > 0 ? (
                         <div className="flex flex-wrap gap-1">
                           {formatSelectedFacilities(invite.facility).map(
-                            (facilityLabel, idx) => (
+                            (name, value) => (
                               <span
-                                key={idx}
+                                key={value}
                                 className="border border-rose-500 px-2 py-1  rounded"
                               >
-                                {facilityLabel}
+                                {name}
                               </span>
                             )
                           )}
@@ -210,25 +320,27 @@ const Page = () => {
                       <CommandList>
                         <CommandEmpty>No facilities found.</CommandEmpty>
                         <CommandGroup>
-                          {facilityOptions.map((facility) => (
+                          {facilities.map((facility) => (
                             <CommandItem
                               key={facility.value}
                               onSelect={() => {
-                                const selectedFacilities =
-                                  invite.facility.includes(facility.value)
-                                    ? invite.facility.filter(
-                                        (f) => f !== facility.value
-                                      )
-                                    : [...invite.facility, facility.value];
-                                handleFacilityChange(index, selectedFacilities);
+                                const selected = invite.facility.includes(
+                                  facility.value
+                                );
+                                const updatedFacilities = selected
+                                  ? invite.facility.filter(
+                                      (f) => f !== facility.value
+                                    )
+                                  : [...invite.facility, facility.value];
+                                handleFacilityChange(index, updatedFacilities);
                               }}
-                              className={`${
-                                invite.facility.includes(facility.value)
-                                  ? "bg-[#E4E3E4] my-1 text-black"
-                                  : "hover:bg-gray-100" // Optional: Add hover effect
-                              }`}
                             >
-                              {facility.label}
+                              <div className="flex justify-between items-center w-full">
+                                {facility.name}
+                                {invite.facility.includes(facility.value) && (
+                                  <span className="text-rose-500">✔</span>
+                                )}
+                              </div>
                             </CommandItem>
                           ))}
                         </CommandGroup>
@@ -236,17 +348,22 @@ const Page = () => {
                     </Command>
                   </PopoverContent>
                 </Popover>
+
+                {errors[index]?.facility && (
+                  <p className="text-red-500 text-sm">
+                    {errors[index]?.facility}
+                  </p>
+                )}
               </div>
 
-              <div className="w-full md:w-auto order-1 md:order-4 flex items-center justify-between">
-                <p className="md:hidden font-bold">User {index + 1}</p>
-                <Button
-                  variant="ghost"
-                  className="px-4 text-sm md:w-1/12 text-[#D22779]"
+              {/* Remove button */}
+              <div className="w-full md:w-auto order-1 md:order-4">
+                <button
+                  className="text-red-600 text-sm font-medium"
                   onClick={() => handleRemoveInvite(index)}
                 >
                   Remove
-                </Button>
+                </button>
               </div>
             </div>
           </div>

@@ -7,15 +7,48 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import AdminUserProfile from "./modal/AdminUserProfile";
 import { usePathname } from "next/navigation";
 import { LuLogOut } from "react-icons/lu";
+import { useEffect, useState } from "react";
 
 const MainHeader = ({ data }) => {
   const pathname = usePathname();
+  const [email, setEmail] = useState("");
+  const [avatarLetter, setAvatarLetter] = useState("");
+  const [bgColor, setBgColor] = useState("");
+  const [textColor, setTextColor] = useState("");
+
+  useEffect(() => {
+    // Fetch email from localStorage
+    const storedEmail = localStorage.getItem("userEmail") || "johndoe@example.com";
+    setEmail(storedEmail);
+
+    // Extract first letter of the email
+    const firstLetter = storedEmail.charAt(0).toUpperCase();
+    setAvatarLetter(firstLetter);
+
+    // Generate a random background color for the avatar
+    const colors = ["#D22779", "#FF5722", "#4CAF50", "#2196F3", "#FFEB3B"];
+    const randomColor = colors[Math.floor(Math.random() * colors.length)];
+    setBgColor(randomColor);
+
+    // Set contrasting text color (black or white) based on background color
+    const contrastColor = getContrastYIQ(randomColor);
+    setTextColor(contrastColor);
+  }, []);
+
+  // Function to determine contrasting color (black or white)
+  function getContrastYIQ(hexColor) {
+    hexColor = hexColor.replace("#", "");
+    const r = parseInt(hexColor.substr(0, 2), 16);
+    const g = parseInt(hexColor.substr(2, 2), 16);
+    const b = parseInt(hexColor.substr(4, 2), 16);
+    const yiq = (r * 299 + g * 587 + b * 114) / 1000;
+    return yiq >= 128 ? "black" : "white";
+  }
 
   return (
     <>
@@ -34,37 +67,30 @@ const MainHeader = ({ data }) => {
         </div>
 
         <div className="border-r p-1">
-        <Button
-          variant="outline"
-          size="icon"
-          className="hidden md:flex ml-auto h-8 w-8 border-none rounded-none p-1 shadow-none"
-        >
-          <Bell className="h-5 w-5" />
-          <span className="sr-only">Toggle notifications</span>
-        </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            className="hidden md:flex ml-auto h-8 w-8 border-none rounded-none p-1 shadow-none"
+          >
+            <Bell className="h-5 w-5" />
+            <span className="sr-only">Toggle notifications</span>
+          </Button>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <div className="flex min-w-0 md:gap-x-4 cursor-pointer">
-              <svg
-                className="h-12 w-12 text-white md:text-gray-300"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                aria-hidden="true"
-                data-slot="icon"
+              <div
+                className="flex items-center justify-center h-12 w-12 rounded-full"
+                style={{ backgroundColor: bgColor, color: textColor }}
               >
-                <path
-                  fillRule="evenodd"
-                  d="M18.685 19.097A9.723 9.723 0 0 0 21.75 12c0-5.385-4.365-9.75-9.75-9.75S2.25 6.615 2.25 12a9.723 9.723 0 0 0 3.065 7.097A9.716 9.716 0 0 0 12 21.75a9.716 9.716 0 0 0 6.685-2.653Zm-12.54-1.285A7.486 7.486 0 0 1 12 15a7.486 7.486 0 0 1 5.855 2.812A8.224 8.224 0 0 1 12 20.25a8.224 8.224 0 0 1-5.855-2.438ZM15.75 9a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z"
-                  clipRule="evenodd"
-                />
-              </svg>
+                {avatarLetter}
+              </div>
               <div className="min-w-0 flex-auto">
-                <p className="hidden md:flex text-md font-semibold leading-6 text-gray-900">
-                  John Doe
+                <p className="hidden md:flex text-md font-semibold leading-6 text-gray-900 mb-0">
+                  {email.split("@")[0]}
                 </p>
-                <p className="hidden md:flex mt-1 truncate text-xs leading-5 text-gray-500">
-                  johndoe@example.com
+                <p className="hidden md:flex truncate text-xs leading-5 text-gray-500">
+                  {email}
                 </p>
               </div>
               <span className="sr-only">Toggle user menu</span>
