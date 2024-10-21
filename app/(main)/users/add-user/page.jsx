@@ -28,8 +28,6 @@ import { IoAdd } from "react-icons/io5";
 import { FiArrowLeft } from "react-icons/fi";
 import { z } from "zod";
 import { fetchFacilities } from "@/lib/fetchFacilities";
-import { collection, addDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { toast } from "sonner";
 
 const inviteSchema = z.object({
@@ -43,6 +41,7 @@ const Page = () => {
   const [invites, setInvites] = useState([{ email: "", role: "", facility: [] }]);
   const [errors, setErrors] = useState([]);
   const [facilities, setFacilities] = useState([]);
+  const [loading, setLoading] = useState(false);
 
   const roleOptions = [
     { value: "admin", label: "Admin" },
@@ -111,38 +110,22 @@ const Page = () => {
     return validationErrors.every((err) => err === null);
   };
 
-  const generatePassword = () => {
-    return Math.random().toString(36).slice(-8); // Generates an 8-character password
-  };
-
-  const sendEmail = async (email, password) => {
+  const checkIfEmailExists = async (email) => {
     try {
-      // Create a Nodemailer transporter
-      const transporter = nodemailer.createTransport({
-        service: "gmail",
-        auth: {
-          user: process.env.EMAIL_USER, // Add your email
-          pass: process.env.EMAIL_PASS, // Add your email password
-        },
-      });
-
-      // Send the email
-      await transporter.sendMail({
-        from: `"checkCITE" ${process.env.EMAIL_USER}`,
-        to: email,
-        subject: "Your Account Details",
-        text: `Your account has been created. Your password is: ${password}`,
-      });
-
-      toast.success("Email sent successfully!");
+      const user = await getAuth().getUserByEmail(email);
+      return user ? true : false; // Return true if user exists
     } catch (error) {
-      toast.error("Error sending email");
-      console.error("Error sending email", error);
+      if (error.code === 'auth/user-not-found') {
+        return false; // User does not exist
+      }
+      throw error; // Handle other potential errors
     }
   };
 
   const handleSubmit = async () => {
     const isValid = validateInvites();
+
+    setLoading(true);
 
     if (isValid) {
       try {
@@ -155,14 +138,6 @@ const Page = () => {
           });
           // Generate a random password for the user
           const password = Math.random().toString(36).slice(-8);
-
-          // Save to Firestore
-          await addDoc(collection(db, "invites"), {
-            email: invite.email,
-            role: invite.role,
-            facilities: facilityDetails,
-            createdAt: new Date(),
-          });
 
           // Send email using API route
           await fetch('/api/send-invite', {
@@ -180,8 +155,11 @@ const Page = () => {
         }
 
         toast.success('Invites saved and emails sent successfully!');
+        setLoading(true);
       } catch (error) {
         toast.error('Error saving invites or sending emails:', error);
+      } finally {
+        setLoading(false);
       }
     } else {
       console.log('Validation errors:', errors);
@@ -226,8 +204,16 @@ const Page = () => {
             className="bg-[#D22779] max-w-[109px] md:w-full"
             size="xl"
             onClick={handleSubmit}
+            disabled={loading}
           >
-            Submit
+            {loading ? (
+                <span className="relative flex h-4 w-4 mr-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-50 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-4 w-4 bg-slate-200"></span>
+                </span>
+              ) : (
+                "Submit"
+              )}
           </Button>
         </div>
       </div>

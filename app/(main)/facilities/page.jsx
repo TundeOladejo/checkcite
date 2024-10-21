@@ -19,7 +19,7 @@ import TableComponent from "@/components/TableComponent";
 import AddDataModal from "@/components/modal/AddDataModal";
 import AddDataConfigs from "@/components/input-configs/AddDataConfigs";
 import { db } from "@/lib/firebase";
-import { collection, addDoc, getDocs } from "firebase/firestore";
+import { collection, addDoc, getDocs, doc, deleteDoc } from "firebase/firestore";
 
 const tableConfigs = {
   facilities: [
@@ -84,6 +84,23 @@ const Page = () => {
   const handleAddFacility = async (facilityData) => {
     await addDoc(collection(db, "facilities"), facilityData);
     fetchFacilities();
+  };
+
+  const handleUpdate = async (updatedData) => {
+    try {
+      const { id, ...data } = updatedData; // Assuming 'id' is part of the data
+      await setDoc(doc(db, "facilities", id), data, { merge: true });
+      fetchFacilities(); // Refresh the data
+    } catch (error) {
+      console.error("Error updating document: ", error);
+      toast.error("Failed to update facility. Please try again.");
+    }
+  };
+
+  const handleDelete = async (row) => {
+    const docRef = doc(db, "facilities", row.id); // Get the document reference using the row ID
+    await deleteDoc(docRef); // Delete the document from Firestore
+    fetchFacilities(); // Refresh the facilities after deletion
   };
 
   return (
@@ -152,6 +169,7 @@ const Page = () => {
             dataHead={tableConfigs.facilities}
             dataRows={filteredData.facilities}
             dataFields={tableModalConfigs.facilitiesFields}
+            handleDelete={handleDelete}
             hasAction={true}
             emptyStatusIcon={
               <Image

@@ -61,7 +61,6 @@ const AuthenticationForm = () => {
       if (response.data.message === "OTP verified successfully!") {
         // Store the JWT token in localStorage or sessionStorage
         localStorage.setItem("token", response.data.token);
-        console.log("Token set:", localStorage.getItem("token"));
         document.cookie = `next-auth.session-token=${data.token}; path=/;`;
         toast.success("Login successful", {
           description: "You’ll be redirected to your dashboard shortly.",

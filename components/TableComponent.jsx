@@ -30,7 +30,15 @@ import EditDataModal from "./modal/EditDataModal";
 
 // Utility function to generate a random color
 const getRandomColor = () => {
-  const colors = ["#F87171", "#60A5FA", "#FBBF24", "#34D399", "#A78BFA", "#F472B6", "#10B981"];
+  const colors = [
+    "#F87171",
+    "#60A5FA",
+    "#FBBF24",
+    "#34D399",
+    "#A78BFA",
+    "#F472B6",
+    "#10B981",
+  ];
   return colors[Math.floor(Math.random() * colors.length)];
 };
 
@@ -42,7 +50,7 @@ const getContrastingColor = (backgroundColor) => {
   const g = (rgb >> 8) & 0xff;
   const b = (rgb >> 0) & 0xff;
   const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-  return brightness > 155 ? '#000000' : '#FFFFFF'; // Use white text on dark background and black on light
+  return brightness > 155 ? "#000000" : "#FFFFFF"; // Use white text on dark background and black on light
 };
 
 export default function TableComponent({
@@ -55,8 +63,7 @@ export default function TableComponent({
   inputs,
   emptyStatusIcon,
   emptyStatusTitle,
-  emptyStatusDescription,
-  onSubmit,
+  emptyStatusDescription
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
@@ -106,36 +113,35 @@ export default function TableComponent({
     setEditModalOpen(true);
   };
 
-   // Function to determine status styling
+  // Function to determine status styling
   const getStatusClass = (status) => {
     switch (status) {
-      case 'active':
-        return 'text-[#01B348] bg-[#F0FBF4] border-[#E0F6E9]';
-      case 'ongoing':
-        return 'text-[#01B348] bg-[#F0FBF4] border-[#E0F6E9]';
-      case 'maintenance':
-        return 'text-[#D49502] bg-[#FEFAF0] border-[#FDF4E0]';
-      case 'pending':
-        return 'text-[#D49502] bg-[#FEFAF0] border-[#FDF4E0]';
-      case 'upcoming':
-        return 'text-[#D49502] bg-[#FEFAF0] border-[#FDF4E0]';
-      case 'inactive':
-        return 'text-[#4E5D6C] bg-[#F9F9FA] border-[#F2F2F2]';
-      case 'resolved':
-          return 'text-[#4E5D6C] bg-[#F9F9FA] border-[#F2F2F2]';
-      case 'queued':
-        return 'text-[#4E5D6C] bg-[#F9F9FA] border-[#F2F2F2]';
-      case 'completed':
-        return 'text-[#048BE5] bg-[#F0F8FE] border-[#E0F1FB]';
-      case 'flagged':
-        return 'text-[#D22727] bg-[#FCF2F7] border-[#F9E5E5]';
-      case 'past-due':
-        return 'text-[#D22727] bg-[#FCF2F7] border-[#F9E5E5]';
+      case "active":
+        return "text-[#01B348] bg-[#F0FBF4] border-[#E0F6E9]";
+      case "ongoing":
+        return "text-[#01B348] bg-[#F0FBF4] border-[#E0F6E9]";
+      case "maintenance":
+        return "text-[#D49502] bg-[#FEFAF0] border-[#FDF4E0]";
+      case "pending":
+        return "text-[#D49502] bg-[#FEFAF0] border-[#FDF4E0]";
+      case "upcoming":
+        return "text-[#D49502] bg-[#FEFAF0] border-[#FDF4E0]";
+      case "inactive":
+        return "text-[#4E5D6C] bg-[#F9F9FA] border-[#F2F2F2]";
+      case "resolved":
+        return "text-[#4E5D6C] bg-[#F9F9FA] border-[#F2F2F2]";
+      case "queued":
+        return "text-[#4E5D6C] bg-[#F9F9FA] border-[#F2F2F2]";
+      case "completed":
+        return "text-[#048BE5] bg-[#F0F8FE] border-[#E0F1FB]";
+      case "flagged":
+        return "text-[#D22727] bg-[#FCF2F7] border-[#F9E5E5]";
+      case "past-due":
+        return "text-[#D22727] bg-[#FCF2F7] border-[#F9E5E5]";
       default:
-        return ''; // No class for other statuses
+        return ""; // No class for other statuses
     }
   };
-
 
   return (
     <div className="flex flex-col gap-4">
@@ -163,7 +169,9 @@ export default function TableComponent({
                       <div className="flex justify-center text-center">
                         {emptyStatusIcon}
                       </div>
-                      <p className="text-xl font-bold mt-2">{emptyStatusTitle}</p>
+                      <p className="text-xl font-bold mt-2">
+                        {emptyStatusTitle}
+                      </p>
                       <p className="text-sm">{emptyStatusDescription}</p>
                     </div>
                   </TableCell>
@@ -220,6 +228,9 @@ export default function TableComponent({
                               {row[item.key][0].toUpperCase()}
                             </div>
                             <div className="flex flex-col max-w-[400px]">
+                              <span className="font-semibold truncate">
+                                {row[item.key].split("@")[0]}
+                              </span>
                               <span
                                 className="text-sm text-gray-500 truncate"
                                 title={row[item.key]}
@@ -229,7 +240,15 @@ export default function TableComponent({
                             </div>
                           </div>
                         ) : (
-                          <span className={`${item.key === 'status' ? `${getStatusClass(row[item.key])} px-4 py-2 rounded-lg border` : ''}`}>
+                          <span
+                            className={`${
+                              item.key === "status"
+                                ? `${getStatusClass(
+                                    row[item.key]
+                                  )} px-4 py-2 rounded-lg border`
+                                : ""
+                            }`}
+                          >
                             {row[item.key]}
                           </span>
                         )}
@@ -334,12 +353,11 @@ export default function TableComponent({
         row={selectedRow}
         fields={dataFields}
         setSelectedRow={setSelectedRow}
-        editModalOpen={editModalOpen}
-        setEditModalOpen={setEditModalOpen}
-        onSubmit={onSubmit}
+        isOpenModal={editModalOpen}
+        setIsOpenModal={setEditModalOpen}
+        onSubmit={handleUpdate}
         inputs={inputs}
       />
     </div>
   );
 }
-

@@ -19,7 +19,7 @@ import TableComponent from "@/components/TableComponent";
 import AddDataModal from "@/components/modal/AddDataModal";
 import AddDataConfigs from "@/components/input-configs/AddDataConfigs";
 import { db } from "@/lib/firebase";
-import { collection, addDoc, getDocs } from "firebase/firestore";
+import { collection, addDoc, getDocs, doc, deleteDoc } from "firebase/firestore";
 
 const tableConfigs = {
   locations: [
@@ -76,6 +76,12 @@ const Page = () => {
     fetchLocations();
   };
 
+  const handleDelete = async (row) => {
+    const docRef = doc(db, "locations", row.id); // Get the document reference using the row ID
+    await deleteDoc(docRef); // Delete the document from Firestore
+    fetchLocations(); // Refresh the facilities after deletion
+  };
+
   return (
     <section className="grid gap-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -129,6 +135,7 @@ const Page = () => {
             dataHead={tableConfigs.locations}
             dataRows={filteredData.locations}
             dataFields={tableModalConfigs.locationsFields}
+            handleDelete={handleDelete}
             hasAction={true}
             emptyStatusIcon={
               <Image
