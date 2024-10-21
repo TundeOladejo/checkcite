@@ -18,6 +18,22 @@ const tableConfigs = {
   ],
 };
 
+const tableModalConfigs = {
+  rolesFields: {
+    title: "role_name",
+    id: "id",
+    dataFields: [{ label: "No. Of Users", key: "users_num" }],
+  },
+  customRolesFields: {
+    title: "role_name",
+    id: "id",
+    dataFields: [
+      { label: "No. Of Users", key: "users_num" },
+      { label: "Created On", key: "created_on" },
+    ],
+  },
+};
+
 const RolesPage = () => {
   const [loading, setLoading] = useState(true);
   const [roles, setRoles] = useState([]);
@@ -31,7 +47,10 @@ const RolesPage = () => {
 
       for (const role of rolesArray) {
         // Query Firestore for the number of users per role
-        const roleQuery = query(collection(db, "invites"), where("role", "==", role));
+        const roleQuery = query(
+          collection(db, "invites"),
+          where("role", "==", role)
+        );
         const roleSnapshot = await getDocs(roleQuery);
         rolesData.push({
           role_name: role,
@@ -49,7 +68,9 @@ const RolesPage = () => {
     const loadData = async () => {
       await fetchRolesData();
       // Custom roles logic remains for now (you can later update this to fetch from Firestore as well)
-      setCustomRoles([{ role_name: "Custom Role A", users_num: 3, created_on: "01/10/2024" }]);
+      setCustomRoles([
+        { role_name: "Custom Role A", users_num: 3, created_on: "01/10/2024" },
+      ]);
       setLoading(false);
     };
 
@@ -85,7 +106,14 @@ const RolesPage = () => {
         {loading ? (
           <Skeleton className="w-full h-[400px] rounded" />
         ) : (
-          <TableComponent dataHead={tableConfigs.roles} dataRows={roles} />
+          <TableComponent
+            dataHead={tableConfigs.roles}
+            dataRows={roles}
+            dataFields={tableModalConfigs.rolesFields}
+            emptyStatusIcon={""}
+            emptyStatusTitle="You haven’t added roles"
+            emptyStatusDescription="Roles you add can be seen and managed here."
+          />
         )}
       </div>
 
@@ -107,6 +135,10 @@ const RolesPage = () => {
           <TableComponent
             dataHead={tableConfigs.custom_roles}
             dataRows={customRoles}
+            dataFields={tableModalConfigs.customRolesFields}
+            emptyStatusIcon={""}
+            emptyStatusTitle="You haven’t added custom roles"
+            emptyStatusDescription="Custom roles you add can be seen and managed here."
           />
         )}
       </div>

@@ -112,7 +112,7 @@ const AddDataModal = ({
           <DialogTitle className="border-b p-5">{dialogTitle}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <ScrollArea className="h-[400px] px-5 mb-4">
+          <ScrollArea className="h-[500px] px-5 mb-4">
             {inputs.map((input, index) => (
               <div key={index}>
                 <Label htmlFor={input.id}>{input.label}</Label>

@@ -18,11 +18,7 @@ import * as z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { db } from "@/lib/firebase";
-import {
-  collection,
-  addDoc,
-  onSnapshot,
-} from "firebase/firestore";
+import { collection, addDoc, onSnapshot } from "firebase/firestore";
 
 // Zod schema for validation
 const invitationSchema = z.object({
@@ -38,6 +34,17 @@ const tableConfigs = {
     { key: "role", label: "Role" },
     { key: "created_on", label: "Created On" },
   ],
+};
+
+const tableModalConfigs = {
+  invitationsFields: {
+    title: "title",
+    id: "id",
+    dataFields: [
+      { label: "Role", key: "role" },
+      { label: "Created On", key: "created_on" },
+    ],
+  },
 };
 
 const InvitationsPage = () => {
@@ -56,14 +63,17 @@ const InvitationsPage = () => {
 
   // Real-time Firestore listener for updates
   useEffect(() => {
-    const unsubscribe = onSnapshot(collection(db, "invitations"), (snapshot) => {
-      const invitationsData = snapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      }));
-      setInvitations(invitationsData);
-      setLoading(false);
-    });
+    const unsubscribe = onSnapshot(
+      collection(db, "invitations"),
+      (snapshot) => {
+        const invitationsData = snapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+        }));
+        setInvitations(invitationsData);
+        setLoading(false);
+      }
+    );
 
     return () => unsubscribe();
   }, []);
@@ -103,16 +113,24 @@ const InvitationsPage = () => {
   return (
     <div className="flex flex-col gap-4 md:flex-row justify-between mt-8">
       <div className="min-w-0 flex-auto">
-        <p className="text-xl font-semibold leading-6 text-gray-900">Invitations</p>
+        <p className="text-xl font-semibold leading-6 text-gray-900">
+          Invitations
+        </p>
         <p className="mt-1 truncate text-md leading-5 text-gray-500">
           Invite guest users and manage invitations.
         </p>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 mt-8">
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          className="flex flex-col gap-4 mt-8"
+        >
           {/* Input fields in a row */}
           <div className="flex flex-col md:flex-row gap-4">
             <div className="flex flex-col flex-1 md:flex-[2]">
-              <label className="mb-1 text-sm font-medium text-gray-700" htmlFor="invitationTitle">
+              <label
+                className="mb-1 text-sm font-medium text-gray-700"
+                htmlFor="invitationTitle"
+              >
                 Invitation Title <span className="text-[#D22779]">*</span>
               </label>
               <Input
@@ -123,12 +141,17 @@ const InvitationsPage = () => {
                 className="input"
               />
               {errors.invitationTitle && (
-                <span className="text-red-500 text-sm">{errors.invitationTitle.message}</span>
+                <span className="text-red-500 text-sm">
+                  {errors.invitationTitle.message}
+                </span>
               )}
             </div>
 
             <div className="flex flex-col flex-1">
-              <label className="mb-1 text-sm font-medium text-gray-700" htmlFor="role">
+              <label
+                className="mb-1 text-sm font-medium text-gray-700"
+                htmlFor="role"
+              >
                 Role <span className="text-[#D22779]">*</span>
               </label>
               <Select onValueChange={handleRoleChange} defaultValue="">
@@ -142,7 +165,11 @@ const InvitationsPage = () => {
                   <SelectItem value="vendor">Vendor</SelectItem>
                 </SelectContent>
               </Select>
-              {errors.role && <span className="text-red-500 text-sm">{errors.role.message}</span>}
+              {errors.role && (
+                <span className="text-red-500 text-sm">
+                  {errors.role.message}
+                </span>
+              )}
             </div>
           </div>
 
@@ -177,6 +204,10 @@ const InvitationsPage = () => {
             <TableComponent
               dataHead={tableConfigs.invitations}
               dataRows={filteredData.invitations}
+              dataFields={tableModalConfigs.invitationsFields}
+              emptyStatusIcon={""}
+              emptyStatusTitle="You haven’t added invitations"
+              emptyStatusDescription="Invitations you add can be seen and managed here."
             />
           )}
         </div>
