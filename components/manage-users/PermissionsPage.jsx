@@ -4,6 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { db } from "@/lib/firebase";
 import { doc, getDoc, setDoc } from "firebase/firestore";
+import { toast } from "sonner";
 
 const PermissionsPage = () => {
   const groups = [
@@ -27,7 +28,7 @@ const PermissionsPage = () => {
       if (docSnap.exists()) {
         setSelectedPermissions(docSnap.data());
       } else {
-        console.log("No permissions data found, using default.");
+        toast.error("No permissions data found, using default.");
         setSelectedPermissions(
           groups.reduce((acc, group) => {
             group.actions.forEach((action) => {
@@ -61,9 +62,9 @@ const PermissionsPage = () => {
   const savePermissions = async () => {
     try {
       await setDoc(doc(db, "permissions", "userPermissions"), selectedPermissions);
-      alert("Permissions saved successfully!");
+      toast.success("Permissions saved successfully!");
     } catch (error) {
-      console.error("Error saving permissions: ", error);
+      toast.error("Error saving permissions: ", error);
     }
   };
 
