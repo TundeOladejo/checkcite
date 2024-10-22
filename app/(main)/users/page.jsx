@@ -8,7 +8,6 @@ import { IoAdd, IoFilterOutline } from "react-icons/io5";
 import { HiOutlineCog6Tooth } from "react-icons/hi2";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
-import { faker } from "@faker-js/faker";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -21,7 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import { adminUserConfigs } from "@/components/input-configs/ActivityConfigs";
 import { db } from "@/lib/firebase";
-import { collection, addDoc, getDocs } from "firebase/firestore";
+import { collection, getDocs } from "firebase/firestore";
 
 const tableConfigs = {
   users: [
@@ -46,6 +45,19 @@ const Page = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState([]);
+  const [userRole, setUserRole] = useState("");
+
+  useEffect(() => {
+    const role = localStorage.getItem("userRole");
+    setUserRole(role);
+
+    const fetchData = async () => {
+      setLoading(true);
+      await fetchUsers();
+      setLoading(false);
+    };
+    fetchData();
+  }, []);
 
   const fetchUsers = async () => {
     const querySnapshot = await getDocs(collection(db, "invites"));
@@ -56,27 +68,27 @@ const Page = () => {
     setUsers(fetchedUsers);
   };
 
-  useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      await fetchUsers();
-      setLoading(false);
-    };
-    fetchData();
-  }, []);
-
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
 
+  // Filter users based on the role and search term
   const filteredData = {
-    users: users.filter(
-      (user) =>
+    users: users.filter((user) => {
+      // Filter based on role for supervisors
+      const isSupervisor = userRole === "supervisor";
+      const isInspector = userRole === "inspector";
+
+      // Apply search term filtering
+      const matchesSearch =
         user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
         user.role.toLowerCase().includes(searchTerm.toLowerCase()) ||
         (Array.isArray(user.facilities) &&
           user.facilities.some((facility) =>
             facility.name?.toLowerCase().includes(searchTerm.toLowerCase())
-          ))
-    ),
+          ));
+
+      // Return true for supervisors only if the user is an inspector
+      return isSupervisor ? isInspector && matchesSearch : matchesSearch;
+    }),
   };
 
   return (
@@ -91,16 +103,27 @@ const Page = () => {
 
         <div className="">
           <div className="flex justify-between md:justify-end gap-4">
-            <Button asChild className="bg-[#D22779]" size="xl">
-              <Link href="/users/add-user">
-                <IoAdd className="h-5 w-5" /> Add User
-              </Link>
-            </Button>
-            <Button asChild variant="outline" size="xl">
-              <Link href="/users/manage-users">
-                <HiOutlineCog6Tooth className="h-6 w-6" />
-              </Link>
-            </Button>
+            {userRole === "supervisor" ? (
+              <Button asChild className="bg-[#D22779]" size="xl">
+                <Link href="#">
+                  <IoAdd className="h-5 w-5" /> Create Task
+                </Link>
+              </Button>
+            ) : (
+              <div className="flex justify-between md:justify-end gap-4">
+                <Button asChild className="bg-[#D22779]" size="xl">
+                  <Link href="/users/add-user">
+                    <IoAdd className="h-5 w-5" /> Add User
+                  </Link>
+                </Button>
+
+                <Button asChild variant="outline" size="xl">
+                  <Link href="/users/manage-users">
+                    <HiOutlineCog6Tooth className="h-6 w-6" />
+                  </Link>
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       </div>

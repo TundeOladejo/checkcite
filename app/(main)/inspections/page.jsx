@@ -17,35 +17,19 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import { adminUserConfigs } from "@/components/input-configs/ActivityConfigs";
-import { db } from "@/lib/firebase"; // Adjust this import according to your file structure
+import { db } from "@/lib/firebase";
 import { collection, getDocs } from "firebase/firestore";
-
-const tableConfigs = {
-  inspections: [
-    { key: "id", label: "Inspection ID" },
-    { key: "type", label: "Type" },
-    { key: "assignee", label: "Assignee" },
-    { key: "status", label: "Status" },
-  ],
-};
-
-const tableModalConfigs = {
-  inspectionsFields: {
-    title: "name.name",
-    id: "id",
-    dataFields: [
-      { label: "Type", key: "type" },
-      { label: "Status", key: "status" },
-    ],
-  },
-};
 
 const Page = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
   const [inspections, setInspections] = useState([]);
+  const [userRole, setUserRole] = useState("");
 
   useEffect(() => {
+    const role = localStorage.getItem("userRole");
+    setUserRole(role);
+
     const fetchInspections = async () => {
       try {
         const inspectionsCollection = collection(db, "inspections");
@@ -67,6 +51,27 @@ const Page = () => {
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
 
+  const tableConfigs = {
+    inspections: [
+      { key: "id", label: "Inspection ID" },
+      { key: "type", label: "Type" },
+      { key: "assignee", label: "Assignee" },
+      ...(userRole !== "inspector" ? [{ key: "status", label: "Status" }] : []), // Hide status for inspectors
+      { key: "schedule", label: "Due Date" },
+    ],
+  };
+
+  const tableModalConfigs = {
+    inspectionsFields: {
+      title: "name.name",
+      id: "id",
+      dataFields: [
+        { label: "Type", key: "type" },
+        ...(userRole !== "inspector" ? [{ label: "Status", key: "status" }] : []),
+      ],
+    },
+  };
+
   const filteredData = {
     inspections: inspections.filter(
       (inspection) =>
@@ -74,7 +79,8 @@ const Page = () => {
         inspection.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
         inspection.name.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         inspection.name.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        inspection.status.toLowerCase().includes(searchTerm.toLowerCase())
+        inspection.status?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        inspection.schedule?.toLowerCase().includes(searchTerm.toLowerCase())
     ),
   };
 
@@ -92,11 +98,13 @@ const Page = () => {
 
         <div>
           <div className="flex justify-between md:justify-end gap-4">
-            <Button asChild className="bg-[#D22779]" size="xl">
-              <Link href="/inspections/create-inspection">
-                <IoAdd className="h-5 w-5" /> Create Inspection
-              </Link>
-            </Button>
+            {userRole !== "inspector" && (
+              <Button asChild className="bg-[#D22779]" size="xl">
+                <Link href="/inspections/create-inspection">
+                  <IoAdd className="h-5 w-5" /> Create Inspection
+                </Link>
+              </Button>
+            )}
           </div>
         </div>
       </div>
@@ -144,6 +152,7 @@ const Page = () => {
             dataRows={filteredData.inspections}
             dataFields={tableModalConfigs.inspectionsFields}
             inputs={adminUserConfigs}
+            hasAction={userRole == "inspector"} // Disable actions for inspectors
             emptyStatusIcon=""
             emptyStatusTitle="You haven’t created inspections"
             emptyStatusDescription="All inspections you create can be seen and managed here."
