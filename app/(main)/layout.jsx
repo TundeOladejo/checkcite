@@ -60,12 +60,13 @@ export default function Layout({ params, children }) {
 
   // Filter navLinks based on userRole
   const filteredNavLinks = navLinks.filter((link) => {
-    // Hide "Users" for Inspectors
-    if (userRole === "inspector" && link.label === "Users") {
-      return false;
-    }
     // Only Admins should see "Facilities" and "Locations"
     if ((link.label === "Facilities" || link.label === "Locations") && userRole != "admin") {
+      return false;
+    }
+
+    // Hide "Users" for Inspectors
+    if ((link.label === "Users") && (userRole != "admin" || userRole != "supervisor") ) {
       return false;
     }
     return true;
