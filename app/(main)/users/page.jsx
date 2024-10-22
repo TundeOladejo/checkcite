@@ -75,7 +75,7 @@ const Page = () => {
     users: users.filter((user) => {
       // Filter based on role for supervisors
       const isSupervisor = userRole === "supervisor";
-      const isInspector = userRole === "inspector";
+      const isInspector = user.role === "inspector";
 
       // Apply search term filtering
       const matchesSearch =
