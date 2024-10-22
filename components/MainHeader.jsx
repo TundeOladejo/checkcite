@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { Bell } from "lucide-react";
 import BreadcrumbComponent from "@/components/BreadcrumbComponent";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,13 @@ import AdminUserProfile from "./modal/AdminUserProfile";
 import { usePathname } from "next/navigation";
 import { LuLogOut } from "react-icons/lu";
 import { useEffect, useState } from "react";
-import { getFirestore, collection, query, where, getDocs } from "firebase/firestore";
+import {
+  getFirestore,
+  collection,
+  query,
+  where,
+  getDocs,
+} from "firebase/firestore";
 import { app } from "@/lib/firebase";
 
 const MainHeader = ({ data }) => {
@@ -23,6 +30,12 @@ const MainHeader = ({ data }) => {
   const [bgColor, setBgColor] = useState("");
   const [textColor, setTextColor] = useState("");
   const [userRole, setUserRole] = useState("");
+  const router = useRouter();
+
+  const logout = () => {
+    localStorage.clear();
+    router.push("/login");
+  };
 
   useEffect(() => {
     // Fetch email from localStorage
@@ -129,14 +142,17 @@ const MainHeader = ({ data }) => {
           <DropdownMenuContent align="end" className="flex flex-col">
             <AdminUserProfile />
             <Button
-              asChild
               variant="ghost"
               className="text-[#D22727] text-md justify-start"
+              onClick={(e) => {
+                e.stopPropagation();
+                logout();
+              }}
             >
-              <Link href="/login">
+              <span className="flex items-center">
                 <LuLogOut className="mr-2 h-4 w-4" />
                 <span>Logout</span>
-              </Link>
+              </span>
             </Button>
           </DropdownMenuContent>
         </DropdownMenu>

@@ -152,6 +152,7 @@ const Page = () => {
             dataRows={filteredData.inspections}
             dataFields={tableModalConfigs.inspectionsFields}
             inputs={adminUserConfigs}
+            userRole={userRole}
             hasAction={userRole == "inspector"} // Disable actions for inspectors
             emptyStatusIcon=""
             emptyStatusTitle="You haven’t created inspections"

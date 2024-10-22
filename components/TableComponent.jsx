@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { MoreVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -50,7 +51,7 @@ const getContrastingColor = (backgroundColor) => {
   const g = (rgb >> 8) & 0xff;
   const b = (rgb >> 0) & 0xff;
   const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-  return brightness > 155 ? "#000000" : "#FFFFFF"; // Use white text on dark background and black on light
+  return brightness > 155 ? "#000000" : "#FFFFFF";
 };
 
 export default function TableComponent({
@@ -63,13 +64,15 @@ export default function TableComponent({
   inputs,
   emptyStatusIcon,
   emptyStatusTitle,
-  emptyStatusDescription
+  emptyStatusDescription,
+  userRole
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null);
   const itemsPerPage = 10;
+  const router = useRouter(); // Initialize the router
 
   const totalPages = Math.ceil(dataRows.length / itemsPerPage);
   const visiblePages = 5;
@@ -141,6 +144,10 @@ export default function TableComponent({
       default:
         return ""; // No class for other statuses
     }
+  };
+
+  const startInspection = () => {
+    router.push("/inspections/start-inspection"); // Route to the start-inspection page
   };
 
   return (
@@ -255,7 +262,57 @@ export default function TableComponent({
                       </TableCell>
                     ))}
 
-                    {hasAction ? (
+{hasAction ? (
+                      <TableCell>
+                        {userRole == "inspector" ? (
+                          <Button
+                            variant="outline"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              startInspection();
+                            }}
+                          >
+                            Start Inspection
+                          </Button>
+                        ) : (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                aria-haspopup="true"
+                                size="icon"
+                                variant="ghost"
+                              >
+                                <MoreVertical className="h-4 w-4" />
+                                <span className="sr-only">Toggle menu</span>
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                              <DropdownMenuItem
+                                className="cursor-pointer"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleEdit(row);
+                                }}
+                              >
+                                Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className="cursor-pointer"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDelete(row);
+                                }}
+                              >
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        )}
+                      </TableCell>
+                    ) : null}
+
+                    {/* {hasAction ? (
                       <TableCell>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -291,7 +348,7 @@ export default function TableComponent({
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </TableCell>
-                    ) : null}
+                    ) : null} */}
                   </TableRow>
                 ))
               )}
