@@ -11,6 +11,7 @@ import { SlPeople } from "react-icons/sl";
 
 import MainHeader from "@/components/MainHeader";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
 const navLinks = [
   {
@@ -47,6 +48,28 @@ const navLinks = [
 
 export default function Layout({ params, children }) {
   const pathname = usePathname();
+  const [userRole, setUserRole] = useState("");
+
+  useEffect(() => {
+    // Fetch userRole from localStorage
+    const storedUserRole = localStorage.getItem("userRole");
+    if (storedUserRole) {
+      setUserRole(storedUserRole);
+    }
+  }, []);
+
+  // Filter navLinks based on userRole
+  const filteredNavLinks = navLinks.filter((link) => {
+    // Hide "Users" for Inspectors
+    if (userRole === "inspector" && link.label === "Users") {
+      return false;
+    }
+    // Only Admins should see "Facilities" and "Locations"
+    if ((link.label === "Facilities" || link.label === "Locations") && userRole != "admin") {
+      return false;
+    }
+    return true;
+  });
 
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
@@ -66,7 +89,7 @@ export default function Layout({ params, children }) {
             <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
               <p className="p-6 font-semibold text-[#AAB1B8]">Main Menu</p>
               <div className="grid gap-4">
-                {navLinks.map((item, index) => (
+                {filteredNavLinks.map((item, index) => (
                   <Link
                     key={index}
                     href={item.href}
@@ -86,7 +109,7 @@ export default function Layout({ params, children }) {
         </div>
       </div>
       <div className="flex flex-col">
-        <MainHeader data={navLinks} />
+        <MainHeader data={filteredNavLinks} />
         <main className="container mx-auto h-[calc(100vh-60px)]">
           <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 overflow-auto h-5/6 md:h-full">
             {children}

@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
-import Link from "next/link";
+import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { FiArrowLeft } from "react-icons/fi";
 import {
@@ -22,37 +21,26 @@ import { RiDeleteBin6Line } from "react-icons/ri";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { useRouter } from "next/navigation";
+import DatePicker from "@/components/DatePicker";
+import { fetchFacilities } from "@/lib/fetchFacilities";
+import { db } from "@/lib/firebase";
+import { collection, query, where, addDoc, getDocs } from "firebase/firestore";
+import { toast } from "sonner";
 
 const formFields = [
   {
     label: "Facility",
     name: "facility",
-    options: [
-      { value: "1", label: "Facility 1" },
-      { value: "2", label: "Facility 2" },
-      { value: "3", label: "Facility 3" },
-    ],
     placeholder: "Choose a facility",
   },
   {
     label: "Assignee",
     name: "assignee",
-    options: [
-      { value: "john", label: "John Doe" },
-      { value: "jane", label: "Jane Smith" },
-      { value: "alex", label: "Alex Johnson" },
-    ],
     placeholder: "Choose a user",
   },
   {
     label: "Schedule",
     name: "schedule",
-    options: [
-      { value: "low", label: "Low" },
-      { value: "medium", label: "Medium" },
-      { value: "high", label: "High" },
-    ],
-    placeholder: "Select priority",
   },
   {
     label: "Type",
@@ -97,8 +85,60 @@ const Page = () => {
     "health-safety-environment": "",
     general: "",
   });
-
   const answerTypes = ["Good Bad", "Yes No"];
+  const [facilities, setFacilities] = useState([]);
+  const [assignees, setAssignees] = useState([]);
+  const [allAssignees, setAllAssignees] = useState([]);
+
+  useEffect(() => {
+    const getFacilities = async () => {
+      try {
+        const facilityData = await fetchFacilities();
+        setFacilities(facilityData);
+      } catch (error) {
+        console.error("Error fetching facilities:", error);
+      }
+    };
+
+    const getAssignees = async () => {
+      try {
+        const q = query(
+          collection(db, "invites"),
+          where("role", "==", "inspector")
+        );
+        const querySnapshot = await getDocs(q);
+        const assigneesData = querySnapshot.docs.map((doc) => ({
+          value: doc.id,
+          label: doc.data().name || doc.data().email,
+          facilities: doc.data().facilities || [], // Assuming facilities is stored in the invites document
+        }));
+
+        setAllAssignees(assigneesData);
+        setAssignees(assigneesData); // Initially, set all assignees
+      } catch (error) {
+        console.error("Error fetching assignees:", error);
+      }
+    };
+
+    getFacilities();
+    getAssignees();
+  }, []);
+
+  // Filter assignees based on selected facility
+  useEffect(() => {
+    const selectedFacility = formValues.facility;
+
+    if (selectedFacility) {
+      const filteredAssignees = allAssignees.filter((assignee) =>
+        assignee.facilities.some(
+          (facility) => facility.value === selectedFacility
+        )
+      );
+      setAssignees(filteredAssignees);
+    } else {
+      setAssignees(allAssignees); // Reset to all assignees if no facility is selected
+    }
+  }, [formValues.facility, allAssignees]);
 
   const handleAddEntry = (type) => {
     if (questions[type] && selectedAnswerTypes[type]) {
@@ -137,35 +177,35 @@ const Page = () => {
     }));
   };
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    console.log(formValues, entries);
-    router.push("/inspections/create-inspection");
+  const handleDateChange = (date) => {
+    setFormValues((prevValues) => ({
+      ...prevValues,
+      schedule: date,
+    }));
+  };
 
-    setFormValues({
-      facility: "",
-      assignee: "",
-      schedule: "",
-      type: "",
-    });
-    setEntries({
-      "buildings-surroundings": [],
-      "personnel-ambiance": [],
-      "health-safety-environment": [],
-      general: [],
-    });
-    setQuestions({
-      "buildings-surroundings": "",
-      "personnel-ambiance": "",
-      "health-safety-environment": "",
-      general: "",
-    });
-    setSelectedAnswerTypes({
-      "buildings-surroundings": "",
-      "personnel-ambiance": "",
-      "health-safety-environment": "",
-      general: "",
-    });
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+
+    try {
+      // Create the inspection data object
+      const inspectionData = {
+        facility: formValues.facility,
+        assignee: formValues.assignee,
+        schedule: formValues.schedule,
+        type: formValues.type,
+        status: "upcoming", // Initial status
+        entries: entries,
+      };
+
+      // Add the inspection to Firestore
+      await addDoc(collection(db, "inspections"), inspectionData);
+
+      toast.success("Inspection created successfully!");
+      router.push("/inspections");
+    } catch (error) {
+      console.error("Error creating inspection:", error);
+    }
   };
 
   // Determine which accordions to display based on the selected type
@@ -219,22 +259,75 @@ const Page = () => {
                   {field.label}
                 </td>
                 <td className="px-2 w-2/3">
-                  <Select
-                    onValueChange={(value) =>
-                      handleSelectChange(field.name, value)
-                    }
-                  >
-                    <SelectTrigger className="border-none shadow-none">
-                      <SelectValue placeholder={field.placeholder} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {field.options.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  {field.name === "schedule" ? (
+                    <DatePicker
+                      date={formValues.schedule} // Pass the date to DatePicker
+                      onChange={handleDateChange} // Handle date change
+                    />
+                  ) : field.name === "facility" ? (
+                    <Select
+                      onValueChange={(value) =>
+                        handleSelectChange(field.name, value)
+                      }
+                    >
+                      <SelectTrigger className="border-none shadow-none">
+                        <SelectValue placeholder={field.placeholder} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {facilities.map((facility) => (
+                          <SelectItem
+                            key={facility.value}
+                            value={facility.value}
+                          >
+                            {facility.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : field.name === "assignee" ? (
+                    <Select
+                      onValueChange={(value) =>
+                        handleSelectChange(field.name, value)
+                      }
+                    >
+                      <SelectTrigger className="border-none shadow-none">
+                        <SelectValue placeholder={field.placeholder} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {assignees.length === 0 ? (
+                          <div className="px-4 py-2 text-gray-500 text-sm">
+                            No assignee
+                          </div>
+                        ) : (
+                          assignees.map((assignee) => (
+                            <SelectItem
+                              key={assignee.value}
+                              value={assignee.value}
+                            >
+                              {assignee.label}
+                            </SelectItem>
+                          ))
+                        )}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Select
+                      onValueChange={(value) =>
+                        handleSelectChange(field.name, value)
+                      }
+                    >
+                      <SelectTrigger className="border-none shadow-none">
+                        <SelectValue placeholder={field.placeholder} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {field.options?.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                 </td>
               </tr>
             ))}
@@ -244,14 +337,9 @@ const Page = () => {
         {formValues.type && (
           <div className="mt-8 border rounded-lg">
             <div className="flex p-4 bg-[#FCFCFC] rounded-lg">
-            <p className="w-2/3">
-              Questions
-            </p>
-            <p className="w-1/3">
-              Answer Type
-            </p>
+              <p className="w-2/3">Questions</p>
+              <p className="w-1/3">Answer Type</p>
             </div>
-
 
             <Accordion type="multiple">
               {visibleTypes.map(
@@ -350,6 +438,7 @@ const Page = () => {
                         <div className="px-2 flex items-center">
                           <Button
                             onClick={() => handleAddEntry(type)}
+                            className="bg-[#D22779]"
                             disabled={
                               !questions[type] || !selectedAnswerTypes[type]
                             }
@@ -368,8 +457,8 @@ const Page = () => {
 
         {formValues.type && (
           <div className="flex justify-end my-8">
-            <Button asChild className="bg-[#D22779]" size="xl">
-              <Link href="/inspections">Create Inspection</Link>
+            <Button onClick={handleSubmit} className="bg-[#D22779]" size="xl">
+              Create Inspection
             </Button>
           </div>
         )}

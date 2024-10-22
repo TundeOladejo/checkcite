@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { IoAdd, IoFilterOutline } from "react-icons/io5";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
-import { faker } from "@faker-js/faker";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -18,12 +17,14 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import { adminUserConfigs } from "@/components/input-configs/ActivityConfigs";
+import { db } from "@/lib/firebase"; // Adjust this import according to your file structure
+import { collection, getDocs } from "firebase/firestore";
 
 const tableConfigs = {
   inspections: [
     { key: "id", label: "Inspection ID" },
     { key: "type", label: "Type" },
-    { key: "name", label: "Assignee" },
+    { key: "assignee", label: "Assignee" },
     { key: "status", label: "Status" },
   ],
 };
@@ -39,42 +40,29 @@ const tableModalConfigs = {
   },
 };
 
-// Generate fake inspections data
-const generateFakeInspections = (numUsers) => {
-  return Array.from({ length: numUsers }, () => ({
-    id: faker.string.alphanumeric(5),
-    type: faker.helpers.arrayElement([
-      "Buildings and Surroundings",
-      "personnel and ambiance",
-      "Health, safety  and environment Station",
-      "Full audit",
-      "General",
-    ]),
-    name: {
-      image: faker.image.avatar(), // Generates a random avatar image URL
-      name: faker.name.fullName(), // Full name
-      email: faker.internet.email(), // Email address
-    },
-    status: faker.helpers.arrayElement([
-      "queued",
-      "ongoing",
-      "upcoming",
-      "completed",
-      "past-due",
-    ]),
-  }));
-};
-
 const Page = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
   const [inspections, setInspections] = useState([]);
 
   useEffect(() => {
-    setTimeout(() => {
-      setInspections(generateFakeInspections(16));
-      setLoading(false);
-    }, 1000);
+    const fetchInspections = async () => {
+      try {
+        const inspectionsCollection = collection(db, "inspections");
+        const inspectionsSnapshot = await getDocs(inspectionsCollection);
+        const inspectionsList = inspectionsSnapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+        }));
+        setInspections(inspectionsList);
+      } catch (error) {
+        console.error("Error fetching inspections:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchInspections();
   }, []);
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
@@ -84,10 +72,8 @@ const Page = () => {
       (inspection) =>
         inspection.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
         inspection.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        inspection.name.name.toLowerCase().includes(searchTerm.toLowerCase()) || // Search in full name
-        inspection.name.email
-          .toLowerCase()
-          .includes(searchTerm.toLowerCase()) || // Search in email
+        inspection.name.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        inspection.name.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
         inspection.status.toLowerCase().includes(searchTerm.toLowerCase())
     ),
   };

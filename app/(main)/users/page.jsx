@@ -25,7 +25,7 @@ import { collection, addDoc, getDocs } from "firebase/firestore";
 
 const tableConfigs = {
   users: [
-    { key: "email", label: "Email" },
+    { key: "email", label: "Name" },
     { key: "role", label: "Role" },
     { key: "facility", label: "Facility" },
   ],

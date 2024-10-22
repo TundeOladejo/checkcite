@@ -13,6 +13,8 @@ import AdminUserProfile from "./modal/AdminUserProfile";
 import { usePathname } from "next/navigation";
 import { LuLogOut } from "react-icons/lu";
 import { useEffect, useState } from "react";
+import { getFirestore, collection, query, where, getDocs } from "firebase/firestore";
+import { app } from "@/lib/firebase";
 
 const MainHeader = ({ data }) => {
   const pathname = usePathname();
@@ -20,10 +22,11 @@ const MainHeader = ({ data }) => {
   const [avatarLetter, setAvatarLetter] = useState("");
   const [bgColor, setBgColor] = useState("");
   const [textColor, setTextColor] = useState("");
+  const [userRole, setUserRole] = useState("");
 
   useEffect(() => {
     // Fetch email from localStorage
-    const storedEmail = localStorage.getItem("userEmail") || "johndoe@example.com";
+    const storedEmail = localStorage.getItem("userEmail");
     setEmail(storedEmail);
 
     // Extract first letter of the email
@@ -38,6 +41,33 @@ const MainHeader = ({ data }) => {
     // Set contrasting text color (black or white) based on background color
     const contrastColor = getContrastYIQ(randomColor);
     setTextColor(contrastColor);
+
+    const fetchUserDetails = async () => {
+      try {
+        const db = getFirestore(app); // Initialize Firestore
+        const invitesCollection = collection(db, "invites");
+        const q = query(invitesCollection, where("email", "==", storedEmail));
+
+        const querySnapshot = await getDocs(q);
+        if (!querySnapshot.empty) {
+          const userData = querySnapshot.docs[0].data();
+          const { role } = userData;
+
+          // Store userRole in state and localStorage
+          setUserRole(role);
+          localStorage.setItem("userRole", role);
+
+          // Optionally, store any other user data in localStorage
+          localStorage.setItem("userData", JSON.stringify(userData));
+        } else {
+          console.log("No user found with the provided email.");
+        }
+      } catch (error) {
+        console.error("Error fetching user details:", error);
+      }
+    };
+
+    fetchUserDetails();
   }, []);
 
   // Function to determine contrasting color (black or white)
