@@ -65,7 +65,7 @@ export default function TableComponent({
   emptyStatusIcon,
   emptyStatusTitle,
   emptyStatusDescription,
-  userRole
+  userRole,
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
@@ -262,11 +262,11 @@ export default function TableComponent({
                       </TableCell>
                     ))}
 
-{hasAction ? (
+                    {hasAction ? (
                       <TableCell>
                         {userRole == "inspector" ? (
                           <Button
-                            variant="outline"
+                          className="bg-[#D22779]"
                             onClick={(e) => {
                               e.stopPropagation();
                               startInspection();
@@ -311,44 +311,6 @@ export default function TableComponent({
                         )}
                       </TableCell>
                     ) : null}
-
-                    {/* {hasAction ? (
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              aria-haspopup="true"
-                              size="icon"
-                              variant="ghost"
-                            >
-                              <MoreVertical className="h-4 w-4" />
-                              <span className="sr-only">Toggle menu</span>
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem
-                              className="cursor-pointer"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleEdit(row);
-                              }}
-                            >
-                              Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              className="cursor-pointer"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDelete(row);
-                              }}
-                            >
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    ) : null} */}
                   </TableRow>
                 ))
               )}

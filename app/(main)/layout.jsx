@@ -50,27 +50,34 @@ export default function Layout({ params, children }) {
   const pathname = usePathname();
   const [userRole, setUserRole] = useState("");
 
+  // State to manage filtered nav links
+  const [filteredNavLinks, setFilteredNavLinks] = useState(navLinks);
+
   useEffect(() => {
     // Fetch userRole from localStorage
     const storedUserRole = localStorage.getItem("userRole");
     if (storedUserRole) {
       setUserRole(storedUserRole);
+      updateNavLinks(storedUserRole); // Update nav links based on user role
     }
   }, []);
 
-  // Filter navLinks based on userRole
-  const filteredNavLinks = navLinks.filter((link) => {
-    // Only Admins should see "Facilities" and "Locations"
-    if ((link.label === "Facilities" || link.label === "Locations") && userRole != "admin") {
-      return false;
-    }
+  // Function to filter nav links based on user role
+  const updateNavLinks = (role) => {
+    const filteredLinks = navLinks.filter((link) => {
+      // Only Admins should see "Facilities" and "Locations"
+      if ((link.label === "Facilities" || link.label === "Locations") && role !== "admin") {
+        return false;
+      }
 
-    // Hide "Users" for Inspectors
-    if ((link.label === "Users") && (userRole != "admin" || userRole != "supervisor") ) {
-      return false;
-    }
-    return true;
-  });
+      // Hide "Users" for Inspectors
+      if (link.label === "Users" && role !== "admin" && role !== "supervisor") {
+        return false;
+      }
+      return true;
+    });
+    setFilteredNavLinks(filteredLinks); // Update state with filtered links
+  };
 
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">

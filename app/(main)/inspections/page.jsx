@@ -55,8 +55,9 @@ const Page = () => {
     inspections: [
       { key: "id", label: "Inspection ID" },
       { key: "type", label: "Type" },
-      { key: "assignee", label: "Assignee" },
-      ...(userRole !== "inspector" ? [{ key: "status", label: "Status" }] : []), // Hide status for inspectors
+      ...(userRole == "inspector" ? [{ key: "facility", label: "Facility" }] : []),
+      ...(userRole !== "inspector" ? [{ key: "assignee", label: "Assignee" }] : []),
+      ...(userRole !== "inspector" ? [{ key: "status", label: "Status" }] : []),
       { key: "schedule", label: "Due Date" },
     ],
   };
@@ -67,6 +68,8 @@ const Page = () => {
       id: "id",
       dataFields: [
         { label: "Type", key: "type" },
+        ...(userRole == "inspector" ? [{ key: "facility", label: "Facility" }] : []),
+        ...(userRole !== "inspector" ? [{ key: "assignee", label: "Assignee" }] : []),
         ...(userRole !== "inspector" ? [{ label: "Status", key: "status" }] : []),
       ],
     },
@@ -80,6 +83,8 @@ const Page = () => {
         inspection.name.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         inspection.name.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
         inspection.status?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        inspection.facility?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        inspection.assignee?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         inspection.schedule?.toLowerCase().includes(searchTerm.toLowerCase())
     ),
   };
