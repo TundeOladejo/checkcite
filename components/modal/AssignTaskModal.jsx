@@ -76,7 +76,7 @@ const AssignTaskModal = ({open, setShowAssignTaskModal, selectedQuestionId, sele
                     </TableRow>
                     <TableRow className="border-none">
                       <TableCell className="font-bold">Facility Name</TableCell>
-                      <TableCell>{inspectionDetails.facility}</TableCell>{" "}
+                      <TableCell>{inspectionDetails.facility.name}</TableCell>{" "}
                       {/* Facility name */}
                     </TableRow>
                     <TableRow className="border-none">

@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { db } from "@/lib/firebase";
 import { doc, getDoc } from "firebase/firestore";
@@ -16,7 +16,16 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import AssignTaskModal from "@/components/modal/AssignTaskModal";
 
+
 const Page = () => {
+  return (
+    <Suspense fallback={<p>Loading...</p>}> {/* Suspense boundary added here */}
+      <InspectionContent />
+    </Suspense>
+  );
+};
+
+const InspectionContent = () => {
   const searchParams = useSearchParams();
   const inspectionId = searchParams.get("id");
 
