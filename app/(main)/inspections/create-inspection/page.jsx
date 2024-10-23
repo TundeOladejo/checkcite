@@ -61,6 +61,7 @@ const formFields = [
 
 const Page = () => {
   const router = useRouter();
+  const [loading, setLoading] = useState(false);
   const [formValues, setFormValues] = useState({
     facility: "",
     assignee: "",
@@ -110,11 +111,11 @@ const Page = () => {
         const assigneesData = querySnapshot.docs.map((doc) => ({
           value: doc.id,
           label: doc.data().name || doc.data().email,
-          facilities: doc.data().facilities || [], // Assuming facilities is stored in the invites document
+          facilities: doc.data().facilities || [],
         }));
 
         setAllAssignees(assigneesData);
-        setAssignees(assigneesData); // Initially, set all assignees
+        setAssignees(assigneesData);
       } catch (error) {
         console.error("Error fetching assignees:", error);
       }
@@ -136,7 +137,7 @@ const Page = () => {
       );
       setAssignees(filteredAssignees);
     } else {
-      setAssignees(allAssignees); // Reset to all assignees if no facility is selected
+      setAssignees(allAssignees);
     }
   }, [formValues.facility, allAssignees]);
 
@@ -152,14 +153,39 @@ const Page = () => {
         ...prevEntries,
         [type]: [...prevEntries[type], newEntry],
       }));
+
       setQuestions((prevQuestions) => ({
         ...prevQuestions,
         [type]: "",
       }));
+
       setSelectedAnswerTypes((prev) => ({
         ...prev,
         [type]: "",
       }));
+
+      // Reset all questions and selected answer types for all types
+      if (type === "buildings-surroundings") {
+        setQuestions((prevQuestions) => ({
+          ...prevQuestions,
+          "buildings-surroundings": "",
+        }));
+      } else if (type === "personnel-ambiance") {
+        setQuestions((prevQuestions) => ({
+          ...prevQuestions,
+          "personnel-ambiance": "",
+        }));
+      } else if (type === "health-safety-environment") {
+        setQuestions((prevQuestions) => ({
+          ...prevQuestions,
+          "health-safety-environment": "",
+        }));
+      } else if (type === "general") {
+        setQuestions((prevQuestions) => ({
+          ...prevQuestions,
+          general: "",
+        }));
+      }
     }
   };
 
@@ -184,17 +210,51 @@ const Page = () => {
     }));
   };
 
+  const determineStatus = (scheduleDate, createdAtDate) => {
+    const currentDate = new Date();
+    const schedule = new Date(scheduleDate);
+    const createdAt = new Date(createdAtDate);
+
+    // Check the conditions for status
+    if (schedule.toDateString() === createdAt.toDateString()) {
+      return "queued";
+    }
+    if (schedule - currentDate <= 3 * 24 * 60 * 60 * 1000 && schedule > currentDate) {
+      return "upcoming";
+    }
+    if (schedule.toDateString() === currentDate.toDateString()) {
+      return "ongoing";
+    }
+    return "past-due";
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
-
+    setLoading(true);
     try {
+      const selectedFacility = facilities.find(facility => facility.value === formValues.facility);
+      const selectedAssignee = allAssignees.find(assignee => assignee.value === formValues.assignee);
+
+      // Get current date for createdAt
+      const createdAt = new Date();
+
+      // Determine the status based on the schedule and createdAt dates
+      const status = determineStatus(formValues.schedule, createdAt);
+
       // Create the inspection data object
       const inspectionData = {
-        facility: formValues.facility,
-        assignee: formValues.assignee,
+        facility: {
+          name: selectedFacility ? selectedFacility.name : "",
+          value: formValues.facility,
+        },
+        assignee: {
+          id: formValues.assignee,
+          name: selectedAssignee ? selectedAssignee.label : "",
+        },
         schedule: formValues.schedule,
         type: formValues.type,
-        status: "upcoming", // Initial status
+        status,
+        createdAt,
         entries: entries,
       };
 
@@ -202,13 +262,14 @@ const Page = () => {
       await addDoc(collection(db, "inspections"), inspectionData);
 
       toast.success("Inspection created successfully!");
+      setLoading(false);
       router.push("/inspections");
     } catch (error) {
       console.error("Error creating inspection:", error);
+      setLoading(false);
     }
   };
 
-  // Determine which accordions to display based on the selected type
   const getVisibleTypes = (type) => {
     switch (type) {
       case "buildings-surroundings":
@@ -261,8 +322,8 @@ const Page = () => {
                 <td className="px-2 w-2/3">
                   {field.name === "schedule" ? (
                     <DatePicker
-                      date={formValues.schedule} // Pass the date to DatePicker
-                      onChange={handleDateChange} // Handle date change
+                      date={formValues.schedule}
+                      onChange={handleDateChange}
                     />
                   ) : field.name === "facility" ? (
                     <Select
@@ -344,7 +405,7 @@ const Page = () => {
             <Accordion type="multiple">
               {visibleTypes.map(
                 (
-                  type // Only render the visible types
+                  type
                 ) => (
                   <AccordionItem key={type} value={type}>
                     <AccordionTrigger className="p-4 bg-[#F1F2F3] hover:no-underline font-bold">
@@ -457,8 +518,15 @@ const Page = () => {
 
         {formValues.type && (
           <div className="flex justify-end my-8">
-            <Button onClick={handleSubmit} className="bg-[#D22779]" size="xl">
-              Create Inspection
+            <Button className="bg-[#D22779]" size="xl" disabled={loading}>
+              {loading ? (
+                <span className="relative flex h-4 w-4 mr-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-50 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-4 w-4 bg-slate-200"></span>
+                </span>
+              ) : (
+                "Create Inspection"
+              )}
             </Button>
           </div>
         )}

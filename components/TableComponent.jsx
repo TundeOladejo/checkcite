@@ -146,9 +146,9 @@ export default function TableComponent({
     }
   };
 
-  const startInspection = () => {
-    router.push("/inspections/start-inspection"); // Route to the start-inspection page
-  };
+  const startInspection = (inspectionId) => {
+    router.push(`/inspections/start-inspection?id=${inspectionId}`);
+};
 
   return (
     <div className="flex flex-col gap-4">
@@ -222,6 +222,15 @@ export default function TableComponent({
                               </span>
                             </div>
                           </div>
+                        ) : item.key === "facility" || item.key === "assignee"  ? (
+                          <div className="flex items-center gap-3">
+                            <span
+                                className="text-sm"
+                                title={row[item.key].name}
+                              >
+                                {row[item.key].name}
+                              </span>
+                          </div>
                         ) : item.key === "email" ? (
                           <div className="flex items-center gap-3">
                             {/* Avatar with initial */}
@@ -269,7 +278,7 @@ export default function TableComponent({
                           className="bg-[#D22779]"
                             onClick={(e) => {
                               e.stopPropagation();
-                              startInspection();
+                              startInspection(row.id)
                             }}
                           >
                             Start Inspection

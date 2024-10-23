@@ -1,9 +1,337 @@
-import React from 'react'
+"use client";
+import React, { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { db } from "@/lib/firebase";
+import { doc, getDoc } from "firebase/firestore";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Button } from "@/components/ui/button";
+import { IoCloudUpload } from "react-icons/io5";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import AssignTaskModal from "@/components/modal/AssignTaskModal";
 
 const Page = () => {
-  return (
-    <div>Start inspection here</div>
-  )
-}
+  const searchParams = useSearchParams();
+  const inspectionId = searchParams.get("id");
 
-export default Page
+  const [inspectionDetails, setInspectionDetails] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [answers, setAnswers] = useState({});
+  const [notes, setNotes] = useState({});
+  const [images, setImages] = useState({});
+  const [flaggedIssues, setFlaggedIssues] = useState([]);
+  const [showAssignTaskModal, setShowAssignTaskModal] = useState(false);
+  const [selectedQuestionId, setSelectedQuestionId] = useState(null);
+  const [progress, setProgress] = useState({});
+  const [selectedCategory, setSelectedCategory] = useState(null);
+
+  useEffect(() => {
+    if (!inspectionId) return;
+
+    const fetchInspectionDetails = async () => {
+      try {
+        const docRef = doc(db, "inspections", inspectionId);
+        const docSnap = await getDoc(docRef);
+
+        if (docSnap.exists()) {
+          setInspectionDetails(docSnap.data());
+        } else {
+          setError("No such inspection found!");
+        }
+      } catch (err) {
+        setError("Error fetching inspection details");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchInspectionDetails();
+  }, [inspectionId]);
+
+  useEffect(() => {
+    if (inspectionDetails) {
+      const initialProgress = {};
+      Object.entries(inspectionDetails.entries || {}).forEach(
+        ([category, categoryQuestions]) => {
+          initialProgress[category] = {
+            answered: 0,
+            total: categoryQuestions.length,
+          };
+        }
+      );
+      setProgress(initialProgress);
+    }
+  }, [inspectionDetails]);
+
+  const handleAnswerChange = (category, questionId, selectedValue) => {
+    setAnswers((prevAnswers) => ({
+      ...prevAnswers,
+      [questionId]: selectedValue,
+    }));
+
+    if (selectedValue === "No" || selectedValue === "Bad") {
+      setFlaggedIssues((prev) => [
+        ...prev,
+        { questionId, reason: selectedValue },
+      ]);
+    } else {
+      setFlaggedIssues((prev) =>
+        prev.filter((issue) => issue.questionId !== questionId)
+      );
+    }
+
+    setProgress((prevProgress) => {
+      const categoryProgress = prevProgress[category];
+      const isPreviouslyAnswered = answers[questionId] ? true : false;
+      const isNowAnswered = selectedValue ? true : false;
+
+      const answeredCount =
+        isNowAnswered && !isPreviouslyAnswered
+          ? categoryProgress.answered + 1
+          : !isNowAnswered && isPreviouslyAnswered
+          ? categoryProgress.answered - 1
+          : categoryProgress.answered;
+
+      return {
+        ...prevProgress,
+        [category]: {
+          ...categoryProgress,
+          answered: answeredCount,
+        },
+      };
+    });
+  };
+
+  const handleNoteChange = (questionId, value) => {
+    setNotes((prevNotes) => ({
+      ...prevNotes,
+      [questionId]: value,
+    }));
+  };
+
+  const handleImageChange = (questionId, event) => {
+    const file = event.target.files[0];
+    if (file) {
+      setImages((prevImages) => ({
+        ...prevImages,
+        [questionId]: file,
+      }));
+    }
+  };
+
+  const getButtonStyle = (option, selectedValue) => {
+    if (selectedValue === option) {
+      if (option.toLowerCase() === "yes" || option.toLowerCase() === "good") {
+        return "bg-[#F0FBF4] border border-[#01B348] text-[#01B348]";
+      } else if (
+        option.toLowerCase() === "no" ||
+        option.toLowerCase() === "bad"
+      ) {
+        return "bg-[#FCF2F7] border border-[#D22727] text-[#D22727]";
+      } else {
+        return "bg-[#F2F2F2] border border-[#E4E3E4] text-[#D22727]";
+      }
+    }
+    return "bg-[#FCFCFC] border border-[#E4E3E4] text-[#333333] shadow-none";
+  };
+
+  const calculateCompletionPercentage = (answered, total) => {
+    if (total === 0) return 0;
+    return Math.round((answered / total) * 100);
+  };
+
+  if (loading) return <p>Loading...</p>;
+  if (error) return <p>{error}</p>;
+
+  return (
+    <section>
+      <div className="w-full mx-auto flex flex-col justify-center mt-10 border max-w-[740px] rounded-lg">
+        <p className="font-bold text-xl capitalize text-center mt-8">
+          Facility Inspection Checklist
+        </p>
+        <div className="flex flex-col justify-center px-10">
+          {/* Inspection details */}
+          <table className="table-auto w-full my-10">
+            <tbody>
+              {["facility", "assignee", "schedule", "type"].map((field) => (
+                <tr key={field} className="border rounded-lg">
+                  <td className="p-2 text-gray-700 text-sm font-medium w-1/3 bg-[#FCFCFC] capitalize">
+                    {field}
+                  </td>
+                  <td className="px-2 w-2/3 text-sm">
+                    {field === "facility" || field === "assignee" ? inspectionDetails[field].name : inspectionDetails[field] }
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          {/* Questions Accordion */}
+          <Accordion type="single" collapsible className="border-none mb-8">
+            {Object.entries(inspectionDetails.entries || {})
+              .filter(([, categoryQuestions]) => categoryQuestions.length > 0)
+              .map(([category, categoryQuestions]) => (
+                <AccordionItem key={category} value={category}>
+                  <AccordionTrigger className="bg-[#F1F2F3] px-4 capitalize rounded-lg hover:no-underline">
+                    {category.replace(/-/g, " ")}
+                    <span className="text-sm text-gray-600 ml-2">
+                      {progress[category]?.answered || 0}/
+                      {progress[category]?.total || 0}(
+                      {calculateCompletionPercentage(
+                        progress[category]?.answered,
+                        progress[category]?.total
+                      )}
+                      %)
+                    </span>
+                  </AccordionTrigger>
+                  <AccordionContent className="p-4">
+                    {categoryQuestions.map((question) => (
+                      <div
+                        key={question.id}
+                        className="flex flex-col mb-2 gap-4 border-b py-4"
+                      >
+                        <p>{question.question}</p>
+                        <div className="flex space-x-4">
+                          {question.answerType.split(" ").map((option) => (
+                            <Button
+                              key={option}
+                              className={`${getButtonStyle(
+                                option,
+                                answers[question.id]
+                              )} px-8 py-2 hover:text-white shadow-none`}
+                              onClick={() =>
+                                handleAnswerChange(
+                                  category,
+                                  question.id,
+                                  option
+                                )
+                              }
+                            >
+                              {option}
+                            </Button>
+                          ))}
+                          <Button
+                            className={`${
+                              answers[question.id] === "N/A"
+                                ? "bg-[#F2F2F2] border border-[#E4E3E4] text-[#333333]"
+                                : "bg-[#FCFCFC] border border-[#E4E3E4]"
+                            } px-8 py-2 text-[#333333] hover:text-white shadow-none`}
+                            onClick={() =>
+                              handleAnswerChange(category, question.id, "N/A")
+                            }
+                          >
+                            N/A
+                          </Button>
+                        </div>
+
+                        {/* Show Add Image/Note Tabs if answer is "No" or "Bad" */}
+                        {(answers[question.id] === "No" ||
+                          answers[question.id] === "Bad") && (
+                          <>
+                            <Tabs defaultValue="image" className="mt-4">
+                              <TabsList className="gap-8">
+                                <TabsTrigger value="image">
+                                  Upload Image
+                                </TabsTrigger>
+                                <TabsTrigger value="note">Add Note</TabsTrigger>
+                              </TabsList>
+                              <TabsContent value="image">
+                                <div className="flex flex-col items-center w-full">
+                                  <label
+                                    htmlFor={`file-upload-${question.id}`}
+                                    className="cursor-pointer w-full"
+                                  >
+                                    <div className="border border-dashed border-gray-400 p-4 py-8 flex flex-col items-center">
+                                      <IoCloudUpload className="h-6 w-6" />
+                                      <span className="py-2">
+                                        Upload an image (JPG, PNG)
+                                      </span>
+                                    </div>
+                                  </label>
+                                  <Input
+                                    id={`file-upload-${question.id}`}
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={(e) =>
+                                      handleImageChange(question.id, e)
+                                    }
+                                    className="hidden"
+                                  />
+                                  {images[question.id] && (
+                                    <div className="mt-4">
+                                      <img
+                                        src={URL.createObjectURL(
+                                          images[question.id]
+                                        )}
+                                        alt="Uploaded preview"
+                                        className="max-w-[150px] rounded-md"
+                                      />
+                                    </div>
+                                  )}
+                                </div>
+                              </TabsContent>
+                              <TabsContent value="note">
+                                <Textarea
+                                  placeholder="Write comment..."
+                                  onChange={(e) =>
+                                    handleNoteChange(
+                                      question.id,
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                              </TabsContent>
+                            </Tabs>
+                          </>
+                        )}
+
+                        {/* Show "Assign Task" button for Bad or No answers */}
+                        {(answers[question.id] === "No" ||
+                          answers[question.id] === "Bad") && (
+                          <div className="flex justify-end">
+                            <Button
+                              className="mt-4 bg-[#D22779] text-white"
+                              onClick={() => {
+                                setSelectedQuestionId(question.id);
+                                setSelectedCategory(category); // Set the selected category
+                                setShowAssignTaskModal(true);
+                              }}
+                            >
+                              Assign Task
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+          </Accordion>
+        </div>
+      </div>
+
+      <div className="mx-auto flex justify-end mt-10 max-w-[740px]">
+        <Button className="bg-[#D22779] text-white" size="xl">
+          Complete Inspection
+        </Button>
+      </div>
+
+      <AssignTaskModal
+        open={showAssignTaskModal}
+        setShowAssignTaskModal={setShowAssignTaskModal}
+        selectedQuestionId={selectedQuestionId}
+        selectedCategory={selectedCategory}
+        inspectionDetails={inspectionDetails}
+      />
+    </section>
+  );
+};
+
+export default Page;

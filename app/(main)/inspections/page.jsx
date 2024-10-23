@@ -71,21 +71,20 @@ const Page = () => {
         ...(userRole == "inspector" ? [{ key: "facility", label: "Facility" }] : []),
         ...(userRole !== "inspector" ? [{ key: "assignee", label: "Assignee" }] : []),
         ...(userRole !== "inspector" ? [{ label: "Status", key: "status" }] : []),
+        { label: "Due Date", key: "schedule" },
       ],
     },
   };
 
   const filteredData = {
-    inspections: inspections.filter(
-      (inspection) =>
-        inspection.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        inspection.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        inspection.name.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        inspection.name.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        inspection.status?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        inspection.facility?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        inspection.assignee?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        inspection.schedule?.toLowerCase().includes(searchTerm.toLowerCase())
+    inspections: inspections.filter((inspection) =>
+      inspection.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      inspection.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      inspection.name?.name?.toLowerCase().includes(searchTerm.toLowerCase()) || // Assuming name is nested
+      inspection.assignee?.name?.toLowerCase().includes(searchTerm.toLowerCase()) || // Check assignee name
+      inspection.facility?.name?.toLowerCase().includes(searchTerm.toLowerCase()) || // Check facility name
+      inspection.status?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      inspection.schedule?.toLowerCase().includes(searchTerm.toLowerCase())
     ),
   };
 
@@ -158,7 +157,7 @@ const Page = () => {
             dataFields={tableModalConfigs.inspectionsFields}
             inputs={adminUserConfigs}
             userRole={userRole}
-            hasAction={userRole == "inspector"} // Disable actions for inspectors
+            hasAction={userRole == "inspector"}
             emptyStatusIcon=""
             emptyStatusTitle="You haven’t created inspections"
             emptyStatusDescription="All inspections you create can be seen and managed here."
