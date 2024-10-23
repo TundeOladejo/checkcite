@@ -161,6 +161,7 @@ const Page = () => {
             emptyStatusIcon=""
             emptyStatusTitle="You haven’t created inspections"
             emptyStatusDescription="All inspections you create can be seen and managed here."
+            isSingleFacility={true}
           />
         )}
       </div>

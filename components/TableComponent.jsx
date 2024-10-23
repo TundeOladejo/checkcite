@@ -66,6 +66,7 @@ export default function TableComponent({
   emptyStatusTitle,
   emptyStatusDescription,
   userRole,
+  isSingleFacility
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
@@ -222,7 +223,7 @@ export default function TableComponent({
                               </span>
                             </div>
                           </div>
-                        ) : item.key === "facility" || item.key === "assignee"  ? (
+                        ) : item.key === "facility" && isSingleFacility || item.key === "assignee"  ? (
                           <div className="flex items-center gap-3">
                             <span
                                 className="text-sm"
