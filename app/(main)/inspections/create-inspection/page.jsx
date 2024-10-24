@@ -219,7 +219,10 @@ const Page = () => {
     if (schedule.toDateString() === createdAt.toDateString()) {
       return "queued";
     }
-    if (schedule - currentDate <= 3 * 24 * 60 * 60 * 1000 && schedule > currentDate) {
+    if (
+      schedule - currentDate <= 3 * 24 * 60 * 60 * 1000 &&
+      schedule > currentDate
+    ) {
       return "upcoming";
     }
     if (schedule.toDateString() === currentDate.toDateString()) {
@@ -232,8 +235,12 @@ const Page = () => {
     event.preventDefault();
     setLoading(true);
     try {
-      const selectedFacility = facilities.find(facility => facility.value === formValues.facility);
-      const selectedAssignee = allAssignees.find(assignee => assignee.value === formValues.assignee);
+      const selectedFacility = facilities.find(
+        (facility) => facility.value === formValues.facility
+      );
+      const selectedAssignee = allAssignees.find(
+        (assignee) => assignee.value === formValues.assignee
+      );
 
       // Get current date for createdAt
       const createdAt = new Date();
@@ -403,115 +410,112 @@ const Page = () => {
             </div>
 
             <Accordion type="multiple">
-              {visibleTypes.map(
-                (
-                  type
-                ) => (
-                  <AccordionItem key={type} value={type}>
-                    <AccordionTrigger className="p-4 bg-[#F1F2F3] hover:no-underline font-bold">
-                      {type.replace(/-/g, " ").toUpperCase()}
-                    </AccordionTrigger>
-                    <AccordionContent>
-                      <Table>
-                        <TableBody>
-                          {entries[type].map((entry) => (
-                            <TableRow key={entry.id} className="border-b">
-                              <TableCell className="w-2/3 pl-4 border-r">
-                                {entry.question}
-                              </TableCell>
-                              <TableCell className="w-1/3">
-                                {entry.answerType
-                                  .split(" ")
-                                  .map((answer, index) => {
-                                    const isGood =
-                                      answer === "Good" || answer === "Yes";
-                                    const isBad =
-                                      answer === "Bad" || answer === "No";
+              {visibleTypes.map((type) => (
+                <AccordionItem key={type} value={type}>
+                  <AccordionTrigger className="p-4 bg-[#F1F2F3] hover:no-underline font-bold">
+                    {type.replace(/-/g, " ").toUpperCase()}
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <Table>
+                      <TableBody>
+                        {entries[type].map((entry) => (
+                          <TableRow key={entry.id} className="border-b">
+                            <TableCell className="w-2/3 pl-4 border-r">
+                              {entry.question}
+                            </TableCell>
+                            <TableCell className="w-1/3">
+                              {entry.answerType
+                                .split(" ")
+                                .map((answer, index) => {
+                                  const isGood =
+                                    answer === "Good" || answer === "Yes";
+                                  const isBad =
+                                    answer === "Bad" || answer === "No";
 
-                                    return (
-                                      <span
-                                        key={index}
-                                        className={`${
-                                          isGood
-                                            ? "text-[#01B348] bg-[#F0FBF4] py-3 px-8 rounded-lg mr-3"
-                                            : ""
-                                        } ${
-                                          isBad
-                                            ? "text-[#D22727] bg-[#FCF2F7] py-3 px-8 rounded-lg"
-                                            : ""
-                                        }`}
-                                      >
-                                        {answer}
-                                      </span>
-                                    );
-                                  })}
-                              </TableCell>
-                              <TableCell className="w-1/4">
-                                <Button
-                                  variant="outline"
-                                  onClick={() =>
-                                    handleDeleteEntry(entry.id, type)
-                                  }
-                                >
-                                  <RiDeleteBin6Line className="text-red-600" />
-                                </Button>
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                      <div className="flex gap-2 mt-4 border-y">
-                        <Input
-                          type="text"
-                          placeholder="Enter question"
-                          className="border-none shadow-none"
-                          value={questions[type]}
-                          onChange={(e) =>
-                            setQuestions((prev) => ({
+                                  return (
+                                    <span
+                                      key={index}
+                                      className={`${
+                                        isGood
+                                          ? "text-[#01B348] bg-[#F0FBF4] py-3 px-8 rounded-lg mr-3"
+                                          : ""
+                                      } ${
+                                        isBad
+                                          ? "text-[#D22727] bg-[#FCF2F7] py-3 px-8 rounded-lg"
+                                          : ""
+                                      }`}
+                                    >
+                                      {answer}
+                                    </span>
+                                  );
+                                })}
+                            </TableCell>
+                            <TableCell className="w-1/4">
+                              <Button
+                                variant="outline"
+                                onClick={() =>
+                                  handleDeleteEntry(entry.id, type)
+                                }
+                              >
+                                <RiDeleteBin6Line className="text-red-600" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                    <div className="flex gap-2 mt-4 border-y">
+                      <Input
+                        type="text"
+                        placeholder="Enter question"
+                        className="border-none shadow-none"
+                        value={questions[type]}
+                        onChange={(e) =>
+                          setQuestions((prev) => ({
+                            ...prev,
+                            [type]: e.target.value,
+                          }))
+                        }
+                      />
+
+                      <div className="border-s">
+                        <Select
+                          value={selectedAnswerTypes[type] || ""} // Ensures no value is preselected
+                          onValueChange={(value) =>
+                            setSelectedAnswerTypes((prev) => ({
                               ...prev,
-                              [type]: e.target.value,
+                              [type]: value,
                             }))
                           }
-                        />
-
-                        <div className="border-s">
-                          <Select
-                            onValueChange={(value) =>
-                              setSelectedAnswerTypes((prev) => ({
-                                ...prev,
-                                [type]: value,
-                              }))
-                            }
-                          >
-                            <SelectTrigger className="border-none shadow-none">
-                              <SelectValue placeholder="Choose answer type" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {answerTypes.map((answerType) => (
-                                <SelectItem key={answerType} value={answerType}>
-                                  {answerType}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-
-                        <div className="px-2 flex items-center">
-                          <Button
-                            onClick={() => handleAddEntry(type)}
-                            className="bg-[#D22779]"
-                            disabled={
-                              !questions[type] || !selectedAnswerTypes[type]
-                            }
-                          >
-                            <FaPlus />
-                          </Button>
-                        </div>
+                        >
+                          <SelectTrigger className="border-none shadow-none">
+                            {/* Default placeholder, shows when no value is selected */}
+                            <SelectValue placeholder="Choose answer type" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {answerTypes.map((answerType) => (
+                              <SelectItem key={answerType} value={answerType}>
+                                {answerType}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </div>
-                    </AccordionContent>
-                  </AccordionItem>
-                )
-              )}
+                      <div className="px-2 flex items-center">
+                        <Button
+                          onClick={() => handleAddEntry(type)}
+                          className="bg-[#D22779]"
+                          disabled={
+                            !questions[type] || !selectedAnswerTypes[type]
+                          }
+                        >
+                          <FaPlus />
+                        </Button>
+                      </div>
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
             </Accordion>
           </div>
         )}

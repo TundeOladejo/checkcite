@@ -16,6 +16,7 @@ export default function TableModal({
   setSelectedRow,
   modalOpen,
   setModalOpen,
+  isSingleFacility
 }) {
   if (!row) {
     return null;
@@ -72,7 +73,7 @@ export default function TableModal({
           <CardContent className="p-6 text-sm capitalize">
             {fields.dataFields.map((field, index) => (
               <>
-                {field.key === "assignee" || field.key === "facility" ? (
+                {field.key === "assignee" || field.key === "facility" && isSingleFacility ? (
                   <div key={index} className="grid grid-cols-3 gap-4 mb-3">
                     <div className="font-semibold col-span-1">
                       {field.label}

@@ -66,7 +66,8 @@ export default function TableComponent({
   emptyStatusTitle,
   emptyStatusDescription,
   userRole,
-  isSingleFacility
+  isSingleFacility,
+  isSingleFacilityModal
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
@@ -377,6 +378,7 @@ export default function TableComponent({
         setSelectedRow={setSelectedRow}
         modalOpen={modalOpen}
         setModalOpen={setModalOpen}
+        isSingleFacility={isSingleFacility}
       />
       <EditDataModal
         row={selectedRow}
