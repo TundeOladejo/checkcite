@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -6,9 +7,56 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { FaRegUser } from "react-icons/fa6";
-import { IoClose } from "react-icons/io5"; // Import a close icon
+import { IoClose } from "react-icons/io5";
+import { Label } from "@/components/ui/label";
+
+// Function to generate a random hex color
+const getRandomColor = () => {
+  const letters = '0123456789ABCDEF';
+  let color = '#';
+  for (let i = 0; i < 6; i++) {
+    color += letters[Math.floor(Math.random() * 16)];
+  }
+  return color;
+};
+
+// Function to calculate luminance and determine contrasting text color
+const getTextColorBasedOnBg = (bgColor) => {
+  const r = parseInt(bgColor.slice(1, 3), 16);
+  const g = parseInt(bgColor.slice(3, 5), 16);
+  const b = parseInt(bgColor.slice(5, 7), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.5 ? 'black' : 'white';
+};
 
 const AdminUserProfile = () => {
+  // State to hold the user data with default values
+  const [userData, setUserData] = useState({
+    email: "",
+    role: "",
+    facilities: [],
+  });
+
+  const [avatarBgColor, setAvatarBgColor] = useState("#ccc"); // Default avatar background color
+  const [avatarTextColor, setAvatarTextColor] = useState("black"); // Default avatar text color
+
+  // Use useEffect to fetch user data from localStorage on component mount
+  useEffect(() => {
+    const storedUserData = localStorage.getItem("userData");
+    if (storedUserData) {
+      const parsedData = JSON.parse(storedUserData);
+      setUserData({
+        ...parsedData,
+        facilities: Array.isArray(parsedData.facilities) ? parsedData.facilities : [],
+      });
+
+      // Generate random background color and determine contrasting text color
+      const randomColor = getRandomColor();
+      setAvatarBgColor(randomColor);
+      setAvatarTextColor(getTextColorBasedOnBg(randomColor));
+    }
+  }, []);
+
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -31,20 +79,38 @@ const AdminUserProfile = () => {
                 </button>
               </DialogClose>
 
-              {/* Avatar Overlapping */}
-              <div className="absolute -bottom-12 w-24 h-24 rounded-full bg-gray-200 border-4 overflow-hidden">
-                {/* <img
-                  src="/path-to-avatar.jpg" // Replace with your avatar image
-                  alt="Avatar"
-                  className="w-full h-full object-cover"
-                /> */}
+              {/* Avatar Overlapping with Random Background and Contrasting Text */}
+              <div
+                className="absolute -bottom-12 w-24 h-24 rounded-full flex items-center justify-center text-3xl font-bold"
+                style={{ backgroundColor: avatarBgColor, color: avatarTextColor }}
+              >
+                {userData.email.charAt(0).toUpperCase()}
               </div>
             </div>
 
             {/* Profile Information */}
             <div className="mt-12 text-center p-4">
-              <h2 className="text-2xl font-bold">John Doe</h2>
-              <p className="text-gray-600">Inspector</p>
+              <h2 className="text-2xl font-bold">{userData.email.split("@")[0]}</h2>
+              <p className="text-gray-600 capitalize">{userData.role}</p>
+            </div>
+
+            <div className="flex flex-col mt-4 p-4 gap-4">
+              <div>
+                <Label htmlFor="email" className="text-[#4E5D6C]">Email address</Label>
+                <p>{userData.email}</p>
+              </div>
+              <div>
+                <Label htmlFor="role" className="text-[#4E5D6C]">Role</Label>
+                <p className="capitalize">{userData.role}</p>
+              </div>
+              <div>
+                <Label htmlFor="facility" className="text-[#4E5D6C]">Facility</Label>
+                <p>
+                  {userData.facilities.length > 0
+                    ? userData.facilities.map(fac => fac.name).join(", ")
+                    : "No facilities assigned"}
+                </p>
+              </div>
             </div>
           </div>
         </div>
