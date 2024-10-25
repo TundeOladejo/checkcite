@@ -1,4 +1,24 @@
-export const adminUserConfigs = [
+import { fetchFacilities } from '@/lib/fetchFacilities';
+import { useEffect, useState } from 'react';
+
+const ActivityConfigs = () => {
+  const [facilities, setFacilities] = useState([]);
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        // Fetch locations
+        const fetchedFacilities = await fetchFacilities();
+        setFacilities(fetchedFacilities);
+      } catch (error) {
+        console.error("Error loading data", error);
+      }
+    };
+
+    loadData();
+  }, []);
+
+  const adminUserConfigs = [
     {
         type: "text",
         id: "email",
@@ -16,19 +36,24 @@ export const adminUserConfigs = [
         { value: "admin", label: "Admin" },
         { value: "supervisor", label: "Supervisor" },
         { value: "inspector", label: "Inspector" },
+        { value: "visitor", label: "Visitor" },
       ],
       required: true,
     },
-    {
-        type: "select",
+      {
+        type: "combobox",
         id: "facility",
         name: "facility",
         label: "Facility",
-        options: [
-          { value: "01", label: "Facility 1" },
-          { value: "02", label: "Facility 2" },
-          { value: "03", label: "Facility 3" },
-        ],
+        comboBoxData: facilities,
         required: true,
       },
   ];
+
+
+  return { adminUserConfigs };
+};
+
+export default ActivityConfigs;
+
+

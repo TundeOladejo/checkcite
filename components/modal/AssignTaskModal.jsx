@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,8 +13,11 @@ import {
   TableBody,
   TableCell,
 } from "@/components/ui/table";
+import AddAssigneeModal from "@/components/modal/AddAssigneeModal";
 
-const AssignTaskModal = ({open, setShowAssignTaskModal, selectedQuestionId, selectedCategory, inspectionDetails}) => {
+const AssignTaskModal = ({ open, setShowAssignTaskModal, selectedQuestionId, selectedCategory, inspectionDetails }) => {
+  const [showAddAssigneeModal, setShowAddAssigneeModal] = useState(false);
+
   return (
     <div>
       <Dialog open={open} onOpenChange={setShowAssignTaskModal}>
@@ -24,10 +28,7 @@ const AssignTaskModal = ({open, setShowAssignTaskModal, selectedQuestionId, sele
           <div className="flex justify-between items-center border-b p-4">
             <DialogTitle>Assign Task</DialogTitle>
             <DialogClose asChild>
-              <Button
-                variant="outline"
-                onClick={() => setShowAssignTaskModal(false)}
-              >
+              <Button variant="outline" onClick={() => setShowAssignTaskModal(false)}>
                 X
               </Button>
             </DialogClose>
@@ -71,27 +72,27 @@ const AssignTaskModal = ({open, setShowAssignTaskModal, selectedQuestionId, sele
                   <TableBody>
                     <TableRow className="border-none">
                       <TableCell className="font-bold">Status</TableCell>
-                      <TableCell>Pending</TableCell>{" "}
-                      {/* Status default as Pending */}
+                      <TableCell>Pending</TableCell>
                     </TableRow>
                     <TableRow className="border-none">
                       <TableCell className="font-bold">Facility Name</TableCell>
-                      <TableCell>{inspectionDetails.facility.name}</TableCell>{" "}
-                      {/* Facility name */}
+                      <TableCell>{inspectionDetails.facility.name}</TableCell>
                     </TableRow>
                     <TableRow className="border-none">
                       <TableCell className="font-bold">Assign to</TableCell>
                       <TableCell>
-                        <Button variant="ghost" className="text-[#D22779]">
+                        <Button
+                          variant="ghost"
+                          className="text-[#D22779]"
+                          onClick={() => setShowAddAssigneeModal(true)}
+                        >
                           Add Assignee
-                        </Button>{" "}
-                        {/* Action button */}
+                        </Button>
                       </TableCell>
                     </TableRow>
                     <TableRow className="border-none">
                       <TableCell className="font-bold">Due Date</TableCell>
-                      <TableCell>{inspectionDetails.schedule}</TableCell>{" "}
-                      {/* Due date */}
+                      <TableCell>{inspectionDetails.schedule}</TableCell>
                     </TableRow>
                   </TableBody>
                 </Table>
@@ -103,10 +104,7 @@ const AssignTaskModal = ({open, setShowAssignTaskModal, selectedQuestionId, sele
             <Button
               className="bg-[#D22779] w-full text-white"
               onClick={() => {
-                // Handle task assignment logic here
-                console.log(
-                  `Task assigned for question ID: ${selectedQuestionId}, category: ${selectedCategory}`
-                );
+                console.log(`Task assigned for question ID: ${selectedQuestionId}, category: ${selectedCategory}`);
                 setShowAssignTaskModal(false);
               }}
             >
@@ -115,6 +113,9 @@ const AssignTaskModal = ({open, setShowAssignTaskModal, selectedQuestionId, sele
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Render the Add Assignee Modal */}
+      <AddAssigneeModal open={showAddAssigneeModal} onClose={() => setShowAddAssigneeModal(false)} />
     </div>
   );
 };

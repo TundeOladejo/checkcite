@@ -210,6 +210,16 @@ const Page = () => {
     }));
   };
 
+  const isFormValid = () => {
+    const { facility, assignee, schedule, type } = formValues;
+    const hasEntries = Object.values(entries).some(
+      (entryArray) => entryArray.length > 0
+    );
+
+    // Ensure all form fields are filled and at least one entry exists
+    return facility && assignee && schedule && type && hasEntries;
+  };
+
   const determineStatus = (scheduleDate, createdAtDate) => {
     const currentDate = new Date();
     const schedule = new Date(scheduleDate);
@@ -522,7 +532,7 @@ const Page = () => {
 
         {formValues.type && (
           <div className="flex justify-end my-8">
-            <Button className="bg-[#D22779]" size="xl" disabled={loading}>
+            <Button className="bg-[#D22779]" size="xl" disabled={!isFormValid() || loading}>
               {loading ? (
                 <span className="relative flex h-4 w-4 mr-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-50 opacity-75"></span>

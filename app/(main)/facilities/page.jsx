@@ -169,6 +169,7 @@ const Page = () => {
             dataHead={tableConfigs.facilities}
             dataRows={filteredData.facilities}
             dataFields={tableModalConfigs.facilitiesFields}
+            inputs={addFacilityConfigs}
             handleDelete={handleDelete}
             hasAction={true}
             emptyStatusIcon={

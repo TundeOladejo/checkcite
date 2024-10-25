@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
-import { adminUserConfigs } from "@/components/input-configs/ActivityConfigs";
+import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
 import { db } from "@/lib/firebase";
 import { collection, getDocs } from "firebase/firestore";
 
@@ -46,6 +46,7 @@ const Page = () => {
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState([]);
   const [userRole, setUserRole] = useState("");
+  const { adminUserConfigs } = ActivityConfigs();
 
   useEffect(() => {
     const role = localStorage.getItem("userRole");
@@ -66,6 +67,12 @@ const Page = () => {
       ...doc.data(),
     }));
     setUsers(fetchedUsers);
+  };
+
+  const handleDelete = async (row) => {
+    const docRef = doc(db, "invites", row.id); // Get the document reference using the row ID
+    await deleteDoc(docRef); // Delete the document from Firestore
+    fetchUsers(); // Refresh the facilities after deletion
   };
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
@@ -175,6 +182,8 @@ const Page = () => {
                 : "No Facilities",
             }))}
             dataFields={tableModalConfigs.usersFields}
+            handleDelete={handleDelete}
+            hasAction={true}
             inputs={adminUserConfigs}
             emptyStatusIcon={
               <Image src="/noUsers.svg" alt="Image" width={40} height={64} />

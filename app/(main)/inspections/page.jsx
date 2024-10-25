@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
-import { adminUserConfigs } from "@/components/input-configs/ActivityConfigs";
+import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
 import { db } from "@/lib/firebase";
 import { collection, getDocs } from "firebase/firestore";
 
@@ -25,6 +25,7 @@ const Page = () => {
   const [loading, setLoading] = useState(true);
   const [inspections, setInspections] = useState([]);
   const [userRole, setUserRole] = useState("");
+  const { adminUserConfigs } = ActivityConfigs();
 
   useEffect(() => {
     const role = localStorage.getItem("userRole");

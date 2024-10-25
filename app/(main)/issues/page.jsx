@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
-import { adminUserConfigs } from "@/components/input-configs/ActivityConfigs";
+import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
 
 const tableConfigs = {
   issues: [
@@ -69,6 +69,7 @@ const Page = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
   const [issues, setIssues] = useState([]);
+  const { adminUserConfigs } = ActivityConfigs();
 
   useEffect(() => {
     setTimeout(() => {

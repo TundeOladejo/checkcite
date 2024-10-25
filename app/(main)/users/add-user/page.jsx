@@ -156,6 +156,7 @@ const Page = () => {
 
         toast.success('Invites saved and emails sent successfully!');
         setLoading(true);
+        router.push("/users");
       } catch (error) {
         toast.error('Error saving invites or sending emails:', error);
       } finally {

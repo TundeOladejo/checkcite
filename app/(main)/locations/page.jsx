@@ -19,7 +19,7 @@ import TableComponent from "@/components/TableComponent";
 import AddDataModal from "@/components/modal/AddDataModal";
 import AddDataConfigs from "@/components/input-configs/AddDataConfigs";
 import { db } from "@/lib/firebase";
-import { collection, addDoc, getDocs, doc, deleteDoc } from "firebase/firestore";
+import { collection, addDoc, getDocs, doc, deleteDoc, updateDoc } from "firebase/firestore";
 
 const tableConfigs = {
   locations: [
@@ -42,13 +42,19 @@ const Page = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
   const [locations, setLocations] = useState([]);
+  const [selectedLocation, setSelectedLocation] = useState(null); // For editing
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false); // For handling submission state
 
   const { addLocationConfigs } = AddDataConfigs();
 
-  // Function to fetch locations from Firestore
+  // Fetch locations from Firestore
   const fetchLocations = async () => {
     const querySnapshot = await getDocs(collection(db, "locations"));
-    const fetchedLocations = querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    const fetchedLocations = querySnapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
     setLocations(fetchedLocations);
   };
 
@@ -72,27 +78,59 @@ const Page = () => {
   };
 
   const handleAddLocation = async (locationData) => {
-    await addDoc(collection(db, "locations"), locationData);
-    fetchLocations();
+    try {
+      setIsSubmitting(true); // Set submitting state to true
+      if (isEditMode && selectedLocation) {
+        // Edit existing location
+        const docRef = doc(db, "locations", selectedLocation.id); // Use selectedLocation.id instead of row.id
+        await updateDoc(docRef, locationData);
+        setIsEditMode(false);
+        setSelectedLocation(null);
+      } else {
+        // Add new location
+        await addDoc(collection(db, "locations"), locationData);
+      }
+      await fetchLocations(); // Refresh locations after adding/updating
+    } catch (error) {
+      console.error("Error adding/updating location:", error);
+    } finally {
+      setIsSubmitting(false); // Reset submitting state
+    }
+  };
+
+  const handleEdit = (locationData) => {
+    setSelectedLocation(locationData);
+    setIsEditMode(true);
   };
 
   const handleDelete = async (row) => {
     const docRef = doc(db, "locations", row.id); // Get the document reference using the row ID
     await deleteDoc(docRef); // Delete the document from Firestore
-    fetchLocations(); // Refresh the facilities after deletion
+    fetchLocations(); // Refresh the locations after deletion
   };
 
   return (
     <section className="grid gap-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="md:col-span-2">
-          <p className="text-xl font-semibold leading-6 text-gray-900">Locations</p>
-          <p className="mt-1 truncate text-sm leading-5 text-gray-500">Add and manage facility locations.</p>
+          <p className="text-xl font-semibold leading-6 text-gray-900">
+            Locations
+          </p>
+          <p className="mt-1 truncate text-sm leading-5 text-gray-500">
+            Add and manage facility locations.
+          </p>
         </div>
 
         <div>
           <div className="flex justify-between md:justify-end gap-4">
-            <AddDataModal dialogBtnTitle="Add Location" dialogTitle="Add a location" inputs={addLocationConfigs} onSubmit={handleAddLocation} />
+            <AddDataModal
+              dialogBtnTitle={isEditMode ? "Edit Location" : "Add Location"}
+              dialogTitle={isEditMode ? "Edit Location" : "Add a Location"}
+              inputs={addLocationConfigs}
+              onSubmit={handleAddLocation}
+              prepopulatedData={selectedLocation} // Prepopulate modal with selected data
+              isSubmitting={isSubmitting} // Pass submitting state to the modal
+            />
           </div>
         </div>
       </div>
@@ -113,13 +151,17 @@ const Page = () => {
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="xl">
                 <IoFilterOutline className="h-6 w-6 md:hidden" />
-                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap text-sm font-bold">Filter by:</span>
+                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap text-sm font-bold">
+                  Filter by:
+                </span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Filter by</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuCheckboxItem checked>Active</DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem checked>
+                Active
+              </DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem>Draft</DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem>Archived</DropdownMenuCheckboxItem>
             </DropdownMenuContent>
@@ -134,8 +176,10 @@ const Page = () => {
           <TableComponent
             dataHead={tableConfigs.locations}
             dataRows={filteredData.locations}
+            inputs={addLocationConfigs}
             dataFields={tableModalConfigs.locationsFields}
             handleDelete={handleDelete}
+            onEditModalSubmit={handleEdit}
             hasAction={true}
             emptyStatusIcon={
               <Image
@@ -147,6 +191,7 @@ const Page = () => {
             }
             emptyStatusTitle="You haven’t added locations"
             emptyStatusDescription="Locations you add can be seen and managed here."
+            isSubmittingEditModal={isSubmitting} // Use isSubmitting for loading state in the table
           />
         )}
       </div>

@@ -60,14 +60,15 @@ export default function TableComponent({
   dataFields,
   hasAction,
   handleDelete,
-  handleUpdate,
+  onEditModalSubmit,
   inputs,
   emptyStatusIcon,
   emptyStatusTitle,
   emptyStatusDescription,
   userRole,
   isSingleFacility,
-  isSingleFacilityModal
+  isSubmittingEditModal,
+  hasPagination = true // Default to true
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
@@ -150,7 +151,7 @@ export default function TableComponent({
 
   const startInspection = (inspectionId) => {
     router.push(`/inspections/start-inspection?id=${inspectionId}`);
-};
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -233,93 +234,46 @@ export default function TableComponent({
                                 {row[item.key].name}
                               </span>
                           </div>
-                        ) : item.key === "email" ? (
-                          <div className="flex items-center gap-3">
-                            {/* Avatar with initial */}
-                            <div
-                              style={{
-                                backgroundColor: getRandomColor(),
-                                color: getContrastingColor(getRandomColor()),
-                              }}
-                              className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg"
-                            >
-                              {row[item.key][0].toUpperCase()}
-                            </div>
-                            <div className="flex flex-col max-w-[400px]">
-                              <span className="font-semibold truncate">
-                                {row[item.key].split("@")[0]}
-                              </span>
-                              <span
-                                className="text-sm text-gray-500 truncate"
-                                title={row[item.key]}
-                              >
-                                {row[item.key]}
-                              </span>
-                            </div>
-                          </div>
                         ) : (
-                          <span
-                            className={`${
-                              item.key === "status"
-                                ? `${getStatusClass(
-                                    row[item.key]
-                                  )} px-4 py-2 rounded-lg border`
-                                : ""
-                            }`}
-                          >
-                            {row[item.key]}
-                          </span>
+                          item.key === "status" ? (
+                            <span
+                              className={`rounded-full border border-solid px-2 py-1 text-xs ${getStatusClass(row[item.key])}`}
+                            >
+                              {row[item.key]}
+                            </span>
+                          ) : (
+                            <span className="text-sm truncate">
+                              {row[item.key]}
+                            </span>
+                          )
                         )}
                       </TableCell>
                     ))}
-
                     {hasAction ? (
-                      <TableCell>
-                        {userRole == "inspector" ? (
-                          <Button
-                          className="bg-[#D22779]"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              startInspection(row.id)
-                            }}
-                          >
-                            Start Inspection
-                          </Button>
-                        ) : (
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button
-                                aria-haspopup="true"
-                                size="icon"
-                                variant="ghost"
-                              >
-                                <MoreVertical className="h-4 w-4" />
-                                <span className="sr-only">Toggle menu</span>
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                              <DropdownMenuItem
-                                className="cursor-pointer"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleEdit(row);
-                                }}
-                              >
-                                Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                className="cursor-pointer"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDelete(row);
-                                }}
-                              >
-                                Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        )}
+                      <TableCell className="flex justify-end px-4 py-4">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="outline"
+                              className="flex items-center justify-center rounded-full p-2"
+                            >
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent className="w-48">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem
+                              onClick={() => handleEdit(row)}
+                            >
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleDelete(row.id)}
+                            >
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </TableCell>
                     ) : null}
                   </TableRow>
@@ -328,66 +282,61 @@ export default function TableComponent({
             </TableBody>
           </Table>
         </div>
-        <ScrollBar orientation="horizontal" />
       </ScrollArea>
 
-      {dataRows.length > 0 && (
+      {hasPagination && totalPages > 1 && (
         <Pagination>
-          <PaginationContent className="w-full flex justify-between text-sm">
-            <PaginationItem>
-              <PaginationPrevious
-                href="#"
-                onClick={goToPreviousPage}
-                disabled={currentPage === 1}
-                className={"border rounded-lg"}
-              />
-            </PaginationItem>
-            <div className="flex gap-2">
-              {pages.map((page) => (
-                <PaginationItem key={page}>
-                  <PaginationLink
-                    href="#"
-                    onClick={() => goToPage(page)}
-                    isActive={page === currentPage}
-                    className={
-                      page === currentPage
-                        ? "bg-[#D22779] text-white"
-                        : "border text-gray-500"
-                    }
-                  >
-                    {page}
-                  </PaginationLink>
-                </PaginationItem>
-              ))}
-            </div>
-            <PaginationItem>
-              <PaginationNext
-                href="#"
-                onClick={goToNextPage}
-                disabled={currentPage === totalPages}
-                className={"border rounded-lg"}
-              />
-            </PaginationItem>
-          </PaginationContent>
-        </Pagination>
+        <PaginationContent className="w-full flex justify-between text-sm">
+          <PaginationItem>
+            <PaginationPrevious
+             href="#"
+             onClick={goToPreviousPage}
+             disabled={currentPage === 1}
+             className={"border rounded-lg"}
+           />
+         </PaginationItem>
+         <div className="flex gap-2">
+           {pages.map((page) => (
+             <PaginationItem key={page}>
+               <PaginationLink
+                 href="#"
+                 onClick={() => goToPage(page)}
+                 isActive={page === currentPage}
+                 className={
+                   page === currentPage
+                     ? "bg-[#D22779] text-white"
+                     : "border text-gray-500"
+                 }
+               >
+                 {page}
+               </PaginationLink>
+             </PaginationItem>
+           ))}
+         </div>
+         <PaginationItem>
+           <PaginationNext
+             href="#"
+             onClick={goToNextPage}
+             disabled={currentPage === totalPages}
+             className={"border rounded-lg"}
+           />
+         </PaginationItem>
+       </PaginationContent>
+     </Pagination>
       )}
 
       <TableModal
-        row={selectedRow}
-        fields={dataFields}
-        setSelectedRow={setSelectedRow}
-        modalOpen={modalOpen}
-        setModalOpen={setModalOpen}
-        isSingleFacility={isSingleFacility}
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        data={selectedRow}
+        inputs={inputs}
       />
       <EditDataModal
-        row={selectedRow}
-        fields={dataFields}
-        setSelectedRow={setSelectedRow}
-        isOpenModal={editModalOpen}
-        setIsOpenModal={setEditModalOpen}
-        onSubmit={handleUpdate}
-        inputs={inputs}
+        open={editModalOpen}
+        onOpenChange={setEditModalOpen}
+        data={selectedRow}
+        onSubmit={onEditModalSubmit}
+        isSubmitting={isSubmittingEditModal}
       />
     </div>
   );

@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogClose
-} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { IoClose } from "react-icons/io5";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectTrigger,
@@ -16,159 +17,224 @@ import {
   SelectItem,
   SelectValue,
 } from "@/components/ui/select";
+import { ComboBox } from "@/components/ComboBox";
 
 const EditDataModal = ({
+  dialogBtnTitle,
   inputs = [],
   isOpen,
   setIsOpen,
   isSubmitting,
   selectedRow,
-  onSubmit,
+  onSubmit
 }) => {
-  const [formData, setFormData] = useState({});
+  // Initialize formData with empty strings for all inputs
+  const [formData, setFormData] = useState(() =>
+    inputs.reduce((acc, input) => {
+      acc[input.name] = ""; // Initialize each form field as an empty string
+      return acc;
+    }, {})
+  );
+  const [errors, setErrors] = useState({});
 
-  // Prepopulate form with selectedRow data
+  // Prepopulate form with selectedRow data if available
   useEffect(() => {
     if (selectedRow) {
-      setFormData(selectedRow);
+      setFormData((prevData) => ({
+        ...prevData,
+        ...selectedRow,
+      }));
     }
   }, [selectedRow]);
 
+  const validate = () => {
+    const newErrors = {};
+    inputs.forEach((input) => {
+      if (!formData[input.name] && input.required) {
+        newErrors[input.name] = `${input.label} is required`;
+      }
+    });
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  // Handle input changes
   const handleChange = (event) => {
     const { name, value } = event.target;
     setFormData({
       ...formData,
-      [name]: value,
+      [name]: value || "", // Ensure no undefined value
     });
   };
 
-  const handleSelectChange = (name, value) => {
+  // Handle changes for ComboBox
+  const handleComboBoxChange = (selectedValue, name) => {
     setFormData({
       ...formData,
-      [name]: value,
+      [name]: selectedValue,
+    });
+  };
+
+  // Handle file changes
+  const handleFileChange = (event) => {
+    const { name, files } = event.target;
+    const file = files[0];
+
+    setFormData({
+      ...formData,
+      [name]: URL.createObjectURL(file),
     });
   };
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    onSubmit(formData); // Submits updated data back to parent
-    setIsOpen(false);
+    if (validate()) {
+      const updatedFormData = { ...formData };
+      onSubmit(updatedFormData);
+
+      setIsOpen(false);
+    }
   };
 
+
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen} className="bg-transparent border-none border-separate rounded-lg">
-      <DialogContent className="sm:max-w-[430px]  md:h-screen p-0 border-none rounded-lg">
-        <div className="bg-white w-full max-w-lg mx-auto shadow-lg rounded-lg">
-            <div className="relative bg-[#D22779] h-32 flex justify-center rounded-t-lg">
-              <DialogClose asChild>
-                <button
-                  className="absolute top-4 right-4 text-white text-xl border rounded p-3"
-                  aria-label="Close"
-                >
-                  <IoClose className="h-4 w-4"/>
-                </button>
-              </DialogClose>
-
-              <div className="absolute -bottom-12 w-20 h-20 rounded-full bg-[#F9F9FA] overflow-hidden"></div>
-            </div>
-
-            <div className="mt-12 text-center p-4">
-              {/* Make sure to access the correct fields of the selectedRow object */}
-              <h2 className="text-xl font-bold">
-                {selectedRow?.name?.name || "Name"}
-              </h2>
-              <p className="text-gray-600 text-sm">{selectedRow?.role || "Role"}</p>
-            </div>
-
-            <form onSubmit={handleSubmit}>
-              <ScrollArea className="h-[500px] rounded-md p-5">
-              <div className="border-t border-gray-200 my-8"></div>
-                {inputs.map((input, index) => (
-                  <div key={index} className="mb-4">
-                    <Label htmlFor={input.id} className="text-[#4E5D6C]">{input.label}</Label>
-
-                    {input.type === "textarea" ? (
-                      <textarea
-                        id={input.id}
-                        name={input.name}
-                        rows={3}
-                        className="block w-full rounded-md border-0 py-1.5 px-2.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:outline-none sm:text-sm sm:leading-6"
-                        value={formData[input.name] || ""}
-                        onChange={handleChange}
-                      />
-                    ) : input.type === "email" ? (
-                      <Input
-                        type="email"
-                        id="email"
-                        name="email"
-                        value={formData[input.name] || ""}
-                        onChange={handleChange}
-                        className="focus:outline-none"
-                      />
-                    ) : input.type === "select" ? (
-                      <Select
-                        onValueChange={(value) =>
-                          handleSelectChange(input.name, value)
-                        }
-                        value={formData[input.name] || ""} // Set the selected value
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select an option" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {input.options.map((option, optionIndex) => (
-                            <SelectItem key={optionIndex} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    ) : (
-                      <Input
-                        type={input.type}
-                        id={input.id}
-                        name={input.name}
-                        className="focus:outline-none"
-                        value={formData[input.name] || ""}
-                        onChange={handleChange}
-                      />
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogContent className="sm:max-w-[400px] p-0">
+        <DialogHeader>
+          <DialogTitle className="border-b p-5">{dialogBtnTitle}</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={handleSubmit}>
+          <ScrollArea className="h-[500px] px-5 mb-4">
+            {inputs.map((input, index) => (
+              <div key={index}>
+                <Label htmlFor={input.id}>{input.label}</Label>
+                {input.type === "select" ? (
+                  <div className="my-2">
+                    <Select
+                      id={input.id}
+                      name={input.name}
+                      value={formData[input.name]} // Ensure the value is controlled
+                      onValueChange={(value) =>
+                        handleChange({ target: { name: input.name, value } })
+                      }
+                    >
+                      <SelectTrigger className="">
+                        <SelectValue placeholder="Select an option" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {input.options.map((option, idx) => (
+                          <SelectItem key={idx} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {errors[input.name] && (
+                      <p className="text-red-500 text-sm">{errors[input.name]}</p>
                     )}
                   </div>
-                ))}
-                <Button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full bg-[#D22779]"
-                  size="xl"
+                ) : input.type === "combobox" ? (
+                  <ComboBox
+                    comboBoxData={input.comboBoxData}
+                    searchQuery={formData[input.name]}
+                    value={formData[input.name]} // Ensure the value is controlled
+                    onSelect={(selectedValue) =>
+                      handleComboBoxChange(selectedValue, input.name)
+                    }
+                  />
+                ) : input.type === "textarea" ? (
+                  <div className="my-2">
+                    <textarea
+                      id={input.id}
+                      name={input.name}
+                      rows={3}
+                      className="block w-full rounded-md border-0 py-1.5 px-2.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
+                      value={formData[input.name]} // Ensure the value is controlled
+                      onChange={handleChange}
+                    />
+                    {errors[input.name] && (
+                      <p className="text-red-500 text-sm">{errors[input.name]}</p>
+                    )}
+                  </div>
+                ) : input.type === "file" ? (
+                  <div className="my-2">
+                    <input
+                      type="file"
+                      id={input.id}
+                      name={input.name}
+                      accept="audio/*"
+                      className="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 dark:text-gray-400 focus:outline-none dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400"
+                      onChange={handleFileChange}
+                    />
+                    {formData[input.name] && (
+                      <p className="text-green-500 text-sm">
+                        File uploaded successfully. URL: {formData[input.name]}
+                      </p>
+                    )}
+                    {errors[input.name] && (
+                      <p className="text-red-500 text-sm">{errors[input.name]}</p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="my-2">
+                    <Input
+                      type={input.type}
+                      id={input.id}
+                      name={input.name}
+                      className="text-sm"
+                      value={formData[input.name]} // Ensure the value is controlled
+                      placeholder={input.placeholder}
+                      onChange={handleChange}
+                      disabled={input.isDisabled}
+                    />
+                    {errors[input.name] && (
+                      <p className="text-red-500 text-sm">{errors[input.name]}</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full bg-[#D22779] text-white my-4"
+            >
+              {isSubmitting ? (
+                <svg
+                  className="animate-spin h-5 w-5 text-white"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
                 >
-                  {isSubmitting ? (
-                    <svg
-                      className="animate-spin h-5 w-5 text-white"
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      ></circle>
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8v8h8a8 8 0 01-8 8 8 8 0 01-8-8z"
-                      ></path>
-                    </svg>
-                  ) : (
-                    "Save Changes"
-                  )}
-                </Button>
-              </ScrollArea>
-            </form>
-          </div>
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  ></circle>
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8v8h8a8 8 0 01-8 8 8 8 0 01-8-8z"
+                  ></path>
+                </svg>
+              ) : (
+                "Submit"
+              )}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="px-12 w-full text-[#D22779]"
+              onClick={() => setIsOpen(false)}
+            >
+              Cancel
+            </Button>
+          </ScrollArea>
+        </form>
       </DialogContent>
     </Dialog>
   );

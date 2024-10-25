@@ -1,21 +1,63 @@
 "use client";
+import { useState, useEffect } from "react";
 
-import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
-
+import {
+  Pie,
+  PieChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  XAxis,
+  Line,
+  LineChart,
+} from "recharts";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   ChartConfig,
   ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
+import { Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { IoAdd } from "react-icons/io5";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { db } from "@/lib/firebase";
+import { collection, getDocs } from "firebase/firestore";
 
 const chartData = [
+  { browser: "chrome", visitors: 275, fill: "var(--color-chrome)" },
+  { browser: "safari", visitors: 200, fill: "var(--color-safari)" },
+  { browser: "firefox", visitors: 187, fill: "var(--color-firefox)" },
+  { browser: "edge", visitors: 173, fill: "var(--color-edge)" },
+  { browser: "other", visitors: 90, fill: "var(--color-other)" },
+];
+
+const lineChartData = [
   { month: "January", desktop: 186, mobile: 80 },
   { month: "February", desktop: 305, mobile: 200 },
   { month: "March", desktop: 237, mobile: 120 },
@@ -24,32 +66,221 @@ const chartData = [
   { month: "June", desktop: 214, mobile: 140 },
 ];
 
-const chartConfig = {
+const barChartData = [
+  { month: "January", desktop: 186, mobile: 80 },
+  { month: "February", desktop: 305, mobile: 200 },
+  { month: "March", desktop: 237, mobile: 120 },
+  { month: "April", desktop: 73, mobile: 190 },
+  { month: "May", desktop: 209, mobile: 130 },
+  { month: "June", desktop: 214, mobile: 140 },
+];
+
+const barChartConfig = {
   desktop: {
     label: "Desktop",
-    color: "#2563eb",
+    color: "#D22779",
   },
   mobile: {
     label: "Mobile",
-    color: "#60a5fa",
+    color: "#F2F2F2",
   },
 };
 
+const lineChartConfig = {
+  desktop: {
+    label: "Desktop",
+    color: "hsl(var(--chart-1))",
+  },
+  mobile: {
+    label: "Mobile",
+    color: "hsl(var(--chart-2))",
+  },
+};
+
+const chartConfig = {
+  visitors: {
+    label: "Visitors",
+  },
+  chrome: {
+    label: "Chrome",
+    color: "hsl(var(--chart-1))",
+  },
+  safari: {
+    label: "Safari",
+    color: "hsl(var(--chart-2))",
+  },
+  firefox: {
+    label: "Firefox",
+    color: "hsl(var(--chart-3))",
+  },
+  edge: {
+    label: "Edge",
+    color: "hsl(var(--chart-4))",
+  },
+  other: {
+    label: "Other",
+    color: "hsl(var(--chart-5))",
+  },
+};
+
+const facilityTypes = [
+  { name: "Branch", percentage: "84%", difference: "" },
+  { name: "Charge Station", percentage: "88%", difference: "" },
+  { name: "Swap Station", percentage: "80%", difference: "" },
+  { name: "POS", percentage: "76%", difference: "" },
+];
+
+const itemsDropdown = [
+  {
+    value: "All Facilities",
+    label: "Facilities",
+    options: [
+      { value: "1", name: "Facility 1" },
+      { value: "2", name: "Facility 2" },
+      { value: "3", name: "Facility 3" },
+      { value: "4", name: "Facility 4" },
+      { value: "5", name: "Facility 5" },
+    ],
+  },
+  {
+    value: "Select Facility Type",
+    label: "Facility",
+    options: [
+      { value: "1", name: "Facility 1" },
+      { value: "2", name: "Facility 2" },
+      { value: "3", name: "Facility 3" },
+      { value: "4", name: "Facility 4" },
+      { value: "5", name: "Facility 5" },
+    ],
+  },
+  {
+    value: "Select Location",
+    label: "Location",
+    options: [
+      { value: "1", name: "Facility 1" },
+      { value: "2", name: "Facility 2" },
+      { value: "3", name: "Facility 3" },
+    ],
+  },
+  {
+    value: "14 Oct 2024 - 19 Oct 2024",
+    label: "Location",
+    options: [
+      { value: "1", name: "Facility 1" },
+      { value: "2", name: "Facility 2" },
+      { value: "3", name: "Facility 3" },
+    ],
+  },
+];
+
 const Page = () => {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [inspections, setInspections] = useState([]);
+  const [selectedValues, setSelectedValues] = useState(
+    itemsDropdown.map(() => "") // Initialize with empty strings or default values
+  );
+
+  useEffect(() => {
+    const fetchInspections = async () => {
+      try {
+        const inspectionsCollection = collection(db, "inspections");
+        const inspectionsSnapshot = await getDocs(inspectionsCollection);
+        const inspectionsList = inspectionsSnapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+        }));
+        setInspections(inspectionsList);
+      } catch (error) {
+        console.error("Error fetching inspections:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchInspections();
+  }, []);
+
+  const handleSelectChange = (index, value) => {
+    const newSelectedValues = [...selectedValues];
+    newSelectedValues[index] = value;
+    setSelectedValues(newSelectedValues);
+  };
+
+  const handleReset = () => {
+    setSelectedValues(itemsDropdown.map(() => "")); // Reset to empty strings or initial values
+  };
+
+  const handleSearchChange = (e) => setSearchTerm(e.target.value);
+
+  const tableConfigs = {
+    inspections: [
+      { key: "id", label: "Inspection ID" },
+      { key: "assignee", label: "Assignee" },
+      { key: "facility", label: "Facility" },
+      { key: "schedule", label: "Date" },
+      { key: "status", label: "Report Status" },
+      { key: "score", label: "Score" },
+    ],
+    issueResolution: [
+      { key: "id", label: "Issue ID" },
+      { key: "facility", label: "Facility" },
+      { key: "status", label: "Status" },
+    ],
+  };
+
+  const tableModalConfigs = {
+    inspectionsFields: {
+      title: "name.name",
+      id: "id",
+      dataFields: [
+        { key: "assignee", label: "Assignee" },
+        { key: "facility", label: "Facility" },
+        { key: "schedule", label: "Date" },
+        { key: "status", label: "Report Status" },
+      ],
+    },
+  };
+
+  const filteredData = {
+    inspections: inspections.filter(
+      (inspection) =>
+        inspection.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        inspection.name?.name
+          ?.toLowerCase()
+          .includes(searchTerm.toLowerCase()) || // Assuming name is nested
+        inspection.assignee?.name
+          ?.toLowerCase()
+          .includes(searchTerm.toLowerCase()) || // Check assignee name
+        inspection.facility?.name
+          ?.toLowerCase()
+          .includes(searchTerm.toLowerCase()) || // Check facility name
+        inspection.status?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        inspection.schedule?.toLowerCase().includes(searchTerm.toLowerCase())
+    ),
+  };
   return (
     <section className="grid gap-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="md:col-span-2">
-          <p className="text-xl font-semibold leading-6 text-gray-900">Dashboard</p>
+          <p className="text-xl font-semibold leading-6 text-gray-900">
+            Dashboard
+          </p>
           <p className="mt-1 truncate text-sm md:text-md leading-5 text-gray-500">
-          Monitor inspection results, issue resolutions, and track operational health at a glance
+            Monitor inspection results, issue resolutions, and track operational
+            health at a glance
           </p>
         </div>
 
         <div className="">
           <div className="flex justify-between md:justify-end gap-4">
             <div className="flex justify-between md:justify-end gap-4">
-              <Button asChild variant="outline" className="border-[#D22779] text-[#D22779]" size="xl">
+              <Button
+                asChild
+                variant="outline"
+                className="border-[#D22779] text-[#D22779]"
+                size="xl"
+              >
                 <Link href="/users/add-user">
                   <IoAdd className="h-5 w-5" /> Export Data
                 </Link>
@@ -59,8 +290,258 @@ const Page = () => {
         </div>
       </div>
 
+      <div className="border rounded-md">
+        <div className="flex flex-col mt-8 px-4">
+          <p>Overall quality score</p>
+          <div className="flex justify-between items-center">
+            <p className="font-bold text-5xl">82%</p>
+            <div className="flex gap-4">
+              <Button variant="outline" className="text-sm">
+                Today
+              </Button>
+              <Button variant="outline" className="text-sm">
+                This Week
+              </Button>
+              <Button
+                variant="secondary"
+                className="text-sm bg-[#D22779] text-white"
+              >
+                This Month
+              </Button>
+            </div>
+          </div>
+        </div>
 
-      {/* <div className="grid w-full grid-cols-1 mt-4 overflow-auto">
+        <div className="grid grid-cols-1 md:grid-cols-4 mt-4">
+          {facilityTypes.map((facilityType, index) => (
+            <div
+              className={`${index > 0 ? "border-l" : ""} ${
+                index === facilityTypes.length - 1 ? "border-l" : ""
+              }`}
+              key={index}
+            >
+              <p className="p-4 px-6 border-b">{facilityType.name}</p>
+              <div className="flex flex-col gap-2 pt-6 p-4">
+                <p className="font-bold text-5xl">{facilityType.percentage}</p>
+                <span>
+                  <Badge>from 78% last month</Badge>
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-4 items-center">
+        {itemsDropdown.map((item, index) => (
+          <div className="" key={index}>
+            <Select
+              value={selectedValues[index]}
+              onValueChange={(value) => handleSelectChange(index, value)}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder={item.value} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectLabel>{item.label}</SelectLabel>
+                  {item.options.map((option, index) => (
+                    <SelectItem value={option.value} key={index}>
+                      {option.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+        ))}
+
+        {/* Reset Button */}
+        <div className="md:col-span-1 mt-4 md:mt-0">
+          <button
+            className="bg-red-500 text-white font-bold py-2 px-4 rounded w-full"
+            onClick={handleReset} // Call your reset function here
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mt-4">
+        <div className="col-span-2 border rounded-lg">
+          <div className="border-b p-4 mb-4">
+            <p className="font-bold text-xl">Issue Overview</p>
+            <p className="text-sm">
+              Total number of issues per inspection category.
+            </p>
+          </div>
+
+          <div>
+            <Card className="flex flex-col shadow-none border-none rounded-none">
+              <CardHeader className="items-center pb-0"></CardHeader>
+              <CardContent className="flex-1 pb-0">
+                <ChartContainer
+                  config={chartConfig}
+                  className="mx-auto aspect-square max-h-[250px]"
+                >
+                  <PieChart>
+                    <ChartTooltip
+                      cursor={false}
+                      content={<ChartTooltipContent hideLabel />}
+                    />
+                    <Pie
+                      data={chartData}
+                      dataKey="visitors"
+                      nameKey="browser"
+                      innerRadius={60}
+                      paddingAngle={5} // Adjust this value to increase/decrease spacing
+                    />
+                  </PieChart>
+                  <ChartLegend content={<ChartLegendContent />} />
+                </ChartContainer>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+        <div className="col-span-3 border rounded-lg">
+          <div className="border-b p-4 mb-4">
+            <p className="font-bold text-xl">Inspection Performance</p>
+            <p className="text-sm">
+              Summary of inspection outcomes by pass or fail rates..
+            </p>
+          </div>
+
+          <div>
+            <Card className="shadow-none border-none rounded-none">
+              <CardContent>
+                <ChartContainer config={barChartConfig}>
+                  <BarChart accessibilityLayer data={barChartData}>
+                    <CartesianGrid vertical={false} />
+                    <XAxis
+                      dataKey="month"
+                      tickLine={false}
+                      tickMargin={10}
+                      axisLine={false}
+                      tickFormatter={(value) => value.slice(0, 3)}
+                    />
+                    <ChartTooltip
+                      cursor={false}
+                      content={<ChartTooltipContent indicator="dashed" />}
+                    />
+                    <Bar
+                      dataKey="desktop"
+                      fill="var(--color-desktop)"
+                      radius={4}
+                    />
+                    <Bar
+                      dataKey="mobile"
+                      fill="var(--color-mobile)"
+                      radius={4}
+                    />
+                  </BarChart>
+                </ChartContainer>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mt-4">
+        <div className="col-span-2 border rounded-lg">
+          <div className="border-b p-4 mb-4">
+            <p className="font-bold text-xl">Issue Status</p>
+            <p className="text-sm">Compare resolved vs pending issues.</p>
+          </div>
+
+          <div>
+            <Card className="shadow-none border-none rounded-none">
+              <CardContent>
+                <ChartContainer config={lineChartConfig}>
+                  <LineChart
+                    accessibilityLayer
+                    data={lineChartData}
+                    margin={{
+                      left: 12,
+                      right: 12,
+                    }}
+                  >
+                    <CartesianGrid vertical={false} />
+                    <XAxis
+                      dataKey="month"
+                      tickLine={false}
+                      axisLine={false}
+                      tickMargin={8}
+                      tickFormatter={(value) => value.slice(0, 3)}
+                    />
+                    <ChartTooltip
+                      cursor={false}
+                      content={<ChartTooltipContent />}
+                    />
+                    <Line
+                      dataKey="desktop"
+                      type="monotone"
+                      stroke="var(--color-desktop)"
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                    <Line
+                      dataKey="mobile"
+                      type="monotone"
+                      stroke="var(--color-mobile)"
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                  </LineChart>
+                </ChartContainer>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        <div className="col-span-3 rounded-lg">
+          <div className="border rounded-t-lg p-4 mb-4">
+            <p className="font-bold text-xl">Issue Resolution</p>
+            <p className="text-sm">
+              Overview of unresolved issues identified across inspections
+            </p>
+          </div>
+
+          <div>
+            {loading ? (
+              <Skeleton className="w-full h-[400px] rounded" />
+            ) : (
+              <TableComponent
+                dataHead={tableConfigs.issueResolution}
+                dataRows={inspections}
+                dataFields={tableModalConfigs.inspectionsFields}
+                emptyStatusIcon=""
+                emptyStatusTitle="You haven’t created inspections"
+                emptyStatusDescription="All inspections you create can be seen and managed here."
+                isSingleFacility={true}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid w-full grid-cols-1 border pt-4 rounded-lg mt-4 overflow-auto">
+        <div className="flex justify-between mb-4 px-4">
+          <div className="">
+            <p className="font-bold text-xl">Inspections summary</p>
+            <p className="text-sm">
+              At-a-glance breakdown of completed inspections.
+            </p>
+          </div>
+          <div className="relative flex-col gap-2 md:grow-0">
+            <Search className="absolute left-2.5 top-4 h-4 w-4 text-muted-foreground" />
+            <Input
+              type="search"
+              placeholder="Search by ID, facility, type, status"
+              className="w-full text-sm rounded-lg bg-background pl-8 md:w-[200px] lg:w-[336px]"
+              onChange={handleSearchChange}
+            />
+          </div>
+        </div>
         {loading ? (
           <Skeleton className="w-full h-[400px] rounded" />
         ) : (
@@ -68,31 +549,13 @@ const Page = () => {
             dataHead={tableConfigs.inspections}
             dataRows={filteredData.inspections}
             dataFields={tableModalConfigs.inspectionsFields}
-            inputs={adminUserConfigs}
-            userRole={userRole}
-            hasAction={userRole == "inspector"} // Disable actions for inspectors
             emptyStatusIcon=""
             emptyStatusTitle="You haven’t created inspections"
             emptyStatusDescription="All inspections you create can be seen and managed here."
+            isSingleFacility={true}
           />
         )}
-      </div> */}
-
-      {/* <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
-        <BarChart accessibilityLayer data={chartData}>
-          <CartesianGrid vertical={false} />
-          <XAxis
-            dataKey="month"
-            tickLine={false}
-            tickMargin={10}
-            axisLine={false}
-            tickFormatter={(value) => value.slice(0, 3)}
-          />
-          <ChartTooltip content={<ChartTooltipContent />} />
-          <Bar dataKey="desktop" fill="var(--color-desktop)" radius={4} />
-          <Bar dataKey="mobile" fill="var(--color-mobile)" radius={4} />
-        </BarChart>
-      </ChartContainer> */}
+      </div>
     </section>
   );
 };
