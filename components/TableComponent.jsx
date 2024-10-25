@@ -393,7 +393,7 @@ export default function TableComponent({
   emptyStatusDescription,
   userRole,
   isSingleFacility,
-  isSingleFacilityModal
+  hasPagination = true
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
@@ -657,7 +657,7 @@ export default function TableComponent({
         <ScrollBar orientation="horizontal" />
       </ScrollArea>
 
-      {dataRows.length > 0 && (
+      {hasPagination && totalPages > 1 && (
         <Pagination>
           <PaginationContent className="w-full flex justify-between text-sm">
             <PaginationItem>
