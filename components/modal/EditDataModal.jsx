@@ -36,6 +36,7 @@ const EditDataModal = ({
     }, {})
   );
   const [errors, setErrors] = useState({});
+  const [isButtonDisabled, setIsButtonDisabled] = useState(true); // State to manage button disabled status
 
   // Prepopulate form with selectedRow data if available
   useEffect(() => {
@@ -47,6 +48,7 @@ const EditDataModal = ({
     }
   }, [selectedRow]);
 
+  // Validate the form fields
   const validate = () => {
     const newErrors = {};
     inputs.forEach((input) => {
@@ -86,16 +88,22 @@ const EditDataModal = ({
     });
   };
 
+  // Check if all required fields are filled
+  useEffect(() => {
+    const isFilled = inputs.every((input) => {
+      return !input.required || (formData[input.name] && formData[input.name].trim() !== '');
+    });
+    setIsButtonDisabled(!isFilled);
+  }, [formData, inputs]);
+
   const handleSubmit = (event) => {
     event.preventDefault();
     if (validate()) {
       const updatedFormData = { ...formData };
       onSubmit(updatedFormData);
-
       setIsOpen(false);
     }
   };
-
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -197,7 +205,7 @@ const EditDataModal = ({
 
             <Button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || isButtonDisabled}
               className="w-full bg-[#D22779] text-white my-4"
             >
               {isSubmitting ? (
