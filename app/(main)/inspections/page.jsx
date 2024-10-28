@@ -18,28 +18,71 @@ import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
 import { db } from "@/lib/firebase";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, getDocs, query, where, updateDoc, doc } from "firebase/firestore";
 
 const Page = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
   const [inspections, setInspections] = useState([]);
   const [userRole, setUserRole] = useState("");
+  const [userEmail, setUserEmail] = useState("");
   const { adminUserConfigs } = ActivityConfigs();
 
   useEffect(() => {
     const role = localStorage.getItem("userRole");
+    const email = localStorage.getItem("userEmail"); // Make sure this is set in localStorage
     setUserRole(role);
+    setUserEmail(email);
 
     const fetchInspections = async () => {
       try {
         const inspectionsCollection = collection(db, "inspections");
-        const inspectionsSnapshot = await getDocs(inspectionsCollection);
+
+        let inspectionsSnapshot;
+
+        // Check user role to determine which inspections to fetch
+        if (role === "inspector") {
+          // Query to filter inspections where assignee name matches user email
+          const q = query(inspectionsCollection, where("assignee.name", "==", email));
+          inspectionsSnapshot = await getDocs(q);
+        } else {
+          // If user is not an inspector, fetch all inspections
+          inspectionsSnapshot = await getDocs(inspectionsCollection);
+        }
+
         const inspectionsList = inspectionsSnapshot.docs.map((doc) => ({
           id: doc.id,
           ...doc.data(),
         }));
-        setInspections(inspectionsList);
+
+        const currentDate = new Date().toISOString().split("T")[0]; // Get current date in YYYY-MM-DD format
+        const updatedInspections = await Promise.all(
+          inspectionsList.map(async (inspection) => {
+            const scheduleDate = new Date(inspection.schedule)
+              .toISOString()
+              .split("T")[0]; // Get scheduled date in YYYY-MM-DD format
+
+            if (scheduleDate < currentDate && inspection.status !== "completed") {
+              // If inspection is past due, update the status
+              await updateDoc(doc(db, "inspections", inspection.id), {
+                status: "past-due",
+              });
+              return { ...inspection, status: "past-due" };
+            } else if (scheduleDate === currentDate) {
+              // If today's date matches the schedule date, set the status to ongoing if not completed
+              if (inspection.status !== "completed") {
+                await updateDoc(doc(db, "inspections", inspection.id), {
+                  status: "ongoing",
+                });
+                return { ...inspection, status: "ongoing" };
+              }
+            }
+
+            return inspection;
+          })
+        );
+
+        setInspections(updatedInspections);
       } catch (error) {
         console.error("Error fetching inspections:", error);
       } finally {
@@ -48,7 +91,12 @@ const Page = () => {
     };
 
     fetchInspections();
+    const interval = setInterval(fetchInspections, 60000); // Check every minute
+
+    return () => clearInterval(interval);
   }, []);
+
+
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
 
@@ -56,10 +104,14 @@ const Page = () => {
     inspections: [
       { key: "id", label: "Inspection ID" },
       { key: "type", label: "Type" },
-      ...(userRole == "inspector" ? [{ key: "facility", label: "Facility" }] : []),
-      ...(userRole !== "inspector" ? [{ key: "assignee", label: "Assignee" }] : []),
+      ...(userRole == "inspector"
+        ? [{ key: "facility", label: "Facility" }]
+        : []),
+      ...(userRole !== "inspector"
+        ? [{ key: "assignee", label: "Assignee" }]
+        : []),
+        { key: "schedule", label: "Due Date" },
       ...(userRole !== "inspector" ? [{ key: "status", label: "Status" }] : []),
-      { key: "schedule", label: "Due Date" },
     ],
   };
 
@@ -69,23 +121,36 @@ const Page = () => {
       id: "id",
       dataFields: [
         { label: "Type", key: "type" },
-        ...(userRole == "inspector" ? [{ key: "facility", label: "Facility" }] : []),
-        ...(userRole !== "inspector" ? [{ key: "assignee", label: "Assignee" }] : []),
-        ...(userRole !== "inspector" ? [{ label: "Status", key: "status" }] : []),
+        ...(userRole == "inspector"
+          ? [{ key: "facility", label: "Facility" }]
+          : []),
+        ...(userRole !== "inspector"
+          ? [{ key: "assignee", label: "Assignee" }]
+          : []),
+        ...(userRole !== "inspector"
+          ? [{ label: "Status", key: "status" }]
+          : []),
         { label: "Due Date", key: "schedule" },
       ],
     },
   };
 
   const filteredData = {
-    inspections: inspections.filter((inspection) =>
-      inspection.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      inspection.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      inspection.name?.name?.toLowerCase().includes(searchTerm.toLowerCase()) || // Assuming name is nested
-      inspection.assignee?.name?.toLowerCase().includes(searchTerm.toLowerCase()) || // Check assignee name
-      inspection.facility?.name?.toLowerCase().includes(searchTerm.toLowerCase()) || // Check facility name
-      inspection.status?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      inspection.schedule?.toLowerCase().includes(searchTerm.toLowerCase())
+    inspections: inspections.filter(
+      (inspection) =>
+        inspection.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        inspection.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        inspection.name?.name
+          ?.toLowerCase()
+          .includes(searchTerm.toLowerCase()) ||
+        inspection.assignee?.name
+          ?.toLowerCase()
+          .includes(searchTerm.toLowerCase()) ||
+        inspection.facility?.name
+          ?.toLowerCase()
+          .includes(searchTerm.toLowerCase()) ||
+        inspection.status?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        inspection.schedule?.toLowerCase().includes(searchTerm.toLowerCase())
     ),
   };
 

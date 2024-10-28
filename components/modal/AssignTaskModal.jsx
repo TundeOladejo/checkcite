@@ -7,16 +7,99 @@ import {
   DialogTitle,
   DialogClose,
 } from "@/components/ui/dialog";
-import {
-  Table,
-  TableRow,
-  TableBody,
-  TableCell,
-} from "@/components/ui/table";
+import { Table, TableRow, TableBody, TableCell } from "@/components/ui/table";
 import AddAssigneeModal from "@/components/modal/AddAssigneeModal";
+import { toast } from "sonner";
+import { db } from "@/lib/firebase";
+import { collection, addDoc } from "firebase/firestore";
 
-const AssignTaskModal = ({ open, setShowAssignTaskModal, selectedQuestionId, selectedCategory, inspectionDetails }) => {
+const AssignTaskModal = ({
+  open,
+  setShowAssignTaskModal,
+  selectedQuestionId,
+  selectedCategory,
+  inspectionDetails,
+  onSaveAssignees,
+}) => {
   const [showAddAssigneeModal, setShowAddAssigneeModal] = useState(false);
+  const [assignees, setAssignees] = useState([]);
+  const [selectedOption, setSelectedOption] = useState("Bad"); // State for selected option
+  const [loading, setLoading] = useState(false);
+
+  const handleSaveAssignees = (emails) => {
+    setAssignees(emails);
+  };
+
+  const handleAssignTask = async () => {
+    if (!assignees.length) {
+        toast.error("Please add at least one assignee.");
+        return;
+    }
+
+    setLoading(true);
+    try {
+        // Save the task to Firestore
+        await addDoc(collection(db, "issues"), {
+            questionId: selectedQuestionId,
+            category: selectedCategory,
+            facility: {
+                name: inspectionDetails.facility.name,
+                value: inspectionDetails.facility.value,
+            },
+            assignees: assignees.map((email) => ({
+                id: email.value,
+                name: email.name,
+            })),
+            status: "pending",
+            dueDate: inspectionDetails.schedule,
+        });
+
+        // Call the onSaveAssignees to update the parent component state
+        onSaveAssignees(assignees);
+        localStorage.setItem("assignees", JSON.stringify(assignees));
+
+        setShowAssignTaskModal(false);
+        toast.success("Task successfully assigned");
+    } catch (error) {
+        console.error("Error assigning task: ", error);
+        toast.error("Failed to assign task.");
+    } finally {
+        setLoading(false);
+    }
+};
+
+  // const handleAssignTask = async () => {
+  //   if (!assignees.length) return;
+
+  //   try {
+  //     // Save the task to Firestore
+  //     await addDoc(collection(db, "issues"), {
+  //       questionId: selectedQuestionId,
+  //       category: selectedCategory,
+  //       facility: {
+  //         name: inspectionDetails.facility.name,
+  //         value: inspectionDetails.facility.value,
+  //       },
+  //       assignees: assignees.map((email) => ({
+  //         id: email.value,
+  //         name: email.name,
+  //       })),
+  //       status: "pending",
+  //       dueDate: inspectionDetails.schedule,
+  //     });
+
+  //     // Call the onSaveAssignees to update the parent component state
+  //     onSaveAssignees(assignees);
+
+  //     // Save assignees to localStorage
+  //     localStorage.setItem("assignees", JSON.stringify(assignees));
+
+  //     setShowAssignTaskModal(false);
+  //     toast.success("Task successfully assigned");
+  //   } catch (error) {
+  //     console.error("Error assigning task: ", error);
+  //   }
+  // };
 
   return (
     <div>
@@ -28,7 +111,10 @@ const AssignTaskModal = ({ open, setShowAssignTaskModal, selectedQuestionId, sel
           <div className="flex justify-between items-center border-b p-4">
             <DialogTitle>Assign Task</DialogTitle>
             <DialogClose asChild>
-              <Button variant="outline" onClick={() => setShowAssignTaskModal(false)}>
+              <Button
+                variant="outline"
+                onClick={() => setShowAssignTaskModal(false)}
+              >
                 X
               </Button>
             </DialogClose>
@@ -49,7 +135,11 @@ const AssignTaskModal = ({ open, setShowAssignTaskModal, selectedQuestionId, sel
                       )?.question
                     }
                   </li>
-                  <p className="my-4">Bad</p>
+                  <p className="my-4">
+                    <span className="px-4 py-2 rounded-lg border text-[#D22727] bg-[#FCF2F7] border-[#F9E5E5]">
+                      {selectedOption}
+                    </span>
+                  </p>
                   {inspectionDetails.entries?.[selectedCategory]?.find(
                     (q) => q.id === selectedQuestionId
                   )?.note && (
@@ -72,7 +162,11 @@ const AssignTaskModal = ({ open, setShowAssignTaskModal, selectedQuestionId, sel
                   <TableBody>
                     <TableRow className="border-none">
                       <TableCell className="font-bold">Status</TableCell>
-                      <TableCell>Pending</TableCell>
+                      <TableCell>
+                        <span className="px-4 py-2 rounded-lg border text-[#D49502] bg-[#FEFAF0] border-[#FDF4E0]">
+                          Pending
+                        </span>
+                      </TableCell>
                     </TableRow>
                     <TableRow className="border-none">
                       <TableCell className="font-bold">Facility Name</TableCell>
@@ -81,13 +175,30 @@ const AssignTaskModal = ({ open, setShowAssignTaskModal, selectedQuestionId, sel
                     <TableRow className="border-none">
                       <TableCell className="font-bold">Assign to</TableCell>
                       <TableCell>
-                        <Button
-                          variant="ghost"
-                          className="text-[#D22779]"
-                          onClick={() => setShowAddAssigneeModal(true)}
-                        >
-                          Add Assignee
-                        </Button>
+                        {assignees.length > 0 ? (
+                          <div className="flex items-center space-x-2">
+                            {assignees.map((email, index) => (
+                              <span key={index} className="text-gray-700">
+                                {email.name}
+                              </span>
+                            ))}
+                            <Button
+                              variant="ghost"
+                              className="text-[#D22779]"
+                              onClick={() => setShowAddAssigneeModal(true)}
+                            >
+                              +
+                            </Button>
+                          </div>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            className="text-[#D22779]"
+                            onClick={() => setShowAddAssigneeModal(true)}
+                          >
+                            Add Assignee
+                          </Button>
+                        )}
                       </TableCell>
                     </TableRow>
                     <TableRow className="border-none">
@@ -102,20 +213,24 @@ const AssignTaskModal = ({ open, setShowAssignTaskModal, selectedQuestionId, sel
 
           <div className="p-4">
             <Button
-              className="bg-[#D22779] w-full text-white"
-              onClick={() => {
-                console.log(`Task assigned for question ID: ${selectedQuestionId}, category: ${selectedCategory}`);
-                setShowAssignTaskModal(false);
-              }}
+              className={`bg-[#D22779] w-full text-white ${
+                assignees.length === 0 ? "opacity-50 cursor-not-allowed" : ""
+              }`}
+              onClick={handleAssignTask}
+              disabled={assignees.length === 0 || loading} // Disable button if no assignees or loading
             >
-              Assign Task
+              {loading ? "Assigning..." : "Assign Task"}
             </Button>
           </div>
         </DialogContent>
       </Dialog>
 
       {/* Render the Add Assignee Modal */}
-      <AddAssigneeModal open={showAddAssigneeModal} onClose={() => setShowAddAssigneeModal(false)} />
+      <AddAssigneeModal
+        open={showAddAssigneeModal}
+        onClose={() => setShowAddAssigneeModal(false)}
+        onSave={handleSaveAssignees}
+      />
     </div>
   );
 };

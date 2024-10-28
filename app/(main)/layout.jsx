@@ -65,8 +65,16 @@ export default function Layout({ params, children }) {
   // Function to filter nav links based on user role
   const updateNavLinks = (role) => {
     const filteredLinks = navLinks.filter((link) => {
+      // Only show "Issues" for Vendors
+      if (role === "vendor") {
+        return link.label === "Issues";
+      }
+
       // Only Admins should see "Facilities" and "Locations"
-      if ((link.label === "Facilities" || link.label === "Locations") && role !== "admin") {
+      if (
+        (link.label === "Facilities" || link.label === "Locations") &&
+        role !== "admin"
+      ) {
         return false;
       }
 
@@ -74,6 +82,7 @@ export default function Layout({ params, children }) {
       if (link.label === "Users" && role !== "admin" && role !== "supervisor") {
         return false;
       }
+
       return true;
     });
     setFilteredNavLinks(filteredLinks); // Update state with filtered links

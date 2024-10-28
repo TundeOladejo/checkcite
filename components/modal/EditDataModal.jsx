@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { z } from "zod"; // Import Zod for validation
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,6 +20,21 @@ import {
 } from "@/components/ui/select";
 import { ComboBox } from "@/components/ComboBox";
 
+// Define a Zod schema based on your inputs
+const createValidationSchema = (inputs) => {
+  const schemaShape = {};
+
+  inputs.forEach((input) => {
+    if (input.required) {
+      schemaShape[input.name] = z.string().nonempty(`${input.label} is required`);
+    } else {
+      schemaShape[input.name] = z.string().optional();
+    }
+  });
+
+  return z.object(schemaShape);
+};
+
 const EditDataModal = ({
   dialogBtnTitle,
   inputs = [],
@@ -26,7 +42,7 @@ const EditDataModal = ({
   setIsOpen,
   isSubmitting,
   selectedRow,
-  onSubmit
+  onSubmit,
 }) => {
   // Initialize formData with empty strings for all inputs
   const [formData, setFormData] = useState(() =>
@@ -36,7 +52,6 @@ const EditDataModal = ({
     }, {})
   );
   const [errors, setErrors] = useState({});
-  const [isButtonDisabled, setIsButtonDisabled] = useState(true); // State to manage button disabled status
 
   // Prepopulate form with selectedRow data if available
   useEffect(() => {
@@ -48,16 +63,23 @@ const EditDataModal = ({
     }
   }, [selectedRow]);
 
-  // Validate the form fields
+  // Validate using Zod schema
   const validate = () => {
-    const newErrors = {};
-    inputs.forEach((input) => {
-      if (!formData[input.name] && input.required) {
-        newErrors[input.name] = `${input.label} is required`;
+    const schema = createValidationSchema(inputs);
+    try {
+      schema.parse(formData); // Validate form data
+      setErrors({}); // Clear previous errors if validation passes
+      return true; // Valid
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        const fieldErrors = error.errors.reduce((acc, issue) => {
+          acc[issue.path[0]] = issue.message; // Map field name to error message
+          return acc;
+        }, {});
+        setErrors(fieldErrors);
       }
-    });
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+      return false; // Invalid
+    }
   };
 
   // Handle input changes
@@ -88,19 +110,12 @@ const EditDataModal = ({
     });
   };
 
-  // Check if all required fields are filled
-  useEffect(() => {
-    const isFilled = inputs.every((input) => {
-      return !input.required || (formData[input.name] && formData[input.name].trim() !== '');
-    });
-    setIsButtonDisabled(!isFilled);
-  }, [formData, inputs]);
-
   const handleSubmit = (event) => {
     event.preventDefault();
     if (validate()) {
       const updatedFormData = { ...formData };
       onSubmit(updatedFormData);
+
       setIsOpen(false);
     }
   };
@@ -205,7 +220,7 @@ const EditDataModal = ({
 
             <Button
               type="submit"
-              disabled={isSubmitting || isButtonDisabled}
+              disabled={isSubmitting}
               className="w-full bg-[#D22779] text-white my-4"
             >
               {isSubmitting ? (

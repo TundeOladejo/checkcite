@@ -46,12 +46,11 @@ const formFields = [
     label: "Type",
     name: "type",
     options: [
-      { value: "buildings-surroundings", label: "Buildings and Surroundings" },
-      { value: "personnel-ambiance", label: "Personnel and Ambiance" },
-      {
-        value: "health-safety-environment",
-        label: "Health, Safety, and Environment",
-      },
+      { value: "health-safety-environment",label: "Health, Safety, & Environment" },
+      { value: "security", label: "Security" },
+      { value: "buildings-surroundings", label: "Buildings & Surroundings" },
+      { value: "equipment-appliances", label: "Equipment & Appliances" },
+      { value: "personnel-ambience", label: "Personnel & Ambience" },
       { value: "general", label: "General" },
       { value: "full-audit", label: "Full Audit" },
     ],
@@ -69,20 +68,26 @@ const Page = () => {
     type: "",
   });
   const [entries, setEntries] = useState({
+    "security":[],
+    "equipment-appliances":[],
     "buildings-surroundings": [],
-    "personnel-ambiance": [],
+    "personnel-ambience": [],
     "health-safety-environment": [],
     general: [],
   });
   const [questions, setQuestions] = useState({
+    "security":[],
+    "equipment-appliances":[],
     "buildings-surroundings": "",
-    "personnel-ambiance": "",
+    "personnel-ambience": "",
     "health-safety-environment": "",
     general: "",
   });
   const [selectedAnswerTypes, setSelectedAnswerTypes] = useState({
+    "security":[],
+    "equipment-appliances":[],
     "buildings-surroundings": "",
-    "personnel-ambiance": "",
+    "personnel-ambience": "",
     "health-safety-environment": "",
     general: "",
   });
@@ -170,10 +175,10 @@ const Page = () => {
           ...prevQuestions,
           "buildings-surroundings": "",
         }));
-      } else if (type === "personnel-ambiance") {
+      } else if (type === "personnel-ambience") {
         setQuestions((prevQuestions) => ({
           ...prevQuestions,
-          "personnel-ambiance": "",
+          "personnel-ambience": "",
         }));
       } else if (type === "health-safety-environment") {
         setQuestions((prevQuestions) => ({
@@ -184,6 +189,16 @@ const Page = () => {
         setQuestions((prevQuestions) => ({
           ...prevQuestions,
           general: "",
+        }));
+      } else if (type === "security") {
+        setQuestions((prevQuestions) => ({
+          ...prevQuestions,
+          "security": "",
+        }));
+      } else if (type === "equipment-appliances") {
+        setQuestions((prevQuestions) => ({
+          ...prevQuestions,
+          "equipment-appliances": "",
         }));
       }
     }
@@ -289,18 +304,24 @@ const Page = () => {
 
   const getVisibleTypes = (type) => {
     switch (type) {
+      case "security":
+        return ["security"];
+      case "equipment-appliances":
+        return ["equipment-appliances"];
       case "buildings-surroundings":
         return ["buildings-surroundings"];
-      case "personnel-ambiance":
-        return ["personnel-ambiance"];
+      case "personnel-ambience":
+        return ["personnel-ambience"];
       case "health-safety-environment":
         return ["health-safety-environment"];
       case "general":
         return ["general"];
       case "full-audit":
         return [
+          "security",
+          "equipment-appliances",
           "buildings-surroundings",
-          "personnel-ambiance",
+          "personnel-ambience",
           "health-safety-environment",
           "general",
         ];
@@ -532,7 +553,11 @@ const Page = () => {
 
         {formValues.type && (
           <div className="flex justify-end my-8">
-            <Button className="bg-[#D22779]" size="xl" disabled={!isFormValid() || loading}>
+            <Button
+              className="bg-[#D22779]"
+              size="xl"
+              disabled={!isFormValid() || loading}
+            >
               {loading ? (
                 <span className="relative flex h-4 w-4 mr-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-50 opacity-75"></span>

@@ -1,8 +1,8 @@
 "use client";
 import React, { useEffect, useState, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { db } from "@/lib/firebase";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 import {
   Accordion,
   AccordionContent,
@@ -14,12 +14,15 @@ import { IoCloudUpload } from "react-icons/io5";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
 import AssignTaskModal from "@/components/modal/AssignTaskModal";
-
+import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
 const Page = () => {
   return (
-    <Suspense fallback={<p>Loading...</p>}> {/* Suspense boundary added here */}
+    <Suspense fallback={<p>Loading...</p>}>
+      {" "}
+      {/* Suspense boundary added here */}
       <InspectionContent />
     </Suspense>
   );
@@ -40,6 +43,11 @@ const InspectionContent = () => {
   const [selectedQuestionId, setSelectedQuestionId] = useState(null);
   const [progress, setProgress] = useState({});
   const [selectedCategory, setSelectedCategory] = useState(null);
+  const [assignedEmails, setAssignedEmails] = useState({});
+  const [completedDocExists, setCompletedDocExists] = useState(false);
+  const [score, setScore] = useState(0);
+  const router = useRouter();
+  const storage = getStorage();
 
   useEffect(() => {
     if (!inspectionId) return;
@@ -61,7 +69,38 @@ const InspectionContent = () => {
       }
     };
 
+    const fetchCompletedInspection = async () => {
+      try {
+        const completedDocRef = doc(db, "completed-inspection", inspectionId);
+        const completedDocSnap = await getDoc(completedDocRef);
+
+        if (completedDocSnap.exists()) {
+          setCompletedDocExists(true);
+          const completedData = completedDocSnap.data();
+          setAnswers(completedData.answers || {});
+          setNotes(completedData.notes || {});
+          setImages(completedData.images || {});
+          setFlaggedIssues(completedData.flaggedIssues || []);
+          setAssignedEmails(completedData.assignedEmails || {});
+          setScore(completedData.score || 0);
+          const updatedProgress = {};
+          Object.entries(inspectionDetails.entries || {}).forEach(
+            ([category, categoryQuestions]) => {
+              updatedProgress[category] = {
+                answered: categoryQuestions.length, // All questions are considered answered
+                total: categoryQuestions.length,
+              };
+            }
+          );
+          setProgress(updatedProgress);
+        }
+      } catch (err) {
+        console.error("Error fetching completed inspection data:", err);
+      }
+    };
+
     fetchInspectionDetails();
+    fetchCompletedInspection();
   }, [inspectionId]);
 
   useEffect(() => {
@@ -118,6 +157,12 @@ const InspectionContent = () => {
     });
   };
 
+  const handleAssignTask = (questionId, category) => {
+    setSelectedQuestionId(questionId);
+    setSelectedCategory(category);
+    setShowAssignTaskModal(true);
+  };
+
   const handleNoteChange = (questionId, value) => {
     setNotes((prevNotes) => ({
       ...prevNotes,
@@ -125,15 +170,148 @@ const InspectionContent = () => {
     }));
   };
 
-  const handleImageChange = (questionId, event) => {
+  const handleImageChange = async (questionId, event) => {
     const file = event.target.files[0];
     if (file) {
-      setImages((prevImages) => ({
-        ...prevImages,
-        [questionId]: file,
-      }));
+      const storageRef = ref(
+        storage,
+        `inspection-images/${inspectionId}/${questionId}-${file.name}`
+      );
+      try {
+        await uploadBytes(storageRef, file);
+        const fileUrl = await getDownloadURL(storageRef);
+
+        setImages((prevImages) => ({
+          ...prevImages,
+          [questionId]: fileUrl, // Save URL instead of File
+        }));
+        toast.success("Image uploaded successfully.");
+      } catch (error) {
+        console.error("Error uploading image:", error);
+        toast.error("Failed to upload image.");
+      }
     }
   };
+
+  const handleSaveAssignees = (emails, questionId) => {
+    setAssignedEmails((prev) => ({
+      ...prev,
+      [questionId]: emails,
+    }));
+  };
+
+  // Function to calculate checklist score
+  const calculateChecklistScore = () => {
+    let totalScore = 0;
+    let count = 0;
+
+    Object.entries(answers).forEach(([questionId, answer]) => {
+      if (answer === "Yes" || answer === "Good") {
+        totalScore += 1; // Assign 1 for "Yes"
+        count += 1; // Count the answered questions
+      } else if (answer === "No" || answer === "Bad") {
+        count += 1; // Count the answered questions
+      }
+      // Ignore "N/A"
+    });
+
+    // Calculate score percentage
+    if (count > 0) {
+      const scorePercentage = (totalScore / count) * 100; // Calculate percentage
+      setScore(scorePercentage); // Update score state
+    } else {
+      setScore(0); // No answers provided, score is 0%
+    }
+  };
+
+  // Effect to calculate the score whenever answers change
+  useEffect(() => {
+    calculateChecklistScore();
+  }, [answers]);
+
+  const saveInspectionChecklist = async () => {
+    try {
+      const checklistData = {
+        inspectionId,
+        answers,
+        notes,
+        images, // URLs are saved here now
+        flaggedIssues,
+        assignedEmails,
+        score,
+        completedAt: new Date(), // Timestamp
+      };
+
+      // Save the completed inspection data
+      await setDoc(doc(db, "completed-inspection", inspectionId), checklistData);
+
+      // Update the inspection status based on flagged issues
+      const newStatus = flaggedIssues.length > 0 ? "flagged" : "completed";
+
+      await setDoc(
+        doc(db, "inspections", inspectionId),
+        { status: newStatus }, // Change status to "flagged" or "completed"
+        { merge: true }
+      );
+
+      // Show toast notification based on flagged issues
+      if (flaggedIssues.length > 0) {
+        toast.success("Inspection completed", {
+          description: "Inspection submitted successfully with flagged issues.",
+        });
+      } else {
+        toast.success("Inspection completed", {
+          description: "Inspection submitted successfully.",
+        });
+      }
+
+      // Redirect to inspections page
+      router.push("/inspections");
+    } catch (error) {
+      console.error("Error saving inspection checklist:", error);
+      toast.error("Failed to save inspection checklist.");
+    }
+  };
+
+
+  // const saveInspectionChecklist = async () => {
+  //   try {
+  //     const checklistData = {
+  //       inspectionId,
+  //       answers,
+  //       notes,
+  //       images, // URLs are saved here now
+  //       flaggedIssues,
+  //       assignedEmails,
+  //       score,
+  //       completedAt: new Date(), // Timestamp
+  //     };
+
+  //     await setDoc(
+  //       doc(db, "completed-inspection", inspectionId),
+  //       checklistData
+  //     );
+
+  //     await setDoc(doc(db, "inspections", inspectionId), {
+  //       status: "completed"
+  //     }, { merge: true });
+
+  //     if (flaggedIssues && flaggedIssues.length > 0) {
+  //       toast.success("Inspection completed", {
+  //         description: "Inspection submitted successfully with flagged issues.",
+  //       });
+  //     } else {
+  //       toast.success("Inspection completed", {
+  //         description: "Inspection submitted successfully.",
+  //       });
+  //     }
+
+  //     router.push("/inspections");
+  //   } catch (error) {
+  //     console.error("Error saving inspection checklist:", error);
+  //     toast.error("Failed to save inspection checklist.");
+  //   }
+  // };
 
   const getButtonStyle = (option, selectedValue) => {
     if (selectedValue === option) {
@@ -156,6 +334,47 @@ const InspectionContent = () => {
     return Math.round((answered / total) * 100);
   };
 
+  const completedInspectionExists = Boolean(Object.keys(answers).length);
+
+  const isInspectionComplete = () => {
+    if (!inspectionDetails) return false; // If there are no details, inspection isn't complete
+
+    const { entries } = inspectionDetails;
+    let allAnsweredGoodOrYes = true;
+    let anyNoOrBadWithAssignedEmail = false;
+
+    for (const category in entries) {
+      const categoryQuestions = entries[category];
+      for (const question of categoryQuestions) {
+        const answer = answers[question.id];
+
+        // Check if the answer is not "Yes" or "Good"
+        if (answer !== "Yes" && answer !== "Good") {
+          allAnsweredGoodOrYes = false; // At least one answer is not "Yes" or "Good"
+        }
+
+        // Check if the answer is "No" or "Bad" and there are assigned emails
+        if (
+          (answer === "No" || answer === "Bad") &&
+          assignedEmails[question.id]
+        ) {
+          anyNoOrBadWithAssignedEmail = true; // At least one answer is "No" or "Bad" with assigned emails
+        }
+      }
+    }
+
+    // Enable if all are "Yes" or "Good", or if any are "No" or "Bad" with assigned emails
+    return allAnsweredGoodOrYes || anyNoOrBadWithAssignedEmail;
+  };
+
+  const handleSubmit = () => {
+    if (isInspectionComplete()) {
+      saveInspectionChecklist(); // Call the save function when the checklist is complete
+    } else {
+      alert("Please complete all necessary fields before saving.");
+    }
+  };
+
   if (loading) return <p>Loading...</p>;
   if (error) return <p>{error}</p>;
 
@@ -175,7 +394,9 @@ const InspectionContent = () => {
                     {field}
                   </td>
                   <td className="px-2 w-2/3 text-sm">
-                    {field === "facility" || field === "assignee" ? inspectionDetails[field].name : inspectionDetails[field] }
+                    {field === "facility" || field === "assignee"
+                      ? inspectionDetails[field].name
+                      : inspectionDetails[field]}
                   </td>
                 </tr>
               ))}
@@ -190,15 +411,18 @@ const InspectionContent = () => {
                 <AccordionItem key={category} value={category}>
                   <AccordionTrigger className="bg-[#F1F2F3] px-4 capitalize rounded-lg hover:no-underline">
                     {category.replace(/-/g, " ")}
-                    <span className="text-sm text-gray-600 ml-2">
-                      {progress[category]?.answered || 0}/
-                      {progress[category]?.total || 0}(
-                      {calculateCompletionPercentage(
-                        progress[category]?.answered,
-                        progress[category]?.total
-                      )}
-                      %)
-                    </span>
+                    {loading || error ? null : !completedInspectionExists ? (
+                      <span className="text-sm text-gray-600 ml-2">
+                        {progress[category]?.answered || 0}/
+                        {progress[category]?.total || 0} (
+                        {calculateCompletionPercentage(
+                          progress[category]?.answered || 0,
+                          progress[category]?.total || 1
+                        )}
+                        %)
+                      </span>
+                    ) : null}{" "}
+                    {/* Progress only shown if no completed document */}
                   </AccordionTrigger>
                   <AccordionContent className="p-4">
                     {categoryQuestions.map((question) => (
@@ -301,20 +525,43 @@ const InspectionContent = () => {
                           </>
                         )}
 
-                        {/* Show "Assign Task" button for Bad or No answers */}
                         {(answers[question.id] === "No" ||
                           answers[question.id] === "Bad") && (
-                          <div className="flex justify-end">
-                            <Button
-                              className="mt-4 bg-[#D22779] text-white"
-                              onClick={() => {
-                                setSelectedQuestionId(question.id);
-                                setSelectedCategory(category); // Set the selected category
-                                setShowAssignTaskModal(true);
-                              }}
-                            >
-                              Assign Task
-                            </Button>
+                          <div className="flex">
+                            {assignedEmails[question.id] ? ( // Display assigned emails if they exist
+                              <div className="flex w-full justify-between mt-4 gap-2">
+                                <p className="flex gap-2">
+                                  <span className="text-gray-700">
+                                    Assigned to
+                                  </span>
+                                  <span className="capitalize">
+                                    {assignedEmails[question.id]
+                                      .map((email) => email.name)
+                                      .join(", ")}
+                                  </span>
+                                </p>
+
+                                <p>
+                                  <span className="px-4 py-2 rounded-lg border text-[#D49502] bg-[#FEFAF0] border-[#FDF4E0]">
+                                    Pending
+                                  </span>
+                                </p>
+                              </div>
+                            ) : (
+                              <div className="flex w-full justify-end">
+                                <Button
+                                  className="mt-4 bg-[#D22779] text-white"
+                                  onClick={() =>
+                                    handleAssignTask(question.id, category)
+                                  }
+                                  disabled={
+                                    !notes[question.id] && !images[question.id]
+                                  }
+                                >
+                                  Assign Task
+                                </Button>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
@@ -327,9 +574,11 @@ const InspectionContent = () => {
       </div>
 
       <div className="mx-auto flex justify-end mt-10 max-w-[740px]">
-        <Button className="bg-[#D22779] text-white" size="xl">
-          Complete Inspection
-        </Button>
+      {!completedDocExists && ( // Step 2: Conditional rendering
+            <Button onClick={handleSubmit} size="xl" className="mt-4 bg-[#D22779] text-white">
+              Complete Inspection
+            </Button>
+          )}
       </div>
 
       <AssignTaskModal
@@ -338,6 +587,9 @@ const InspectionContent = () => {
         selectedQuestionId={selectedQuestionId}
         selectedCategory={selectedCategory}
         inspectionDetails={inspectionDetails}
+        onSaveAssignees={(emails) =>
+          handleSaveAssignees(emails, selectedQuestionId)
+        }
       />
     </section>
   );

@@ -7,7 +7,6 @@ import { IoFilterOutline } from "react-icons/io5";
 import { HiOutlineCog6Tooth } from "react-icons/hi2";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
-import { faker } from "@faker-js/faker";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -19,63 +18,71 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
+import { db } from "@/lib/firebase";
+import { collection, getDocs } from "firebase/firestore";
 
 const tableConfigs = {
   issues: [
     { key: "id", label: "Issue ID" },
     { key: "facility", label: "Facility" },
-    { key: "email", label: "Assignee" },
+    { key: "assignees", label: "Assignee(s)" },
     { key: "dueDate", label: "Due Date" },
     { key: "status", label: "Status" },
   ],
 };
 
-const tableModalConfigs = {
-  issuesFields: {
-    title: "facility",
-    id: "id",
-    dataFields: [
-      { label: "Email", key: "email" },
-      { label: "Due Date", key: "dueDate" },
-      { label: "Status", key: "status" },
-    ],
-  },
-};
-
-// Generate fake inspections data
-const generateFakeIssues = (numUsers) => {
-  return Array.from({ length: numUsers }, () => ({
-    id: faker.string.alphanumeric(5),
-    facility: faker.helpers.arrayElement([
-      "Facility 1",
-      "Facility 2",
-      "Facility 3",
-      "Facility 4",
-      "Facility 5",
-    ]),
-    email: faker.internet.email(),
-    dueDate: faker.helpers.arrayElement(["11-10-2024"]), // Recent date
-    status: faker.helpers.arrayElement([
-      "pending",
-      "ongoing",
-      "completed",
-      "past-due",
-      "resolved",
-    ]),
-  }));
-};
+// const tableModalConfigs = {
+//   issuesFields: {
+//     title: "facility",
+//     id: "id",
+//     dataFields: [
+//       { label: "Email", key: "assignees" },
+//       { label: "Due Date", key: "dueDate" },
+//       { label: "Status", key: "status" },
+//     ],
+//   },
+// };
 
 const Page = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
   const [issues, setIssues] = useState([]);
+  const [userRole, setUserRole] = useState("");
+  const [userEmail, setUserEmail] = useState("");
   const { adminUserConfigs } = ActivityConfigs();
 
   useEffect(() => {
-    setTimeout(() => {
-      setIssues(generateFakeIssues(16));
-      setLoading(false);
-    }, 1000);
+    const role = localStorage.getItem("userRole");
+    const email = localStorage.getItem("userEmail");
+    setUserRole(role);
+    setUserEmail(email);
+
+    const fetchIssues = async () => {
+      try {
+        const issuesCollection = collection(db, "issues");
+        const issuesSnapshot = await getDocs(issuesCollection);
+        const issuesList = issuesSnapshot.docs.map((doc) => {
+          const data = doc.data();
+          // Ensure assignees is an array and map names
+          const assignees = Array.isArray(data.assignees)
+            ? data.assignees.map((assignee) => assignee.name).join(", ")
+            : "Unassigned";
+
+          return {
+            id: doc.id,
+            ...data,
+            assignees,
+          };
+        });
+        setIssues(issuesList);
+      } catch (error) {
+        console.error("Error fetching issues:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchIssues();
   }, []);
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
@@ -84,9 +91,8 @@ const Page = () => {
     issues: issues.filter(
       (issue) =>
         issue.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        issue.facility.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        issue.name.name.toLowerCase().includes(searchTerm.toLowerCase()) || // Search in full name
-        issue.email.toLowerCase().includes(searchTerm.toLowerCase()) || // Search in email
+        issue.facility?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        issue.assignees.toLowerCase().includes(searchTerm.toLowerCase()) ||
         issue.dueDate.toLowerCase().includes(searchTerm.toLowerCase()) ||
         issue.status.toLowerCase().includes(searchTerm.toLowerCase())
     ),
@@ -96,9 +102,7 @@ const Page = () => {
     <section className="grid gap-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="md:col-span-2">
-          <p className="text-xl font-semibold leading-6 text-gray-900">
-            Issues
-          </p>
+          <p className="text-xl font-semibold leading-6 text-gray-900">Issues</p>
           <p className="mt-1 truncate text-sm leading-5 text-gray-500">
             Create and manage issues.
           </p>
@@ -139,9 +143,7 @@ const Page = () => {
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Filter by</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuCheckboxItem checked>
-                Active
-              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem checked>Active</DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem>Draft</DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem>Archived</DropdownMenuCheckboxItem>
             </DropdownMenuContent>
@@ -156,11 +158,12 @@ const Page = () => {
           <TableComponent
             dataHead={tableConfigs.issues}
             dataRows={filteredData.issues}
-            dataFields={tableModalConfigs.issuesFields}
+            // dataFields={tableModalConfigs.issuesFields}
             inputs={adminUserConfigs}
             emptyStatusIcon=""
             emptyStatusTitle="You haven’t created issues"
             emptyStatusDescription="All issues you create can be seen and managed here."
+            isSingleFacility={true}
           />
         )}
       </div>

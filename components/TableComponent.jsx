@@ -67,7 +67,7 @@ export default function TableComponent({
   emptyStatusDescription,
   userRole,
   isSingleFacility,
-  hasPagination = true
+  hasPagination = true,
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
@@ -150,7 +150,7 @@ export default function TableComponent({
 
   const startInspection = (inspectionId) => {
     router.push(`/inspections/start-inspection?id=${inspectionId}`);
-};
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -224,14 +224,15 @@ export default function TableComponent({
                               </span>
                             </div>
                           </div>
-                        ) : item.key === "facility" && isSingleFacility || item.key === "assignee"  ? (
+                        ) : (item.key === "facility" && isSingleFacility) ||
+                          item.key === "assignee" ? (
                           <div className="flex items-center gap-3">
                             <span
-                                className="text-sm"
-                                title={row[item.key].name}
-                              >
-                                {row[item.key].name}
-                              </span>
+                              className="text-sm"
+                              title={row[item.key].name}
+                            >
+                              {row[item.key].name}
+                            </span>
                           </div>
                         ) : item.key === "email" ? (
                           <div className="flex items-center gap-3">
@@ -275,16 +276,29 @@ export default function TableComponent({
 
                     {hasAction ? (
                       <TableCell>
-                        {userRole == "inspector" ? (
-                          <Button
-                          className="bg-[#D22779]"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              startInspection(row.id)
-                            }}
-                          >
-                            Start Inspection
-                          </Button>
+                        {userRole === "inspector" ? (
+                          row.status === "completed" || row.status === "flagged" ? (
+                            <Button
+                            variant="ghost"
+                              className="text-[#D22779]"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                startInspection(row.id); // Call a function to view the inspection
+                              }}
+                            >
+                              View Inspection
+                            </Button>
+                          ) : (
+                            <Button
+                              className="bg-[#D22779]"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                startInspection(row.id); // Call a function to start the inspection
+                              }}
+                            >
+                              Start Inspection
+                            </Button>
+                          )
                         ) : (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
