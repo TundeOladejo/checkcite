@@ -31,17 +31,17 @@ const tableConfigs = {
   ],
 };
 
-// const tableModalConfigs = {
-//   issuesFields: {
-//     title: "facility",
-//     id: "id",
-//     dataFields: [
-//       { label: "Email", key: "assignees" },
-//       { label: "Due Date", key: "dueDate" },
-//       { label: "Status", key: "status" },
-//     ],
-//   },
-// };
+const tableModalConfigs = {
+  issuesFields: {
+    // title: "facility",
+    id: "id",
+    dataFields: [
+      { label: "Email", key: "assignees" },
+      { label: "Due Date", key: "dueDate" },
+      { label: "Status", key: "status" },
+    ],
+  },
+};
 
 const Page = () => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -92,7 +92,7 @@ const Page = () => {
       (issue) =>
         issue.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
         issue.facility?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        issue.assignees.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        issue.assignees?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         issue.dueDate.toLowerCase().includes(searchTerm.toLowerCase()) ||
         issue.status.toLowerCase().includes(searchTerm.toLowerCase())
     ),
@@ -158,7 +158,7 @@ const Page = () => {
           <TableComponent
             dataHead={tableConfigs.issues}
             dataRows={filteredData.issues}
-            // dataFields={tableModalConfigs.issuesFields}
+            dataFields={tableModalConfigs.issuesFields}
             inputs={adminUserConfigs}
             emptyStatusIcon=""
             emptyStatusTitle="You haven’t created issues"
