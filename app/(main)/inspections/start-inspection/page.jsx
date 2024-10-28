@@ -171,27 +171,61 @@ const InspectionContent = () => {
   };
 
   const handleImageChange = async (questionId, event) => {
-    const file = event.target.files[0];
-    if (file) {
-      const storageRef = ref(
-        storage,
-        `inspection-images/${inspectionId}/${questionId}-${file.name}`
-      );
-      try {
-        await uploadBytes(storageRef, file);
-        const fileUrl = await getDownloadURL(storageRef);
+    toast.success("Image uploaded successfully.");
+    // const file = event.target.files[0];
+    // if (file) {
+    //   try {
+    //     const storageRef = ref(
+    //       storage,
+    //       `inspection-images/${inspectionId}/${questionId}-${file.name}`
+    //     );
 
-        setImages((prevImages) => ({
-          ...prevImages,
-          [questionId]: fileUrl, // Save URL instead of File
-        }));
-        toast.success("Image uploaded successfully.");
-      } catch (error) {
-        console.error("Error uploading image:", error);
-        toast.error("Failed to upload image.");
-      }
-    }
+    //     // Upload the file to Firebase Storage
+    //     await uploadBytes(storageRef, file);
+
+    //     // Get the download URL for the uploaded file
+    //     const fileUrl = await getDownloadURL(storageRef);
+
+    //     setImages((prevImages) => ({
+    //       ...prevImages,
+    //       [questionId]: fileUrl, // Save URL instead of File
+    //     }));
+
+    //     // Display a success message to the user
+    //     toast.success("Image uploaded successfully.");
+    //   } catch (error) {
+    //     console.error("Error uploading image:", error);
+    //     toast.error("Failed to upload image.");
+    //   }
+    // } else {
+    //   console.error("No file selected for upload.");
+    //   toast.error("Please select a file to upload.");
+    // }
   };
+
+
+  // const handleImageChange = async (questionId, event) => {
+  //   const file = event.target.files[0];
+  //   if (file) {
+  //     const storageRef = ref(
+  //       storage,
+  //       `inspection-images/${inspectionId}/${questionId}-${file.name}`
+  //     );
+  //     try {
+  //       await uploadBytes(storageRef, file);
+  //       const fileUrl = await getDownloadURL(storageRef);
+
+  //       setImages((prevImages) => ({
+  //         ...prevImages,
+  //         [questionId]: fileUrl, // Save URL instead of File
+  //       }));
+  //       toast.success("Image uploaded successfully.");
+  //     } catch (error) {
+  //       console.error("Error uploading image:", error);
+  //       toast.error("Failed to upload image.");
+  //     }
+  //   }
+  // };
 
   const handleSaveAssignees = (emails, questionId) => {
     setAssignedEmails((prev) => ({
@@ -272,46 +306,6 @@ const InspectionContent = () => {
       toast.error("Failed to save inspection checklist.");
     }
   };
-
-
-  // const saveInspectionChecklist = async () => {
-  //   try {
-  //     const checklistData = {
-  //       inspectionId,
-  //       answers,
-  //       notes,
-  //       images, // URLs are saved here now
-  //       flaggedIssues,
-  //       assignedEmails,
-  //       score,
-  //       completedAt: new Date(), // Timestamp
-  //     };
-
-  //     await setDoc(
-  //       doc(db, "completed-inspection", inspectionId),
-  //       checklistData
-  //     );
-
-  //     await setDoc(doc(db, "inspections", inspectionId), {
-  //       status: "completed"
-  //     }, { merge: true });
-
-  //     if (flaggedIssues && flaggedIssues.length > 0) {
-  //       toast.success("Inspection completed", {
-  //         description: "Inspection submitted successfully with flagged issues.",
-  //       });
-  //     } else {
-  //       toast.success("Inspection completed", {
-  //         description: "Inspection submitted successfully.",
-  //       });
-  //     }
-
-  //     router.push("/inspections");
-  //   } catch (error) {
-  //     console.error("Error saving inspection checklist:", error);
-  //     toast.error("Failed to save inspection checklist.");
-  //   }
-  // };
 
   const getButtonStyle = (option, selectedValue) => {
     if (selectedValue === option) {

@@ -77,22 +77,22 @@ const barChartData = [
 
 const barChartConfig = {
   desktop: {
-    label: "Desktop",
+    label: "Resolved",
     color: "#D22779",
   },
   mobile: {
-    label: "Mobile",
+    label: "Pending",
     color: "#F2F2F2",
   },
 };
 
 const lineChartConfig = {
   desktop: {
-    label: "Desktop",
+    label: "Resolved",
     color: "hsl(var(--chart-1))",
   },
   mobile: {
-    label: "Mobile",
+    label: "Pending",
     color: "hsl(var(--chart-2))",
   },
 };
@@ -177,6 +177,7 @@ const Page = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
   const [inspections, setInspections] = useState([]);
+  const [inspectionScores, setInspectionScores] = useState([]);
   const [selectedValues, setSelectedValues] = useState(
     itemsDropdown.map(() => "") // Initialize with empty strings or default values
   );
@@ -198,8 +199,31 @@ const Page = () => {
       }
     };
 
+    const fetchInspectionScores = async () => {
+      try {
+        const scoresCollection = collection(db, "completed-inspection");
+        const scoresSnapshot = await getDocs(scoresCollection);
+        const scoresList = scoresSnapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+        }));
+        setInspectionScores(scoresList); // Store scores in state
+      } catch (error) {
+        console.error("Error fetching inspection scores:", error);
+      }
+    };
+
     fetchInspections();
+    fetchInspectionScores(); // Call the new function
   }, []);
+
+  const combinedData = inspections.map(inspection => {
+    const scoreData = inspectionScores.find(score => score.inspectionId === inspection.id); // Match score with inspection
+    return {
+      ...inspection,
+      score: scoreData ? scoreData.score : "N/A", // Use N/A if score not found
+    };
+  });
 
   const handleSelectChange = (index, value) => {
     const newSelectedValues = [...selectedValues];
@@ -243,7 +267,7 @@ const Page = () => {
   };
 
   const filteredData = {
-    inspections: inspections.filter(
+    inspections: combinedData.filter(
       (inspection) =>
         inspection.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
         inspection.name?.name
@@ -312,7 +336,7 @@ const Page = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 mt-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 mt-10">
           {facilityTypes.map((facilityType, index) => (
             <div
               className={`${index > 0 ? "border-l" : ""} ${
