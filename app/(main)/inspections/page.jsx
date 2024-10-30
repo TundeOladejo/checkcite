@@ -121,7 +121,7 @@ const Page = () => {
   const tableConfigs = {
     inspections: [
       { key: "id", label: "Inspection ID" },
-      { key: "type", label: "Type" },
+      { key: "category", label: "Type" },
       ...(userRole == "inspector"
         ? [{ key: "facility", label: "Facility" }]
         : []),
@@ -138,7 +138,7 @@ const Page = () => {
       title: "name.name",
       id: "id",
       dataFields: [
-        { label: "Type", key: "type" },
+        { label: "Type", key: "category" },
         ...(userRole == "inspector"
           ? [{ key: "facility", label: "Facility" }]
           : []),

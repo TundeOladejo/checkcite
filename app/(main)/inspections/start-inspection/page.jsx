@@ -203,30 +203,6 @@ const InspectionContent = () => {
     // }
   };
 
-
-  // const handleImageChange = async (questionId, event) => {
-  //   const file = event.target.files[0];
-  //   if (file) {
-  //     const storageRef = ref(
-  //       storage,
-  //       `inspection-images/${inspectionId}/${questionId}-${file.name}`
-  //     );
-  //     try {
-  //       await uploadBytes(storageRef, file);
-  //       const fileUrl = await getDownloadURL(storageRef);
-
-  //       setImages((prevImages) => ({
-  //         ...prevImages,
-  //         [questionId]: fileUrl, // Save URL instead of File
-  //       }));
-  //       toast.success("Image uploaded successfully.");
-  //     } catch (error) {
-  //       console.error("Error uploading image:", error);
-  //       toast.error("Failed to upload image.");
-  //     }
-  //   }
-  // };
-
   const handleSaveAssignees = (emails, questionId) => {
     setAssignedEmails((prev) => ({
       ...prev,
@@ -240,23 +216,24 @@ const InspectionContent = () => {
     let count = 0;
 
     Object.entries(answers).forEach(([questionId, answer]) => {
-      if (answer === "Yes" || answer === "Good") {
-        totalScore += 1; // Assign 1 for "Yes"
-        count += 1; // Count the answered questions
-      } else if (answer === "No" || answer === "Bad") {
-        count += 1; // Count the answered questions
-      }
-      // Ignore "N/A"
+        if (answer === "Yes" || answer === "Good") {
+            totalScore += 1; // Assign 1 for "Yes"
+            count += 1; // Count the answered questions
+        } else if (answer === "No" || answer === "Bad") {
+            count += 1; // Count the answered questions
+        }
+        // Ignore "N/A"
     });
 
     // Calculate score percentage
     if (count > 0) {
-      const scorePercentage = (totalScore / count) * 100; // Calculate percentage
-      setScore(scorePercentage); // Update score state
+        const scorePercentage = (totalScore / count) * 100; // Calculate percentage
+        setScore(Math.ceil(scorePercentage)); // Round up and update score state
     } else {
-      setScore(0); // No answers provided, score is 0%
+        setScore(0); // No answers provided, score is 0%
     }
-  };
+};
+
 
   // Effect to calculate the score whenever answers change
   useEffect(() => {
@@ -382,7 +359,7 @@ const InspectionContent = () => {
           {/* Inspection details */}
           <table className="table-auto w-full my-10">
             <tbody>
-              {["facility", "assignee", "schedule", "type"].map((field) => (
+              {["facility","type", "assignee", "schedule", "category"].map((field) => (
                 <tr key={field} className="border rounded-lg">
                   <td className="p-2 text-gray-700 text-sm font-medium w-1/3 bg-[#FCFCFC] capitalize">
                     {field}

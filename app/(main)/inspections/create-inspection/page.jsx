@@ -34,6 +34,10 @@ const formFields = [
     placeholder: "Choose a facility",
   },
   {
+    label: "Type",
+    name: "type",
+  },
+  {
     label: "Assignee",
     name: "assignee",
     placeholder: "Choose a user",
@@ -43,10 +47,13 @@ const formFields = [
     name: "schedule",
   },
   {
-    label: "Type",
-    name: "type",
+    label: "Category",
+    name: "category",
     options: [
-      { value: "health-safety-environment",label: "Health, Safety, & Environment" },
+      {
+        value: "health-safety-environment",
+        label: "Health, Safety, & Environment",
+      },
       { value: "security", label: "Security" },
       { value: "buildings-surroundings", label: "Buildings & Surroundings" },
       { value: "equipment-appliances", label: "Equipment & Appliances" },
@@ -63,29 +70,30 @@ const Page = () => {
   const [loading, setLoading] = useState(false);
   const [formValues, setFormValues] = useState({
     facility: "",
+    type: "",
     assignee: "",
     schedule: "",
     type: "",
   });
   const [entries, setEntries] = useState({
-    "security":[],
-    "equipment-appliances":[],
+    security: [],
+    "equipment-appliances": [],
     "buildings-surroundings": [],
     "personnel-ambience": [],
     "health-safety-environment": [],
     general: [],
   });
   const [questions, setQuestions] = useState({
-    "security":[],
-    "equipment-appliances":[],
+    security: [],
+    "equipment-appliances": [],
     "buildings-surroundings": "",
     "personnel-ambience": "",
     "health-safety-environment": "",
     general: "",
   });
   const [selectedAnswerTypes, setSelectedAnswerTypes] = useState({
-    "security":[],
-    "equipment-appliances":[],
+    security: [],
+    "equipment-appliances": [],
     "buildings-surroundings": "",
     "personnel-ambience": "",
     "health-safety-environment": "",
@@ -95,6 +103,7 @@ const Page = () => {
   const [facilities, setFacilities] = useState([]);
   const [assignees, setAssignees] = useState([]);
   const [allAssignees, setAllAssignees] = useState([]);
+  const [type, setType] = useState(null);
 
   useEffect(() => {
     const getFacilities = async () => {
@@ -129,6 +138,22 @@ const Page = () => {
     getFacilities();
     getAssignees();
   }, []);
+
+  useEffect(() => {
+    const selectedFacilityType = facilities.find(
+      (facility) => facility.value === formValues.facility
+    );
+
+    // Check if selectedFacilityType is defined
+    if (selectedFacilityType) {
+      const facilityType = selectedFacilityType.type; // This will only run if selectedFacilityType is defined
+      setType(facilityType);
+    } else {
+      // Handle the case where the facility is not found
+      setType(null); // or some default value
+    }
+  }, [facilities, formValues.facility]);
+
 
   // Filter assignees based on selected facility
   useEffect(() => {
@@ -193,7 +218,7 @@ const Page = () => {
       } else if (type === "security") {
         setQuestions((prevQuestions) => ({
           ...prevQuestions,
-          "security": "",
+          security: "",
         }));
       } else if (type === "equipment-appliances") {
         setQuestions((prevQuestions) => ({
@@ -226,13 +251,13 @@ const Page = () => {
   };
 
   const isFormValid = () => {
-    const { facility, assignee, schedule, type } = formValues;
+    const { facility, assignee, schedule, category } = formValues;
     const hasEntries = Object.values(entries).some(
       (entryArray) => entryArray.length > 0
     );
 
     // Ensure all form fields are filled and at least one entry exists
-    return facility && assignee && schedule && type && hasEntries;
+    return facility && assignee && schedule && category && hasEntries;
   };
 
   const determineStatus = (scheduleDate, createdAtDate) => {
@@ -242,7 +267,7 @@ const Page = () => {
 
     // Check the conditions for status
     if (schedule.toDateString() === createdAt.toDateString()) {
-      return "queued";
+      return "ongoing";
     }
     if (
       schedule - currentDate <= 3 * 24 * 60 * 60 * 1000 &&
@@ -253,7 +278,7 @@ const Page = () => {
     if (schedule.toDateString() === currentDate.toDateString()) {
       return "ongoing";
     }
-    return "past-due";
+    return "queued";
   };
 
   const handleSubmit = async (event) => {
@@ -284,7 +309,7 @@ const Page = () => {
           name: selectedAssignee ? selectedAssignee.label : "",
         },
         schedule: formValues.schedule,
-        type: formValues.type,
+        category: formValues.category,
         status,
         createdAt,
         entries: entries,
@@ -330,7 +355,7 @@ const Page = () => {
     }
   };
 
-  const visibleTypes = getVisibleTypes(formValues.type);
+  const visibleTypes = getVisibleTypes(formValues.category);
 
   return (
     <section className="overflow-y-auto">
@@ -409,6 +434,8 @@ const Page = () => {
                         )}
                       </SelectContent>
                     </Select>
+                  ) : field.name === "type" ? (
+                    <p className="text-sm px-3 py-2 capitalize">{type !== null ? type : ""}</p>
                   ) : (
                     <Select
                       onValueChange={(value) =>
@@ -433,7 +460,7 @@ const Page = () => {
           </tbody>
         </table>
 
-        {formValues.type && (
+        {formValues.category && (
           <div className="mt-8 border rounded-lg">
             <div className="flex p-4 bg-[#FCFCFC] rounded-lg">
               <p className="w-2/3">Questions</p>
@@ -485,7 +512,7 @@ const Page = () => {
                               <Button
                                 variant="outline"
                                 onClick={() =>
-                                  handleDeleteEntry(entry.id, type)
+                                  handleDeleteEntry(entry.id, category)
                                 }
                               >
                                 <RiDeleteBin6Line className="text-red-600" />
@@ -551,7 +578,7 @@ const Page = () => {
           </div>
         )}
 
-        {formValues.type && (
+        {formValues.category && (
           <div className="flex justify-end my-8">
             <Button
               className="bg-[#D22779]"

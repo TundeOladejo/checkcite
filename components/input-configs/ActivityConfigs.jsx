@@ -36,7 +36,7 @@ const ActivityConfigs = () => {
         { value: "admin", label: "Admin" },
         { value: "supervisor", label: "Supervisor" },
         { value: "inspector", label: "Inspector" },
-        { value: "visitor", label: "Visitor" },
+        { value: "vendor", label: "Vendor" },
       ],
       required: true,
     },
