@@ -102,11 +102,11 @@ const AssignTaskModal = ({
                       )?.question
                     }
                   </li>
-                  <p className="my-4">
+                  {/* <p className="my-4">
                     <span className="px-4 py-2 rounded-lg border text-[#D22727] bg-[#FCF2F7] border-[#F9E5E5]">
                       {selectedOption}
                     </span>
-                  </p>
+                  </p> */}
                   {inspectionDetails.entries?.[selectedCategory]?.find(
                     (q) => q.id === selectedQuestionId
                   )?.note && (
