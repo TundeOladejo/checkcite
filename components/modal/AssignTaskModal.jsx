@@ -23,7 +23,7 @@ const AssignTaskModal = ({
 }) => {
   const [showAddAssigneeModal, setShowAddAssigneeModal] = useState(false);
   const [assignees, setAssignees] = useState([]);
-  const [selectedOption, setSelectedOption] = useState("Bad"); // State for selected option
+  const [selectedOption, setSelectedOption] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const handleSaveAssignees = (emails) => {
@@ -67,39 +67,6 @@ const AssignTaskModal = ({
         setLoading(false);
     }
 };
-
-  // const handleAssignTask = async () => {
-  //   if (!assignees.length) return;
-
-  //   try {
-  //     // Save the task to Firestore
-  //     await addDoc(collection(db, "issues"), {
-  //       questionId: selectedQuestionId,
-  //       category: selectedCategory,
-  //       facility: {
-  //         name: inspectionDetails.facility.name,
-  //         value: inspectionDetails.facility.value,
-  //       },
-  //       assignees: assignees.map((email) => ({
-  //         id: email.value,
-  //         name: email.name,
-  //       })),
-  //       status: "pending",
-  //       dueDate: inspectionDetails.schedule,
-  //     });
-
-  //     // Call the onSaveAssignees to update the parent component state
-  //     onSaveAssignees(assignees);
-
-  //     // Save assignees to localStorage
-  //     localStorage.setItem("assignees", JSON.stringify(assignees));
-
-  //     setShowAssignTaskModal(false);
-  //     toast.success("Task successfully assigned");
-  //   } catch (error) {
-  //     console.error("Error assigning task: ", error);
-  //   }
-  // };
 
   return (
     <div>

@@ -33,7 +33,6 @@ const tableConfigs = {
 
 const tableModalConfigs = {
   issuesFields: {
-    // title: "facility",
     id: "id",
     dataFields: [
       { label: "Email", key: "assignees" },
@@ -50,6 +49,15 @@ const Page = () => {
   const [userRole, setUserRole] = useState("");
   const [userEmail, setUserEmail] = useState("");
   const { adminUserConfigs } = ActivityConfigs();
+  const [selectedType, setSelectedType] = useState("");
+
+  const filterByOptions = [
+    { value: "pending", label: "Pending" },
+    { value: "ongoing", label: "Ongoing" },
+    { value: "past-due", label: "Past Due" },
+    { value: "completed", label: "Completed" },
+    { value: "resolved", label: "Resolved" },
+  ];
 
   useEffect(() => {
     const role = localStorage.getItem("userRole");
@@ -63,7 +71,6 @@ const Page = () => {
         const issuesSnapshot = await getDocs(issuesCollection);
         const issuesList = issuesSnapshot.docs.map((doc) => {
           const data = doc.data();
-          // Ensure assignees is an array and map names
           const assignees = Array.isArray(data.assignees)
             ? data.assignees.map((assignee) => assignee.name).join(", ")
             : "Unassigned";
@@ -86,17 +93,18 @@ const Page = () => {
   }, []);
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
+  const handleTypeChange = (type) => setSelectedType(type);
 
-  const filteredData = {
-    issues: issues.filter(
+  const filteredData = issues
+    .filter(
       (issue) =>
         issue.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
         issue.facility?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         issue.assignees?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         issue.dueDate.toLowerCase().includes(searchTerm.toLowerCase()) ||
         issue.status.toLowerCase().includes(searchTerm.toLowerCase())
-    ),
-  };
+    )
+    .filter((issue) => !selectedType || issue.status === selectedType);
 
   return (
     <section className="grid gap-6">
@@ -136,16 +144,37 @@ const Page = () => {
               <Button variant="outline" size="xl">
                 <IoFilterOutline className="h-6 w-6 md:hidden" />
                 <span className="sr-only sm:not-sr-only sm:whitespace-nowrap text-sm font-bold ">
-                  Filter by:
+                  Filter by{" "}
+                  <span className="text-[#D22779]">
+                    {selectedType
+                      ? filterByOptions.find(
+                          (opt) => opt.value === selectedType
+                        ).label
+                      : "Status"}
+                  </span>
                 </span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Filter by</DropdownMenuLabel>
+              <DropdownMenuLabel>
+                Filter by <span className="text-[#D22779]">Status</span>
+              </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuCheckboxItem checked>Active</DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem>Draft</DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem>Archived</DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                onClick={() => handleTypeChange("")}
+                checked={!selectedType}
+              >
+                All
+              </DropdownMenuCheckboxItem>
+              {filterByOptions.map((option, index) => (
+                <DropdownMenuCheckboxItem
+                  key={index}
+                  onClick={() => handleTypeChange(option.value)}
+                  checked={selectedType === option.value}
+                >
+                  {option.label}
+                </DropdownMenuCheckboxItem>
+              ))}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -157,13 +186,14 @@ const Page = () => {
         ) : (
           <TableComponent
             dataHead={tableConfigs.issues}
-            dataRows={filteredData.issues}
+            dataRows={filteredData}
             dataFields={tableModalConfigs.issuesFields}
             inputs={adminUserConfigs}
             emptyStatusIcon=""
             emptyStatusTitle="You haven’t created issues"
             emptyStatusDescription="All issues you create can be seen and managed here."
             isSingleFacility={true}
+            isIssueTable={true}
           />
         )}
       </div>

@@ -67,11 +67,13 @@ export default function TableComponent({
   emptyStatusDescription,
   userRole,
   isSingleFacility,
+  isIssueTable = false,
   hasPagination = true,
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
+  const [viewIssueModalOpen, setViewIssueModalOpen] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null);
   const itemsPerPage = 10;
   const router = useRouter(); // Initialize the router
@@ -109,8 +111,8 @@ export default function TableComponent({
   const currentDataRows = dataRows.slice(startIndex, endIndex);
 
   const handleViewDetails = (row) => {
-    setSelectedRow(row);
-    setModalOpen(true);
+      setSelectedRow(row);
+      setModalOpen(true);
   };
 
   const handleEdit = (row) => {
@@ -149,6 +151,10 @@ export default function TableComponent({
   };
 
   const startInspection = (inspectionId) => {
+    router.push(`/inspections/start-inspection?id=${inspectionId}`);
+  };
+
+  const viewInspection = (inspectionId) => {
     router.push(`/inspections/start-inspection?id=${inspectionId}`);
   };
 
@@ -192,7 +198,7 @@ export default function TableComponent({
                     className="cursor-pointer"
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleViewDetails(row);
+                      {userRole !== "vendor" && isIssueTable ? viewInspection(row.id) : handleViewDetails(row)};
                     }}
                   >
                     {dataHead.map((item, index) => (
