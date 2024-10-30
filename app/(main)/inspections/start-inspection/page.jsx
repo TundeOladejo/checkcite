@@ -364,7 +364,7 @@ const InspectionContent = () => {
                   <td className="p-2 text-gray-700 text-sm font-medium w-1/3 bg-[#FCFCFC] capitalize">
                     {field}
                   </td>
-                  <td className="px-2 w-2/3 text-sm">
+                  <td className="px-2 w-2/3 text-sm capitalize">
                     {field === "facility" || field === "assignee"
                       ? inspectionDetails[field].name
                       : inspectionDetails[field]}

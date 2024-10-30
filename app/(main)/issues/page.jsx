@@ -190,8 +190,8 @@ const Page = () => {
             dataFields={tableModalConfigs.issuesFields}
             inputs={adminUserConfigs}
             emptyStatusIcon=""
-            emptyStatusTitle="You haven’t created issues"
-            emptyStatusDescription="All issues you create can be seen and managed here."
+            emptyStatusTitle="No issue(s) raised"
+            emptyStatusDescription="All issues raised can be seen and managed here."
             isSingleFacility={true}
             isIssueTable={true}
           />

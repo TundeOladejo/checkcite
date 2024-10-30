@@ -304,6 +304,7 @@ const Page = () => {
           name: selectedFacility ? selectedFacility.name : "",
           value: formValues.facility,
         },
+        type: type,
         assignee: {
           id: formValues.assignee,
           name: selectedAssignee ? selectedAssignee.label : "",
