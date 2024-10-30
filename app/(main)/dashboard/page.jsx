@@ -282,6 +282,14 @@ const Page = () => {
         { key: "status", label: "Report Status" },
       ],
     },
+    inspectionsResolutionFields: {
+      title: "name.name",
+      id: "id",
+      dataFields: [
+        { key: "facility", label: "Facility" },
+        { key: "status", label: "Report Status" },
+      ],
+    },
   };
 
   const filteredData = {
@@ -354,7 +362,7 @@ const Page = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 mt-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 mt-10">
           {facilityTypes.map((facilityType, index) => (
             <div
               className={`${index > 0 ? "border-l" : ""} ${
@@ -555,7 +563,7 @@ const Page = () => {
               <TableComponent
                 dataHead={tableConfigs.issueResolution}
                 dataRows={issues}
-                dataFields={tableModalConfigs.inspectionsFields}
+                dataFields={tableModalConfigs.inspectionsResolutionFields}
                 emptyStatusIcon=""
                 emptyStatusTitle="You haven’t raised any issues"
                 emptyStatusDescription="All issues raised can be seen here."
