@@ -92,8 +92,8 @@ const Page = () => {
     general: "",
   });
   const [selectedAnswerTypes, setSelectedAnswerTypes] = useState({
-    security: [],
-    "equipment-appliances": [],
+    security: "",
+    "equipment-appliances": "",
     "buildings-surroundings": "",
     "personnel-ambience": "",
     "health-safety-environment": "",
