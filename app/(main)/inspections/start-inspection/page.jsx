@@ -557,6 +557,7 @@ const InspectionContent = () => {
         setShowAssignTaskModal={setShowAssignTaskModal}
         selectedQuestionId={selectedQuestionId}
         selectedCategory={selectedCategory}
+        inspectionId={inspectionId}
         inspectionDetails={inspectionDetails}
         onSaveAssignees={(emails) =>
           handleSaveAssignees(emails, selectedQuestionId)

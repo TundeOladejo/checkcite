@@ -18,6 +18,7 @@ const AssignTaskModal = ({
   setShowAssignTaskModal,
   selectedQuestionId,
   selectedCategory,
+  inspectionId,
   inspectionDetails,
   onSaveAssignees,
 }) => {
@@ -52,6 +53,7 @@ const AssignTaskModal = ({
             })),
             status: "pending",
             dueDate: inspectionDetails.schedule,
+            inspectionId: inspectionId,
         });
 
         // Call the onSaveAssignees to update the parent component state

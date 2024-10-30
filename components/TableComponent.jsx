@@ -220,7 +220,7 @@ export default function TableComponent({
                       e.stopPropagation();
                       {
                         userRole !== "vendor" && isIssueTable
-                          ? viewInspection(row.id)
+                          ? viewInspection(row.inspectionId)
                           : handleViewDetails(row);
                       }
                     }}
