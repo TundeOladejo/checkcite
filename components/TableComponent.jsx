@@ -28,6 +28,15 @@ import {
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import TableModal from "./modal/TableModal";
 import EditDataModal from "./modal/EditDataModal";
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogFooter,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 
 // Utility function to generate a random color
 const getRandomColor = () => {
@@ -75,6 +84,7 @@ export default function TableComponent({
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [viewIssueModalOpen, setViewIssueModalOpen] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const itemsPerPage = 10;
   const router = useRouter(); // Initialize the router
 
@@ -111,13 +121,23 @@ export default function TableComponent({
   const currentDataRows = dataRows.slice(startIndex, endIndex);
 
   const handleViewDetails = (row) => {
-      setSelectedRow(row);
-      setModalOpen(true);
+    setSelectedRow(row);
+    setModalOpen(true);
   };
 
   const handleEdit = (row) => {
     setSelectedRow(row);
     setEditModalOpen(true);
+  };
+
+  const openDeleteDialog = (row) => {
+    setSelectedRow(row);
+    setIsDialogOpen(true);
+  };
+
+  const confirmDelete = () => {
+    handleDelete(selectedRow); // Call the delete handler
+    setIsDialogOpen(false);    // Close the dialog
   };
 
   // Function to determine status styling
@@ -198,7 +218,11 @@ export default function TableComponent({
                     className="cursor-pointer"
                     onClick={(e) => {
                       e.stopPropagation();
-                      {userRole !== "vendor" && isIssueTable ? viewInspection(row.id) : handleViewDetails(row)};
+                      {
+                        userRole !== "vendor" && isIssueTable
+                          ? viewInspection(row.id)
+                          : handleViewDetails(row);
+                      }
                     }}
                   >
                     {dataHead.map((item, index) => (
@@ -283,9 +307,10 @@ export default function TableComponent({
                     {hasAction ? (
                       <TableCell>
                         {userRole === "inspector" ? (
-                          row.status === "completed" || row.status === "flagged" ? (
+                          row.status === "completed" ||
+                          row.status === "flagged" ? (
                             <Button
-                            variant="ghost"
+                              variant="ghost"
                               className="text-[#D22779]"
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -332,7 +357,7 @@ export default function TableComponent({
                                 className="cursor-pointer"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  handleDelete(row);
+                                  openDeleteDialog(row);
                                 }}
                               >
                                 Delete
@@ -410,6 +435,26 @@ export default function TableComponent({
         onSubmit={handleUpdate}
         inputs={inputs}
       />
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirm Deletion</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete this item? This action cannot be
+              undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setIsDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={confirmDelete}>
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
