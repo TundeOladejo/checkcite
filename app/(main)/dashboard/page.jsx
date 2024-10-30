@@ -565,8 +565,8 @@ const Page = () => {
                 dataRows={issues}
                 dataFields={tableModalConfigs.inspectionsResolutionFields}
                 emptyStatusIcon=""
-                emptyStatusTitle="You haven’t raised any issues"
-                emptyStatusDescription="All issues raised can be seen here."
+                emptyStatusTitle="You haven’t assigned issues"
+                emptyStatusDescription="All assigned issues are found and managed here."
                 isSingleFacility={true}
               />
             )}
