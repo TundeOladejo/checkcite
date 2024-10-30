@@ -21,10 +21,10 @@ const AssignTaskModal = ({
   inspectionId,
   inspectionDetails,
   onSaveAssignees,
+  selectedOption
 }) => {
   const [showAddAssigneeModal, setShowAddAssigneeModal] = useState(false);
   const [assignees, setAssignees] = useState([]);
-  const [selectedOption, setSelectedOption] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const handleSaveAssignees = (emails) => {
@@ -33,42 +33,52 @@ const AssignTaskModal = ({
 
   const handleAssignTask = async () => {
     if (!assignees.length) {
-        toast.error("Please add at least one assignee.");
-        return;
+      toast.error("Please add at least one assignee.");
+      return;
     }
 
     setLoading(true);
     try {
-        // Save the task to Firestore
-        await addDoc(collection(db, "issues"), {
-            questionId: selectedQuestionId,
-            category: selectedCategory,
-            facility: {
-                name: inspectionDetails.facility.name,
-                value: inspectionDetails.facility.value,
-            },
-            assignees: assignees.map((email) => ({
-                id: email.value,
-                name: email.name,
-            })),
-            status: "pending",
-            dueDate: inspectionDetails.schedule,
-            inspectionId: inspectionId,
+      // Save the task to Firestore
+      await addDoc(collection(db, "issues"), {
+        questionId: selectedQuestionId,
+        category: selectedCategory,
+        facility: {
+          name: inspectionDetails.facility.name,
+          value: inspectionDetails.facility.value,
+        },
+        assignees: assignees.map((email) => ({
+          id: email.value,
+          name: email.name,
+        })),
+        status: "pending",
+        dueDate: inspectionDetails.schedule,
+        inspectionId: inspectionId,
+      });
+
+      for (const assignee of assignees) {
+        await fetch("/api/task-mail", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            assignee: assignee.name,
+          }),
         });
+      }
+      onSaveAssignees(assignees);
+      localStorage.setItem("assignees", JSON.stringify(assignees));
 
-        // Call the onSaveAssignees to update the parent component state
-        onSaveAssignees(assignees);
-        localStorage.setItem("assignees", JSON.stringify(assignees));
-
-        setShowAssignTaskModal(false);
-        toast.success("Task successfully assigned");
+      setShowAssignTaskModal(false);
+      toast.success("Task successfully assigned");
     } catch (error) {
-        console.error("Error assigning task: ", error);
-        toast.error("Failed to assign task.");
+      console.error("Error assigning task: ", error);
+      toast.error("Failed to assign task.");
     } finally {
-        setLoading(false);
+      setLoading(false);
     }
-};
+  };
 
   return (
     <div>
@@ -104,11 +114,11 @@ const AssignTaskModal = ({
                       )?.question
                     }
                   </li>
-                  {/* <p className="my-4">
+                  <p className="my-4">
                     <span className="px-4 py-2 rounded-lg border text-[#D22727] bg-[#FCF2F7] border-[#F9E5E5]">
                       {selectedOption}
                     </span>
-                  </p> */}
+                  </p>
                   {inspectionDetails.entries?.[selectedCategory]?.find(
                     (q) => q.id === selectedQuestionId
                   )?.note && (

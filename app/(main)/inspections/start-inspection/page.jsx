@@ -559,6 +559,7 @@ const InspectionContent = () => {
         selectedCategory={selectedCategory}
         inspectionId={inspectionId}
         inspectionDetails={inspectionDetails}
+        selectedOption={answers[selectedQuestionId]}
         onSaveAssignees={(emails) =>
           handleSaveAssignees(emails, selectedQuestionId)
         }
