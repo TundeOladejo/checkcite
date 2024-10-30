@@ -177,6 +177,7 @@ const Page = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
   const [inspections, setInspections] = useState([]);
+  const [issues, setIssues] = useState([]);
   const [inspectionScores, setInspectionScores] = useState([]);
   const [selectedValues, setSelectedValues] = useState(
     itemsDropdown.map(() => "") // Initialize with empty strings or default values
@@ -199,6 +200,22 @@ const Page = () => {
       }
     };
 
+    const fetchIssues = async () => {
+      try {
+        const issuesCollection = collection(db, "issues");
+        const issuesSnapshot = await getDocs(issuesCollection);
+        const issuesList = issuesSnapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+        }));
+        setIssues(issuesList);
+      } catch (error) {
+        console.error("Error fetching inspections:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     const fetchInspectionScores = async () => {
       try {
         const scoresCollection = collection(db, "completed-inspection");
@@ -213,6 +230,7 @@ const Page = () => {
       }
     };
 
+    fetchIssues();
     fetchInspections();
     fetchInspectionScores(); // Call the new function
   }, []);
@@ -536,11 +554,11 @@ const Page = () => {
             ) : (
               <TableComponent
                 dataHead={tableConfigs.issueResolution}
-                dataRows={inspections}
+                dataRows={issues}
                 dataFields={tableModalConfigs.inspectionsFields}
                 emptyStatusIcon=""
-                emptyStatusTitle="You haven’t created inspections"
-                emptyStatusDescription="All inspections you create can be seen and managed here."
+                emptyStatusTitle="You haven’t raised any issues"
+                emptyStatusDescription="All issues raised can be seen here."
                 isSingleFacility={true}
               />
             )}
