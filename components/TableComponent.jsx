@@ -78,6 +78,7 @@ export default function TableComponent({
   isSingleFacility,
   isIssueTable = false,
   hasPagination = true,
+  isInspectionTable = false
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
@@ -348,7 +349,11 @@ export default function TableComponent({
                                 className="cursor-pointer"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  handleEdit(row);
+                                  {
+                                    userRole !== "vendor" && isInspectionTable
+                                      ? viewInspection(row.id)
+                                      : handleEdit(row);
+                                  }
                                 }}
                               >
                                 Edit

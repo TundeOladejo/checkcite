@@ -1,6 +1,6 @@
 const checklists = [
   {
-    type: "Head Office Checklist",
+    type: "head-office",
     inspectionType: [
       {
         type: "health-safety-environment",
@@ -80,10 +80,10 @@ const checklists = [
     ],
   },
   {
-    type: "Branch Checklist",
+    type: "branch",
     inspectionType: [
       {
-        type: "Health, Safety & Environment",
+        type: "health-safety-environment",
         questions: [
           "Are there sufficient staff at service points?",
           "Are customer service representatives knowledgeable?",
@@ -104,7 +104,7 @@ const checklists = [
         ],
       },
       {
-        type: "Security",
+        type: "security",
         questions: [
           "Are operational security cameras covering key areas?",
           "Are emergency exits well marked?",
@@ -120,7 +120,7 @@ const checklists = [
         ],
       },
       {
-        type: "Building & Surroundings",
+        type: "building-surroundings",
         questions: [
           "Is the exterior free from structural issues?",
           "Is the roof and gutters in good condition?",
@@ -135,7 +135,7 @@ const checklists = [
         ],
       },
       {
-        type: "Equipment & Appliances",
+        type: "equipment-appliances",
         questions: [
           "Are there visible security guards present?",
           "Is there functioning CCTV in high-risk areas?",
@@ -150,7 +150,7 @@ const checklists = [
         ],
       },
       {
-        type: "Personnel & Ambience",
+        type: "personnel-Ambience",
         questions: [
           "Are customer service representatives presentable?",
           "Are staff knowledgeable?",
@@ -169,10 +169,10 @@ const checklists = [
     ],
   },
   {
-    type: "Charge Station Checklist",
+    type: "charge-station",
     inspectionType: [
       {
-        type: "Health, Safety & Environment",
+        type: "health-safety-environment",
         questions: [
           "Are sanitation facilities (such as hand sanitizers, restrooms) readily available and maintained for customers and staff?",
           "Is there a policy or process for handling medical emergencies, and are first aid kits easily accessible?",
@@ -187,7 +187,7 @@ const checklists = [
         ],
       },
       {
-        type: "Security",
+        type: "security",
         questions: [
           "Is there CCTV monitoring of the charging station?",
           "Are charging units securely fastened?",
@@ -202,7 +202,7 @@ const checklists = [
         ],
       },
       {
-        type: "Building & Surroundings",
+        type: "building-surroundings",
         questions: [
           "Are electrical enclosures secured?",
           "Are clean and functional restrooms available?",
@@ -215,7 +215,7 @@ const checklists = [
         ],
       },
       {
-        type: "Equipment & Appliances",
+        type: "equipment-appliances",
         questions: [
           "Are operational charging ports present?",
           "Are charging cables in good condition?",
@@ -232,7 +232,7 @@ const checklists = [
         ],
       },
       {
-        type: "Personnel & Ambience",
+        type: "personnel-ambience",
         questions: [
           "Are trained staff available to assist customers?",
           "Are personnel professional and approachable?",
@@ -249,10 +249,10 @@ const checklists = [
     ],
   },
   {
-    type: "Swap Station Checklist",
+    type: "swap-station",
     inspectionType: [
       {
-        type: "Health, Safety & Environment",
+        type: "health-safety-environment",
         questions: [
           "Are sanitation facilities, such as hand sanitizers or nearby restrooms, available and well-maintained for both customers and staff?",
           "Are all high-touch surfaces, like controls, screens, and entry points, cleaned regularly to prevent contamination?",
@@ -267,7 +267,7 @@ const checklists = [
         ],
       },
       {
-        type: "Security",
+        type: "security",
         questions: [
           "Are CCTV cameras installed, covering all critical areas, including battery swap units, entrances, exits, and payment points?",
           "Is there adequate lighting around the station to ensure visibility and deter potential security threats, especially at night?",
@@ -282,7 +282,7 @@ const checklists = [
         ],
       },
       {
-        type: "Building & Surroundings",
+        type: "building-surroundings",
         questions: [
           "Is the building structure, including any weather-protective canopies or shelters, in good condition with no visible signs of damage or deterioration?",
           "Are electrical rooms and battery storage areas properly secured to prevent unauthorized access and adequately labeled with warning signs?",
@@ -297,7 +297,7 @@ const checklists = [
         ],
       },
       {
-        type: "Equipment & Appliances",
+        type: "equipment-appliances",
         questions: [
           "Are all battery swap units fully operational, with no visible signs of damage, malfunction, or wear on components?",
           "Are robotic arms or automated equipment used in the swap process regularly maintained and functioning smoothly without jerking or stalling?",
@@ -312,7 +312,7 @@ const checklists = [
         ],
       },
       {
-        type: "Personnel & Ambience",
+        type: "personnel-ambience",
         questions: [
           "Are staff members readily available to assist customers with the battery swapping process and answer any questions?",
           "Do personnel display a professional demeanor, wearing appropriate uniforms and maintaining a friendly, approachable attitude?",
@@ -329,10 +329,10 @@ const checklists = [
     ],
   },
   {
-    type: "CafeOne Checklist",
+    type: "cafe-one",
     inspectionType: [
       {
-        type: "Health, Safety & Environment",
+        type: "health-safety-environment",
         questions: [
           "Is the ventilation system adequate to maintain fresh air circulation, especially in enclosed spaces and the café area?",
           "Are restrooms clean, stocked, and well-maintained with essential hygiene supplies like soap, hand sanitizers, and paper towels?",
@@ -347,7 +347,7 @@ const checklists = [
         ],
       },
       {
-        type: "Security",
+        type: "security",
         questions: [
           "Are access controls in place, such as key cards or PINs, to limit entry to authorized users only in both the co-working space and café areas?",
           "Are CCTV cameras installed in key areas (entrances, exits, and communal spaces) to monitor activities and deter theft or vandalism?",
@@ -362,7 +362,7 @@ const checklists = [
         ],
       },
       {
-        type: "Building & Surroundings",
+        type: "building-surroundings",
         questions: [
           "Is the building exterior, including walls, windows, and doors, free from visible signs of damage, leaks, or deterioration?",
           "Are the entrances and exits clearly marked, easily accessible, and in good working order, including doors and automatic systems if present?",
@@ -377,7 +377,7 @@ const checklists = [
         ],
       },
       {
-        type: "Equipment & Appliances",
+        type: "equipment-appliances",
         questions: [
           "Are all café appliances, such as coffee machines and ovens, in good working condition and regularly maintained?",
           "Are the seating arrangements comfortable and well-maintained, providing adequate space for users to work and relax?",
@@ -392,7 +392,7 @@ const checklists = [
         ],
       },
       {
-        type: "Personnel & Ambience",
+        type: "personnel-ambience",
         questions: [
           "Are staff members friendly, approachable, and trained to assist users with their needs in the café and co-working space?",
           "Is there a designated staff member responsible for overseeing cleanliness and hygiene standards in the café area?",
@@ -409,7 +409,7 @@ const checklists = [
     ],
   },
   {
-    type: "General Checklist",
+    type: "general",
     questions: [
       "Is the area or equipment free from visible signs of wear, damage, or deterioration?",
       "Are safety protocols clearly displayed and easily accessible for all users?",
@@ -429,3 +429,5 @@ const checklists = [
     ],
   },
 ];
+
+export default checklists

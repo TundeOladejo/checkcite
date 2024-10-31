@@ -24,8 +24,9 @@ import { useRouter } from "next/navigation";
 import DatePicker from "@/components/DatePicker";
 import { fetchFacilities } from "@/lib/fetchFacilities";
 import { db } from "@/lib/firebase";
-import { collection, query, where, addDoc, getDocs } from "firebase/firestore";
+import { doc, collection, query, where, addDoc, getDocs } from "firebase/firestore";
 import { toast } from "sonner";
+import checklists from "@/components/QuestionsBank";
 
 const formFields = [
   {
@@ -73,7 +74,7 @@ const Page = () => {
     type: "",
     assignee: "",
     schedule: "",
-    type: "",
+    category: "",
   });
   const [entries, setEntries] = useState({
     security: [],
@@ -104,6 +105,7 @@ const Page = () => {
   const [assignees, setAssignees] = useState([]);
   const [allAssignees, setAllAssignees] = useState([]);
   const [type, setType] = useState(null);
+  const [filteredQuestions, setFilteredQuestions] = useState([]);
 
   useEffect(() => {
     const getFacilities = async () => {
@@ -140,6 +142,26 @@ const Page = () => {
   }, []);
 
   useEffect(() => {
+    if (type && formValues.category) {
+      // Find the checklist with the matching type
+      const checklist = checklists.find((item) => item.type === type);
+
+      if (checklist) {
+        // Find the inspection type with the matching category
+        const inspectionType = checklist.inspectionType.find(
+          (inspection) => inspection.type === formValues.category
+        );
+
+        // Extract questions if inspection type found
+        const questions = inspectionType ? inspectionType.questions : [];
+        setFilteredQuestions(questions);
+      }
+    }
+  }, [type, formValues.category]);
+
+  // setCategory
+
+  useEffect(() => {
     const selectedFacilityType = facilities.find(
       (facility) => facility.value === formValues.facility
     );
@@ -153,7 +175,6 @@ const Page = () => {
       setType(null); // or some default value
     }
   }, [facilities, formValues.facility]);
-
 
   // Filter assignees based on selected facility
   useEffect(() => {
@@ -236,6 +257,12 @@ const Page = () => {
     }));
   };
 
+  const handleDeleteChecklist = (index) => {
+    setFilteredQuestions((prevQuestions) =>
+      prevQuestions.filter((_, i) => i !== index)
+    );
+  }
+
   const handleSelectChange = (name, value) => {
     setFormValues((prevValues) => ({
       ...prevValues,
@@ -256,8 +283,13 @@ const Page = () => {
       (entryArray) => entryArray.length > 0
     );
 
+    const hasChecklistQuestions = filteredQuestions.length > 0;
+
     // Ensure all form fields are filled and at least one entry exists
-    return facility && assignee && schedule && category && hasEntries;
+    return (
+      (facility && assignee && schedule && category && hasEntries) ||
+      hasChecklistQuestions
+    );
   };
 
   const determineStatus = (scheduleDate, createdAtDate) => {
@@ -284,6 +316,7 @@ const Page = () => {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setLoading(true);
+
     try {
       const selectedFacility = facilities.find(
         (facility) => facility.value === formValues.facility
@@ -297,6 +330,20 @@ const Page = () => {
 
       // Determine the status based on the schedule and createdAt dates
       const status = determineStatus(formValues.schedule, createdAt);
+
+      // Append filtered questions to the relevant entry type in entries
+      const updatedEntries = {
+        ...entries,
+        [formValues.category]: [
+          ...entries[formValues.category], // Keep existing questions in this category
+          ...filteredQuestions.map((question) => ({
+            id: doc(collection(db, "inspections")).id, // Generate a unique Firestore ID for each question
+            question,
+            answerType: "Yes No",
+            type: formValues.category
+          })),
+        ],
+      };
 
       // Create the inspection data object
       const inspectionData = {
@@ -313,7 +360,7 @@ const Page = () => {
         category: formValues.category,
         status,
         createdAt,
-        entries: entries,
+        entries: updatedEntries,
       };
 
       // Add the inspection to Firestore
@@ -327,6 +374,7 @@ const Page = () => {
       setLoading(false);
     }
   };
+
 
   const getVisibleTypes = (type) => {
     switch (type) {
@@ -436,7 +484,9 @@ const Page = () => {
                       </SelectContent>
                     </Select>
                   ) : field.name === "type" ? (
-                    <p className="text-sm px-3 py-2 capitalize">{type !== null ? type : ""}</p>
+                    <p className="text-sm px-3 py-2 capitalize">
+                      {type !== null ? type : ""}
+                    </p>
                   ) : (
                     <Select
                       onValueChange={(value) =>
@@ -477,6 +527,35 @@ const Page = () => {
                   <AccordionContent>
                     <Table>
                       <TableBody>
+                        {filteredQuestions.length > 0 ? (
+                          filteredQuestions.map((question, index) => (
+                            <TableRow key={index} className="border-b">
+                              <TableCell className="w-2/3 pl-4 border-r">
+                                {question}
+                              </TableCell>
+                              <TableCell className="w-1/3">
+                                <span className="text-[#01B348] bg-[#F0FBF4] py-3 px-8 rounded-lg mr-3">
+                                  Yes
+                                </span>
+                                <span className="text-[#D22727] bg-[#FCF2F7] py-3 px-8 rounded-lg">
+                                  No
+                                </span>
+                              </TableCell>
+
+                              <TableCell className="w-1/4">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  onClick={() =>
+                                    handleDeleteChecklist(index, formValues.category)
+                                  }
+                                >
+                                  <RiDeleteBin6Line className="text-red-600" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        ) : null}
                         {entries[type].map((entry) => (
                           <TableRow key={entry.id} className="border-b">
                             <TableCell className="w-2/3 pl-4 border-r">

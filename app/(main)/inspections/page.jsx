@@ -48,75 +48,86 @@ const Page = () => {
     { value: "general", label: "General" },
   ];
 
+  const fetchInspections = async () => {
+    try {
+      const inspectionsCollection = collection(db, "inspections");
+      let inspectionsSnapshot;
+
+      if (userRole === "inspector") {
+        const q = query(
+          inspectionsCollection,
+          where("assignee.name", "==", userEmail)
+        );
+        inspectionsSnapshot = await getDocs(q);
+      } else {
+        inspectionsSnapshot = await getDocs(inspectionsCollection);
+      }
+
+      const inspectionsList = inspectionsSnapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      }));
+
+      const currentDate = new Date().toISOString().split("T")[0];
+      const updatedInspections = await Promise.all(
+        inspectionsList.map(async (inspection) => {
+          const scheduleDate = new Date(inspection.schedule)
+            .toISOString()
+            .split("T")[0];
+          if (
+            scheduleDate < currentDate &&
+            inspection.status !== "completed"
+          ) {
+            await updateDoc(doc(db, "inspections", inspection.id), {
+              status: "past-due",
+            });
+            return { ...inspection, status: "past-due" };
+          } else if (
+            scheduleDate === currentDate &&
+            inspection.status !== "completed"
+          ) {
+            await updateDoc(doc(db, "inspections", inspection.id), {
+              status: "ongoing",
+            });
+            return { ...inspection, status: "ongoing" };
+          }
+          return inspection;
+        })
+      );
+
+      setInspections(updatedInspections);
+    } catch (error) {
+      console.error("Error fetching inspections:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
     const role = localStorage.getItem("userRole");
     const email = localStorage.getItem("userEmail");
     setUserRole(role);
     setUserEmail(email);
 
-    const fetchInspections = async () => {
-      try {
-        const inspectionsCollection = collection(db, "inspections");
-        let inspectionsSnapshot;
+    fetchInspections(); // Call fetchInspections
 
-        if (role === "inspector") {
-          const q = query(
-            inspectionsCollection,
-            where("assignee.name", "==", email)
-          );
-          inspectionsSnapshot = await getDocs(q);
-        } else {
-          inspectionsSnapshot = await getDocs(inspectionsCollection);
-        }
-
-        const inspectionsList = inspectionsSnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-
-        const currentDate = new Date().toISOString().split("T")[0];
-        const updatedInspections = await Promise.all(
-          inspectionsList.map(async (inspection) => {
-            const scheduleDate = new Date(inspection.schedule)
-              .toISOString()
-              .split("T")[0];
-            if (
-              scheduleDate < currentDate &&
-              inspection.status !== "completed"
-            ) {
-              await updateDoc(doc(db, "inspections", inspection.id), {
-                status: "past-due",
-              });
-              return { ...inspection, status: "past-due" };
-            } else if (
-              scheduleDate === currentDate &&
-              inspection.status !== "completed"
-            ) {
-              await updateDoc(doc(db, "inspections", inspection.id), {
-                status: "ongoing",
-              });
-              return { ...inspection, status: "ongoing" };
-            }
-            return inspection;
-          })
-        );
-
-        setInspections(updatedInspections);
-      } catch (error) {
-        console.error("Error fetching inspections:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchInspections();
     const interval = setInterval(fetchInspections, 60000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [userRole, userEmail]);
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
   const handleTypeChange = (type) => setSelectedType(type); // Update type filter
+
+  const handleDelete = async (row) => {
+    try {
+      const docRef = doc(db, "inspections", row.id);
+      await deleteDoc(docRef); // Delete the document from Firestore
+      await fetchInspections(); // Refresh the list after deletion
+    } catch (error) {
+      console.error("Error deleting inspection:", error);
+    }
+  };
 
   const tableConfigs = {
     inspections: [
@@ -263,12 +274,14 @@ const Page = () => {
             dataRows={filteredData.inspections}
             dataFields={tableModalConfigs.inspectionsFields}
             inputs={adminUserConfigs}
+            handleDelete={handleDelete}
             userRole={userRole}
-            hasAction={userRole == "inspector"}
+            hasAction={userRole}
             emptyStatusIcon=""
             emptyStatusTitle="You haven’t created inspections"
             emptyStatusDescription="All inspections you create can be seen and managed here."
             isSingleFacility={true}
+            isInspectionTable={true}
           />
         )}
       </div>

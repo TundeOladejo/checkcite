@@ -216,57 +216,80 @@ const InspectionContent = () => {
     let count = 0;
 
     Object.entries(answers).forEach(([questionId, answer]) => {
-        if (answer === "Yes" || answer === "Good") {
-            totalScore += 1; // Assign 1 for "Yes"
-            count += 1; // Count the answered questions
-        } else if (answer === "No" || answer === "Bad") {
-            count += 1; // Count the answered questions
-        }
-        // Ignore "N/A"
+      if (answer === "Yes" || answer === "Good") {
+        totalScore += 1; // Assign 1 for "Yes"
+        count += 1; // Count the answered questions
+      } else if (answer === "No" || answer === "Bad") {
+        count += 1; // Count the answered questions
+      }
+      // Ignore "N/A"
     });
 
     // Calculate score percentage
     if (count > 0) {
-        const scorePercentage = (totalScore / count) * 100; // Calculate percentage
-        setScore(Math.ceil(scorePercentage)); // Round up and update score state
+      const scorePercentage = (totalScore / count) * 100; // Calculate percentage
+      setScore(Math.ceil(scorePercentage)); // Round up and update score state
     } else {
-        setScore(0); // No answers provided, score is 0%
+      setScore(0); // No answers provided, score is 0%
     }
-};
-
+  };
 
   // Effect to calculate the score whenever answers change
   useEffect(() => {
     calculateChecklistScore();
   }, [answers]);
 
-  const saveInspectionChecklist = async () => {
+  const saveInspectionChecklist = async (updatedChecklistItem) => {
     try {
-      const checklistData = {
-        inspectionId,
-        answers,
-        notes,
-        images, // URLs are saved here now
-        flaggedIssues,
-        assignedEmails,
-        score,
-        completedAt: new Date(), // Timestamp
-      };
+      const completedDocRef = doc(db, "completed-inspection", inspectionId);
+      const completedDocSnapshot = await getDoc(completedDocRef);
 
-      // Save the completed inspection data
-      await setDoc(doc(db, "completed-inspection", inspectionId), checklistData);
+      let checklistData;
 
-      // Update the inspection status based on flagged issues
-      const newStatus = flaggedIssues.length > 0 ? "flagged" : "completed";
+      // Check if the document exists
+      if (completedDocSnapshot.exists()) {
+        checklistData = completedDocSnapshot.data();
+        console.log("Existing checklistData:", checklistData);
+      } else {
+        checklistData = {
+          inspectionId,
+          answers,
+          notes,
+          images,
+          flaggedIssues,
+          assignedEmails,
+          score,
+          completedAt: new Date(), // Initial timestamp
+        };
+        console.log("New checklistData:", checklistData);
+      }
 
+      // Update checklistData if an item is provided
+      if (updatedChecklistItem) {
+        checklistData.answers = checklistData.answers.map((item) =>
+          item.id === updatedChecklistItem.id ? { ...item, ...updatedChecklistItem } : item
+        );
+        console.log("Updated checklistData:", checklistData);
+      }
+
+      // Save the updated checklistData with the merged data
+      await setDoc(completedDocRef, checklistData, { merge: true });
+      console.log("Checklist data saved to Firestore:", checklistData);
+
+      setCompletedDocExists(true); // Set flag to true after initial save
+
+      // Determine new status
+      const newStatus = checklistData.flaggedIssues?.length > 0 ? "flagged" : "completed";
+
+      // Update status in the inspections collection
       await setDoc(
         doc(db, "inspections", inspectionId),
-        { status: newStatus }, // Change status to "flagged" or "completed"
+        { status: newStatus },
         { merge: true }
       );
 
       // Show toast notification based on flagged issues
-      if (flaggedIssues.length > 0) {
+      if (checklistData.flaggedIssues?.length > 0) {
         toast.success("Inspection completed", {
           description: "Inspection submitted successfully with flagged issues.",
         });
@@ -276,13 +299,13 @@ const InspectionContent = () => {
         });
       }
 
-      // Redirect to inspections page
       router.push("/inspections");
     } catch (error) {
       console.error("Error saving inspection checklist:", error);
       toast.error("Failed to save inspection checklist.");
     }
   };
+
 
   const getButtonStyle = (option, selectedValue) => {
     if (selectedValue === option) {
@@ -359,18 +382,20 @@ const InspectionContent = () => {
           {/* Inspection details */}
           <table className="table-auto w-full my-10">
             <tbody>
-              {["facility","type", "assignee", "schedule", "category"].map((field) => (
-                <tr key={field} className="border rounded-lg">
-                  <td className="p-2 text-gray-700 text-sm font-medium w-1/3 bg-[#FCFCFC] capitalize">
-                    {field}
-                  </td>
-                  <td className="px-2 w-2/3 text-sm capitalize">
-                    {field === "facility" || field === "assignee"
-                      ? inspectionDetails[field].name
-                      : inspectionDetails[field]}
-                  </td>
-                </tr>
-              ))}
+              {["facility", "type", "assignee", "schedule", "category"].map(
+                (field) => (
+                  <tr key={field} className="border rounded-lg">
+                    <td className="p-2 text-gray-700 text-sm font-medium w-1/3 bg-[#FCFCFC] capitalize">
+                      {field}
+                    </td>
+                    <td className="px-2 w-2/3 text-sm capitalize">
+                      {field === "facility" || field === "assignee"
+                        ? inspectionDetails[field].name
+                        : inspectionDetails[field]}
+                    </td>
+                  </tr>
+                )
+              )}
             </tbody>
           </table>
 
@@ -545,11 +570,23 @@ const InspectionContent = () => {
       </div>
 
       <div className="mx-auto flex justify-end mt-10 max-w-[740px]">
-      {!completedDocExists && ( // Step 2: Conditional rendering
-            <Button onClick={handleSubmit} size="xl" className="mt-4 bg-[#D22779] text-white">
-              Complete Inspection
-            </Button>
-          )}
+        {!completedDocExists ? (
+          <Button
+            onClick={handleSubmit}
+            size="xl"
+            className="mt-4 bg-[#D22779] text-white"
+          >
+            Complete Inspection
+          </Button>
+        ) : (
+          <Button
+            onClick={handleSubmit}
+            size="xl"
+            className="mt-4 bg-[#D22779] text-white"
+          >
+            Update Inspection
+          </Button>
+        )}
       </div>
 
       <AssignTaskModal
