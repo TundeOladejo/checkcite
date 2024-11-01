@@ -71,7 +71,6 @@ const AddDataConfigs = () => {
       options: [
         { value: "branch", label: "Branch" },
         { value: "charge-station", label: "Charge Station" },
-        { value: "pos", label: "POS" },
         { value: "swap-station", label: "Swap Station" },
         { value: "head-office", label: "Head Office" },
         { value: "cafe-one", label: "Cafe One" },
