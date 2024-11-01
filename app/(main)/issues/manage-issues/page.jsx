@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -31,9 +31,17 @@ const Page = () => {
   };
 
   const removeEscalationLevel = (id) => {
-    setEscalationLevels(escalationLevels.filter((level) => level.id !== id));
-  };
+    // Filter out the level to be removed
+    const updatedLevels = escalationLevels.filter(level => level.id !== id);
 
+    // Reassign IDs to be sequential starting from 1
+    const reassignedLevels = updatedLevels.map((level, index) => ({
+      ...level,
+      id: index + 1, // Assign new sequential ID
+    }));
+
+    setEscalationLevels(reassignedLevels);
+  }
   const updateEscalationLevel = (id, field, value) => {
     setEscalationLevels(
       escalationLevels.map((level) =>
@@ -44,7 +52,7 @@ const Page = () => {
 
   return (
     <section>
-      <div className="container max-w-sm md:max-w-full">
+      <div className="container">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="md:col-span-2">
             <Select>
@@ -86,117 +94,150 @@ const Page = () => {
 
         <div className="space-y-6 mt-8">
           {/* SLA target section */}
-          <div className="p-6 border rounded-lg">
-            <h2 className="text-xl font-bold">SLA Target</h2>
-            <p className="mt-1 truncate text-sm md:text-md leading-5 text-gray-500 mb-4">
-              Add and manage user profiles, roles, and permissions.
-            </p>
-            <div className="space-y-4">
-              <div className="flex items-center space-x-4">
+          <div className="border rounded-lg">
+            <div className="p-4 border-b">
+              <h2 className="text-xl font-bold">SLA Target</h2>
+              <p className="mt-1 truncate text-sm md:text-md leading-5 text-gray-500">
+                Set and update the timeframe allowed for issue interaction and
+                resolution.
+              </p>
+            </div>
+            <div className="space-y-4 p-4">
+              <div className="flex items-center space-x-4 text-sm">
                 <Label>An assignee must open and view their task within</Label>
-                <Input type="text" className="w-10 h-10" placeholder="00" />
+                <Input type="text" className="w-10 h-10 p-2" placeholder="00" />
                 <Label>day(s)</Label>
-                <Input type="text" className="w-10 h-10" placeholder="00" />
+                <Input type="text" className="w-10 h-10 p-2" placeholder="00" />
                 <Label>hour(s)</Label>
-                <Input type="text" className="w-10 h-10" placeholder="15" />
+                <Input type="text" className="w-10 h-10 p-2" placeholder="15" />
                 <Label>minute(s).</Label>
               </div>
-              <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-4 text-sm">
                 <Label>Resolution must be provided within</Label>
-                <Input type="text" className="w-10 h-10 px-1" placeholder="01" />
+                <Input type="text" className="w-10 h-10 p-2" placeholder="01" />
                 <Label>day(s)</Label>
-                <Input type="text" className="w-10 h-10" placeholder="00" />
+                <Input type="text" className="w-10 h-10 p-2" placeholder="00" />
                 <Label>hour(s)</Label>
-                <Input type="text" className="w-10 h-10" placeholder="00" />
+                <Input type="text" className="w-10 h-10 p-2" placeholder="00" />
                 <Label>minute(s).</Label>
               </div>
             </div>
           </div>
 
           {/* Reminder section */}
-          <div className="p-6 border rounded-lg">
-            <h2 className="text-xl font-bold mb-4">Send a reminder</h2>
-            <div className="space-y-4">
-              <div className="flex items-center space-x-4">
+          <div className="border rounded-lg">
+            <div className="p-4 border-b">
+              <h2 className="text-xl font-bold">Send a reminder</h2>
+              <p className="mt-1 truncate text-sm md:text-md leading-5 text-gray-500">
+                Decide when to notify users about tasks.
+              </p>
+            </div>
+            <div className="space-y-4 p-4">
+              <div className="flex items-center space-x-4 text-sm">
                 <Label>
                   When the SLA for opening and viewing task is within
                 </Label>
-                <Input type="text" className="w-10 h-10 px-1" placeholder="00" />
+                <Input type="text" className="w-10 h-10 p-2" placeholder="00" />
                 <Label>day(s)</Label>
-                <Input type="text" className="w-10 h-10 px-1" placeholder="00" />
+                <Input type="text" className="w-10 h-10 p-2" placeholder="00" />
                 <Label>hour(s)</Label>
-                <Input type="text" className="w-10 h-10 px-1" placeholder="10" />
+                <Input type="text" className="w-10 h-10 p-2" placeholder="10" />
                 <Label>minute(s)</Label>
               </div>
-              <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-4 text-sm">
                 <Label>When the SLA for task resolution is within</Label>
-                <Input type="text" className="w-10 h-10 px-1" placeholder="00" />
+                <Input type="text" className="w-10 h-10 p-2" placeholder="00" />
                 <Label>day(s)</Label>
-                <Input type="text" className="w-10 h-10 px-1" placeholder="08" />
+                <Input type="text" className="w-10 h-10 p-2" placeholder="08" />
                 <Label>hour(s)</Label>
-                <Input type="text" className="w-10 h-10 px-1" placeholder="00" />
+                <Input type="text" className="w-10 h-10 p-2" placeholder="00" />
                 <Label>minute(s)</Label>
               </div>
             </div>
           </div>
 
           {/* Escalations section */}
-          <div className="p-6 border rounded-lg">
-            <h2 className="text-xl font-bold mb-4">Escalations</h2>
-            <div>
-              <p className="text-sm mb-4">
-                If an admin is selected on level 1, every user in subsequent
-                levels must also be an admin. If a supervisor is selected on
-                level 1, every user in subsequent levels can only be supervisors
-                and above.
+          <div className="border rounded-lg">
+            <div className="p-4 border-b">
+              <h2 className="text-xl font-bold">Escalations</h2>
+              <p className="mt-1 truncate text-sm md:text-md leading-5 text-gray-500">
+                Configure what happens when SLA is violated
               </p>
+            </div>
+            <div className="p-4">
+              <div className="border rounded-md p-4 mb-8">
+                <p className="font-bold mb-2">Guideline</p>
+                <ol className="text-sm mb-4 flex flex-col gap-2">
+                  <li>
+                    If an admin is selected on level 1, every user in subsequent
+                    levels must also be an admin.
+                  </li>
+                  <li>
+                    If a supervisor is selected on level 1, every user in
+                    subsequent levels can only be supervisors and above.
+                  </li>
+                </ol>
+              </div>
               {escalationLevels.map((level) => (
                 <div
                   key={level.id}
-                  className="flex items-center space-x-4 mb-4"
+                  className="flex flex-col space-x-4 mb-4"
                 >
-                  <Label>Level {level.id}</Label>
-                  <Select
-                    value={level.delay}
-                    onValueChange={(value) =>
-                      updateEscalationLevel(level.id, "delay", value)
-                    }
-                  >
-                    <SelectTrigger className="w-full max-w-xs">
-                      <SelectValue placeholder="Select delay" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Immediately">Immediately</SelectItem>
-                      <SelectItem value="After 3 hours">
-                        After 3 hours
-                      </SelectItem>
-                      <SelectItem value="After 6 hours">
-                        After 6 hours
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Select
-                    value={level.user}
-                    onValueChange={(value) =>
-                      updateEscalationLevel(level.id, "user", value)
-                    }
-                  >
-                    <SelectTrigger className="w-full max-w-xs">
-                      <SelectValue placeholder="Select user" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Admin">Admin</SelectItem>
-                      <SelectItem value="Supervisor">Supervisor</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {level.id > 1 && (
-                    <Button
-                      variant="destructive"
-                      onClick={() => removeEscalationLevel(level.id)}
-                    >
-                      Remove
-                    </Button>
-                  )}
+                  <div className="flex justify-between items-center">
+                    <Label className={level.id > 1 ? "" : "mb-4"}>Level {level.id}</Label>
+                    {level.id > 1 && (
+                      <Button
+                        variant="ghost"
+                        className="text-[#D22779]"
+                        onClick={() => removeEscalationLevel(level.id)}
+                      >
+                        Remove
+                      </Button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-4">
+                    <div className="col-span-1">
+                      <Select
+                        value={level.delay}
+                        onValueChange={(value) =>
+                          updateEscalationLevel(level.id, "delay", value)
+                        }
+                      >
+                        <SelectTrigger className="w-full max-w-xs">
+                          <SelectValue placeholder="Select delay" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Immediately">
+                            Immediately
+                          </SelectItem>
+                          <SelectItem value="After 3 hours">
+                            After 3 hours
+                          </SelectItem>
+                          <SelectItem value="After 6 hours">
+                            After 6 hours
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="col-span-2">
+                      <Select
+                        value={level.user}
+                        onValueChange={(value) =>
+                          updateEscalationLevel(level.id, "user", value)
+                        }
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select user" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Admin">Admin</SelectItem>
+                          <SelectItem value="Supervisor">Supervisor</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
                 </div>
               ))}
               <Button
