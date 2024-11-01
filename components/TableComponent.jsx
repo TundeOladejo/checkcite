@@ -297,7 +297,7 @@ export default function TableComponent({
                                     row[item.key]
                                   )} px-4 py-2 rounded-lg border`
                                 : ""
-                            }`}
+                            } whitespace-normal break-words overflow-hidden text-ellipsis `}
                           >
                             {row[item.key]}
                           </span>
