@@ -259,7 +259,7 @@ export default function TableComponent({
                           item.key === "assignee" ? (
                           <div className="flex items-center gap-3">
                             <span
-                              className="text-sm"
+                              className="text-sm whitespace-normal break-words overflow-hidden text-ellipsis"
                               title={row[item.key].name}
                             >
                               {row[item.key].name}
