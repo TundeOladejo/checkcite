@@ -21,6 +21,8 @@ import TableComponent from "@/components/TableComponent";
 import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
 import { db } from "@/lib/firebase";
 import { doc, collection, getDocs, deleteDoc } from "firebase/firestore";
+import { getAuth, deleteUser } from "firebase/auth";
+import { toast } from "sonner";
 
 const tableConfigs = {
   users: [
@@ -70,9 +72,30 @@ const Page = () => {
   };
 
   const handleDelete = async (row) => {
-    const docRef = doc(db, "invites", row.id); // Get the document reference using the row ID
-    await deleteDoc(docRef); // Delete the document from Firestore
-    fetchUsers(); // Refresh the facilities after deletion
+    try {
+      const uid = row.userId;
+
+      const response = await fetch("/api/delete-user", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ uid }),
+      });
+
+      if (response.ok) {
+        const docRef = doc(db, "invites", row.id);
+        await deleteDoc(docRef);
+        fetchUsers();
+        toast.success("User deleted successfully!");
+      } else {
+        console.error("Failed to delete user");
+        toast.error("Failed to delete user");
+      }
+    } catch (error) {
+      console.error("Error deleting user:", error);
+      toast.error("Error deleting user:", error);
+    }
   };
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);

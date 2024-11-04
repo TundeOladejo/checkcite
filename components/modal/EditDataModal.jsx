@@ -18,6 +18,19 @@ import {
   SelectItem,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { ComboBox } from "@/components/ComboBox";
 
 // Define a Zod schema based on your inputs
@@ -26,7 +39,9 @@ const createValidationSchema = (inputs) => {
 
   inputs.forEach((input) => {
     if (input.required) {
-      schemaShape[input.name] = z.string().nonempty(`${input.label} is required`);
+      schemaShape[input.name] = z
+        .string()
+        .nonempty(`${input.label} is required`);
     } else {
       schemaShape[input.name] = z.string().optional();
     }
@@ -52,6 +67,7 @@ const EditDataModal = ({
     }, {})
   );
   const [errors, setErrors] = useState({});
+  const [facilities, setFacilities] = useState([]);
 
   // Prepopulate form with selectedRow data if available
   useEffect(() => {
@@ -96,6 +112,38 @@ const EditDataModal = ({
     setFormData({
       ...formData,
       [name]: selectedValue,
+    });
+  };
+
+  const formatSelectedFacilities = (selectedFacilities) => {
+    if (selectedFacilities.length <= 2) {
+      return selectedFacilities.map(
+        (facility) =>
+          facilities.find((opt) => opt.value === facility)?.name || facility
+      );
+    }
+    const firstTwo = selectedFacilities
+      .slice(0, 2)
+      .map(
+        (facility) =>
+          facilities.find((opt) => opt.value === facility)?.name || facility
+      );
+    const remainingCount = selectedFacilities.length - 2;
+    return [...firstTwo, `+${remainingCount}`];
+  };
+
+  const handleFacilityChange = (facilityValue) => {
+    setFormData((prevData) => {
+      const selectedFacilities = prevData.facility || [];
+      const isSelected = selectedFacilities.includes(facilityValue);
+      const updatedFacilities = isSelected
+        ? selectedFacilities.filter((f) => f !== facilityValue)
+        : [...selectedFacilities, facilityValue];
+
+      return {
+        ...prevData,
+        facility: updatedFacilities,
+      };
     });
   };
 
@@ -153,19 +201,103 @@ const EditDataModal = ({
                       </SelectContent>
                     </Select>
                     {errors[input.name] && (
-                      <p className="text-red-500 text-sm">{errors[input.name]}</p>
+                      <p className="text-red-500 text-sm">
+                        {errors[input.name]}
+                      </p>
                     )}
                   </div>
-                ) : input.type === "combobox" ? (
-                  <ComboBox
-                    comboBoxData={input.comboBoxData}
-                    searchQuery={formData[input.name]}
-                    value={formData[input.name]} // Ensure the value is controlled
-                    onSelect={(selectedValue) =>
-                      handleComboBoxChange(selectedValue, input.name)
-                    }
-                  />
-                ) : input.type === "textarea" ? (
+                ) : input.type === "combobox" && input.name === "facility" ? (
+                  <div>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className="w-full h-12 justify-start text-sm"
+                        >
+                          {Array.isArray(formData["facilities"]) &&
+                          formData["facilities"].length > 0 ? (
+                            <div className="flex flex-wrap gap-1">
+                              {formatSelectedFacilities(
+                                formData["facilities"]
+                              ).map((facility, index) => (
+                                <span
+                                  key={index}
+                                  className="border border-rose-500 px-2 py-1 rounded"
+                                >
+                                  {facility.name}{" "}
+                                  {/* Access the name property */}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            "Select facility"
+                          )}
+                        </Button>
+                      </PopoverTrigger>
+
+                      <PopoverContent>
+                        <Command>
+                          <CommandInput placeholder="Search facilities..." />
+                          <CommandList>
+                            <CommandEmpty>No facilities found.</CommandEmpty>
+                            <CommandGroup>
+                              {Array.isArray(formData["facilities"]) ? (
+                                formData["facilities"].map((facility) => (
+                                  <CommandItem
+                                    key={facility.value}
+                                    onSelect={() => {
+                                      const selected = formData[
+                                        "facilities"
+                                      ].includes(facility.value);
+                                      const updatedFacilities = selected
+                                        ? formData["facilities"].filter(
+                                            (f) => f !== facility.value
+                                          )
+                                        : [
+                                            ...formData["facilities"],
+                                            facility.value,
+                                          ];
+                                      handleFacilityChange(
+                                        index,
+                                        updatedFacilities
+                                      );
+                                    }}
+                                  >
+                                    <div className="flex justify-between items-center w-full">
+                                      {facility.name}{" "}
+                                      {/* Ensure this is a string */}
+                                      {formData[input.name].includes(
+                                        facility.value
+                                      ) && (
+                                        <span className="text-rose-500">✔</span>
+                                      )}
+                                    </div>
+                                  </CommandItem>
+                                ))
+                              ) : (
+                                <p>No facilities available</p>
+                              )}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+
+                    {errors[index]?.facility && (
+                      <p className="text-red-500 text-sm">
+                        {errors[index]?.facility}
+                      </p>
+                    )}
+                  </div>
+                ) : // <ComboBox
+                //   comboBoxData={input.comboBoxData}
+                //   searchQuery={formData[input.name]}
+                //   value={formData[input.name]} // Ensure the value is controlled
+                //   onSelect={(selectedValue) =>
+                //     handleComboBoxChange(selectedValue, input.name)
+                //   }
+                // />
+                input.type === "textarea" ? (
                   <div className="my-2">
                     <textarea
                       id={input.id}
@@ -176,7 +308,9 @@ const EditDataModal = ({
                       onChange={handleChange}
                     />
                     {errors[input.name] && (
-                      <p className="text-red-500 text-sm">{errors[input.name]}</p>
+                      <p className="text-red-500 text-sm">
+                        {errors[input.name]}
+                      </p>
                     )}
                   </div>
                 ) : input.type === "file" ? (
@@ -195,7 +329,9 @@ const EditDataModal = ({
                       </p>
                     )}
                     {errors[input.name] && (
-                      <p className="text-red-500 text-sm">{errors[input.name]}</p>
+                      <p className="text-red-500 text-sm">
+                        {errors[input.name]}
+                      </p>
                     )}
                   </div>
                 ) : (
@@ -208,10 +344,12 @@ const EditDataModal = ({
                       value={formData[input.name]} // Ensure the value is controlled
                       placeholder={input.placeholder}
                       onChange={handleChange}
-                      disabled={input.isDisabled}
+                      disabled={input.isDisabled || input.name === "email"}
                     />
                     {errors[input.name] && (
-                      <p className="text-red-500 text-sm">{errors[input.name]}</p>
+                      <p className="text-red-500 text-sm">
+                        {errors[input.name]}
+                      </p>
                     )}
                   </div>
                 )}

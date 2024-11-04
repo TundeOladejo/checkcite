@@ -434,7 +434,7 @@ export default function TableComponent({
         dialogBtnTitle="Edit Record"
         row={selectedRow}
         fields={dataFields}
-        setSelectedRow={setSelectedRow}
+        selectedRow={selectedRow}
         isOpen={editModalOpen}
         setIsOpen={setEditModalOpen}
         onSubmit={handleUpdate}
