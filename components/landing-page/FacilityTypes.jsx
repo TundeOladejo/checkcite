@@ -83,7 +83,7 @@ const FacilityTypes = () => {
                 <p>{element.description}</p>
               </div>
             ) : (
-              <div className="flex flex-col justify-between items-center text-white text-xl font-bold w-full transition-all duration-500 ease-in-out transform translate-x-0">
+              <div className="flex md:flex-col justify-between items-center text-white text-xl font-bold w-full transition-all duration-500 ease-in-out transform translate-x-0">
                 <p>{`0${element.id}`}</p>
                 <p className="md:writing-vertical-lr">{element.type}</p>
               </div>
