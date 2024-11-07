@@ -26,7 +26,7 @@ const HeroSection = () => {
           </div>
         </div>
 
-        <div className="flex justify-end md:hidden">
+        <div className="flex max-h-80 md:h-full justify-end md:hidden">
           <Image
             src={"/checkHeroBg.svg"}
             width={504}
