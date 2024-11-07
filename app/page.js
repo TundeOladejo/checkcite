@@ -1,15 +1,24 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import PageHeader from "@/components/landing-page/PageHeader";
+import HeroSection from "@/components/landing-page/HeroSection";
+import OurServices from "@/components/landing-page/OurServices";
+import UniqueProcess from "@/components/landing-page/UniqueProcess";
+import FacilityTypes from "@/components/landing-page/FacilityTypes";
+import StepsSection from "@/components/landing-page/StepsSection";
+import PageFooter from "@/components/landing-page/PageFooter";
 
 export default function Home() {
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Button asChild>
-          <Link href="/login">Login</Link>
-        </Button>
-      </main>
-    </div>
+    <main className="h-full">
+      <PageHeader />
+      <HeroSection />
+      <OurServices />
+      <UniqueProcess />
+      <FacilityTypes />
+      <StepsSection />
+      <PageFooter />
+    </main>
   );
 }

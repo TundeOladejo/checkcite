@@ -20,8 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
 import { db } from "@/lib/firebase";
-import { doc, collection, getDocs, deleteDoc } from "firebase/firestore";
-import { getAuth, deleteUser } from "firebase/auth";
+import { doc, collection, getDocs, deleteDoc, updateDoc } from "firebase/firestore";
 import { toast } from "sonner";
 
 const tableConfigs = {
@@ -69,6 +68,18 @@ const Page = () => {
       ...doc.data(),
     }));
     setUsers(fetchedUsers);
+  };
+
+  const handleUpdate = async (id, updatedData) => {
+    try {
+      const userDoc = doc(db, "invites", id);
+      await updateDoc(userDoc, updatedData);
+      toast.success("User updated successfully!");
+      fetchUsers();
+    } catch (error) {
+      console.error("Error updating user:", error);
+      toast.error("Failed to update user");
+    }
   };
 
   const handleDelete = async (row) => {
@@ -206,6 +217,7 @@ const Page = () => {
             }))}
             dataFields={tableModalConfigs.usersFields}
             handleDelete={handleDelete}
+            handleUpdate={handleUpdate}
             hasAction={true}
             inputs={adminUserConfigs}
             emptyStatusIcon={
