@@ -1,29 +1,50 @@
 import Image from "next/image";
+import { BsPatchCheck } from "react-icons/bs";
 
 const qualities = [
   {
     imgSrc: "/inspectionImg.svg",
     title: "Conduct thorough inspections for quality control",
     description: `Ensure that every facility adheres to strict operational
-                  standards with a digital checklist that leaves no evaluation
-                  detail unchecked. Easily assign inspections to team members
-                  across locations.`,
+    standards with a digital checklist that leaves no evaluation
+    detail unchecked. Easily assign inspections to team members
+    across locations.`,
+    points: [
+      "Image and comment attachment for context",
+      "Flag and assign issues on-the-go",
+      "Report generation"
+    ],
   },
   {
     imgSrc: "/issueImg.svg",
     title:
       "Stay ahead of operational challenges with streamlined issue handling",
     description: `Go beyond merely identifying what requires attention in your facilities. Track resolutions, automatically initiate actions, and re-assign tasks to ensure that nothing slips through the cracks.`,
+    points: [
+      "Customisable SLA targets",
+      "Issue resolution reminders",
+      "Escalation paths"
+    ],
   },
   {
     imgSrc: "/userMgtImg.svg",
     title: "Quickly onboard users for enhanced collaboration",
     description: `Add or remove users from specific facilities as your needs evolve. Grant the right access to everyone with roles and permissions settings within the platform. Our intuitive onboarding process also allows for quick integration of members.`,
+    points: [
+      "Role-based access",
+      "Centralised user management",
+      "Guest invitations"
+    ],
   },
   {
-    imgSrc: "/dashboard.svg",
+    imgSrc: "/userMgtImg.svg",
     title: "Stay informed and in control— all at a glance",
     description: `Make quick decisions with insights into your operations. The checkCITE dashboard presents information clearly, allowing you to effortlessly monitor your facility's performance and identify areas for improvement.`,
+    points: [
+      "Visual performance tracking",
+      "Inspection overview",
+      "Dynamic filters"
+    ],
   },
 ];
 
@@ -51,6 +72,17 @@ const UniqueProcess = () => {
                       <p className="mt-2 text-base md:text-lg leading-relaxed max-w-xl text-gray-600">
                         {quality.description}
                       </p>
+                      <ul role="list" className="mt-8 space-y-2 text-gray-600">
+                        {quality.points.map((point, index) => (
+                          <li className="flex items-center gap-x-2 text-sm" key={index}>
+                            <BsPatchCheck
+                              aria-hidden="true"
+                              className="h-5 w-5 flex-none text-[#01B348]"
+                            />
+                            <p>{point}</p>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                   </div>
                   <div>
@@ -80,6 +112,17 @@ const UniqueProcess = () => {
                       <p className="mt-2 text-base md:text-lg leading-relaxed max-w-xl text-gray-600">
                         {quality.description}
                       </p>
+                      <ul role="list" className="mt-8 space-y-2 text-gray-600">
+                        {quality.points.map((point, index) => (
+                          <li className="flex items-center gap-x-2 text-sm" key={index}>
+                            <BsPatchCheck
+                              aria-hidden="true"
+                              className="h-5 w-5 flex-none text-[#01B348]"
+                            />
+                            <p>{point}</p>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                   </div>
                 </>

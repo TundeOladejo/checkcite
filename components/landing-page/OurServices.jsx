@@ -1,24 +1,20 @@
+import Image from "next/image";
+
 const services = [
   {
-    title: "Quick reporting",
+    title: "Create inspections",
     description:
-      "Capture and submit inspection data instantly to facilitate rapid follow-up and action.",
-    imageUrl:
-      "https://images.unsplash.com/photo-1519244703995-f4e0f30006d5?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80",
+      "Initiate a new inspection for any facility in just a few clicks. Customisable checklists make the setup fast and efficient.",
   },
   {
-    title: "Multi-location support",
+    title: "Assign users",
     description:
-      "Track performance and compliance across a variety of facilities from one unified platform.",
-    imageUrl:
-      "https://images.unsplash.com/photo-1519244703995-f4e0f30006d5?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80",
+      "Nominate inspectors to carry out tasks. You can track assignments and monitor progress every step of the way.",
   },
   {
-    title: "Automated workflow",
+    title: "Get reports",
     description:
-      "Streamline issue tracking and resolution with automated reminders, and escalations to reduce manual work.",
-    imageUrl:
-      "https://images.unsplash.com/photo-1519244703995-f4e0f30006d5?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80",
+      "Once the inspection is completed, receive detailed reports with performance scores, issue tracking, and actionable insights.",
   },
 ];
 
@@ -41,9 +37,11 @@ const OurServices = () => {
               } flex w-full text-white max-w-md flex-col items-start justify-between px-6`}
             >
               <div className="relative flex items-center gap-x-4">
-                <img
+                <Image
                   alt="image"
                   src={service.imageUrl}
+                  width={48}
+                  height={48}
                   className="h-10 w-10 rounded-full bg-gray-50"
                 />
               </div>

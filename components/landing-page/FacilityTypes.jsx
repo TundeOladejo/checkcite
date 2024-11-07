@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import Image from "next/image";
-import { IoDocumentText } from "react-icons/io5";
 
 const FacilityTypes = () => {
   const [elements, setElements] = useState([

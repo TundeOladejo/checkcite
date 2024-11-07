@@ -32,7 +32,7 @@ const StepsSection = () => {
         <p className="mx-auto mt-2 pb-16 w-full text-balance text-center text-4xl font-semibold tracking-tight sm:text-5xl max-w-lg">
           Using checkCITE is as easy as 1-2-3
         </p>
-        <div className="mx-auto grid grid-cols-1 gap-x-8 gap-y-8 md:gap-y-16 lg:mx-0 lg:max-w-none lg:grid-cols-3">
+        <div className="mx-auto grid grid-cols-1 gap-x-8 gap-y-8 md:gap-y-16 md:mx-0 md:max-w-none md:grid-cols-3">
           {services.map((service, index) => (
             <article
               key={index}
