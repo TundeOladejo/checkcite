@@ -15,6 +15,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 const Page = () => {
+  const facilityTypes =  [
+    { value: "branch", label: "Branch" },
+    { value: "charge-station", label: "Charge Station" },
+    { value: "swap-station", label: "Swap Station" },
+    { value: "head-office", label: "Head Office" },
+    { value: "cafe-one", label: "Cafe One" },
+  ]
+  const [resolutionLevels, setResolutionLevels] = useState([
+    { type: "Branch" },
+    { type: "Charge Station" },
+    { type: "Swap Station" },
+    { type: "Head Office" },
+    { type: "Cafe One" },
+  ]);
   const [escalationLevels, setEscalationLevels] = useState([
     { id: 1, delay: "Immediately", user: "" },
     { id: 2, delay: "After 3 hours", user: "" },
@@ -32,7 +46,7 @@ const Page = () => {
 
   const removeEscalationLevel = (id) => {
     // Filter out the level to be removed
-    const updatedLevels = escalationLevels.filter(level => level.id !== id);
+    const updatedLevels = escalationLevels.filter((level) => level.id !== id);
 
     // Reassign IDs to be sequential starting from 1
     const reassignedLevels = updatedLevels.map((level, index) => ({
@@ -41,7 +55,7 @@ const Page = () => {
     }));
 
     setEscalationLevels(reassignedLevels);
-  }
+  };
   const updateEscalationLevel = (id, field, value) => {
     setEscalationLevels(
       escalationLevels.map((level) =>
@@ -156,6 +170,63 @@ const Page = () => {
             </div>
           </div>
 
+          {/* Issues Resolution Assignment */}
+          <div className="border rounded-lg">
+            <div className="p-4 border-b">
+              <h2 className="text-xl font-bold">Issue resolution assignment</h2>
+              <p className="mt-1 truncate text-sm md:text-md leading-5 text-gray-500">
+                Assign dedicated team members as default issue fixers for each
+                facility type. They will be instantly notified of flagged issues
+                in this category.
+              </p>
+            </div>
+            <div className="p-4">
+              {resolutionLevels.map((level) => (
+                <div key={level.id} className="flex flex-col space-x-4 mb-4">
+                  <div className="grid grid-cols-3 gap-4">
+                    <div className="col-span-1">
+                      <Select
+                        value={level.delay}
+                        onValueChange={(value) =>
+                          updateEscalationLevel(level.id, "delay", value)
+                        }
+                      >
+                        <SelectTrigger className="w-full max-w-xs">
+                          <SelectValue placeholder="Select facility type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {facilityTypes.map((type, index) => (
+                            <SelectItem value={type.value} key={index}>
+                            {type.label}
+                          </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="col-span-2">
+                      <Select
+                        value={level.user}
+                        onValueChange={(value) =>
+                          updateEscalationLevel(level.id, "user", value)
+                        }
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select user" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="admin">Admin</SelectItem>
+                          <SelectItem value="supervisor">Supervisor</SelectItem>
+                          <SelectItem value="inspector">Inspector</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* Escalations section */}
           <div className="border rounded-lg">
             <div className="p-4 border-b">
@@ -179,12 +250,11 @@ const Page = () => {
                 </ol>
               </div>
               {escalationLevels.map((level) => (
-                <div
-                  key={level.id}
-                  className="flex flex-col space-x-4 mb-4"
-                >
+                <div key={level.id} className="flex flex-col space-x-4 mb-4">
                   <div className="flex justify-between items-center">
-                    <Label className={level.id > 1 ? "" : "mb-4"}>Level {level.id}</Label>
+                    <Label className={level.id > 1 ? "" : "mb-4"}>
+                      Level {level.id}
+                    </Label>
                     {level.id > 1 && (
                       <Button
                         variant="ghost"

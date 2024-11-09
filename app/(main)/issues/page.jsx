@@ -19,7 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
 import { db } from "@/lib/firebase";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, getDocs, updateDoc, doc } from "firebase/firestore";
 
 const tableConfigs = {
   issues: [
@@ -81,7 +81,35 @@ const Page = () => {
             assignees,
           };
         });
-        setIssues(issuesList);
+
+        const currentDate = new Date().toISOString().split("T")[0];
+        const updatedIssues = await Promise.all(
+          issuesList.map(async (issue) => {
+          const scheduleDate = new Date(issue.dueDate)
+            .toISOString()
+            .split("T")[0];
+          if (
+            scheduleDate < currentDate &&
+            issue.status !== "completed"
+          ) {
+            await updateDoc(doc(db, "issues", issue.id), {
+              status: "past-due",
+            });
+            return { ...issue, status: "past-due" };
+          } else if (
+            scheduleDate === currentDate &&
+            issue.status !== "completed"
+          ) {
+            await updateDoc(doc(db, "issues", issue.id), {
+              status: "ongoing",
+            });
+            return { ...issue, status: "ongoing" };
+          }
+          return issue;
+        })
+      );
+
+      setIssues(updatedIssues);
       } catch (error) {
         console.error("Error fetching issues:", error);
       } finally {
