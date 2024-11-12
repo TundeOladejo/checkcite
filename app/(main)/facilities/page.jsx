@@ -47,8 +47,14 @@ const Page = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
   const [facilities, setFacilities] = useState([]);
+  const [selectedType, setSelectedType] = useState("");
 
   const { addFacilityConfigs } = AddDataConfigs();
+  const filterByOptions = [
+    { value: "active", label: "Active" },
+    { value: "inactive", label: "Inactive" },
+    { value: "maintenance", label: "Maintenance" }
+  ];
 
   const fetchFacilities = async () => {
     const querySnapshot = await getDocs(collection(db, "facilities"));
@@ -69,6 +75,7 @@ const Page = () => {
   }, []);
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
+  const handleTypeChange = (type) => setSelectedType(type);
 
   const filteredData = {
     facilities: facilities.filter(
@@ -79,24 +86,14 @@ const Page = () => {
         facility.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
         facility.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
         facility.status.toLowerCase().includes(searchTerm.toLowerCase())
-    ),
+    )
+    .filter((facility) => !selectedType || facility.status === selectedType)
   };
 
   const handleAddFacility = async (facilityData) => {
     await addDoc(collection(db, "facilities"), facilityData);
     fetchFacilities();
   };
-
-  // const handleUpdate = async (updatedData) => {
-  //   try {
-  //     const { id, ...data } = updatedData; // Assuming 'id' is part of the data
-  //     await setDoc(doc(db, "facilities", id), data, { merge: true });
-  //     fetchFacilities(); // Refresh the data
-  //   } catch (error) {
-  //     console.error("Error updating document: ", error);
-  //     toast.error("Failed to update facility. Please try again.");
-  //   }
-  // };
 
   const handleUpdate = async (updatedData) => {
     if (!updatedData || !updatedData.id) return;
@@ -159,18 +156,37 @@ const Page = () => {
               <Button variant="outline" size="xl">
                 <IoFilterOutline className="h-6 w-6 md:hidden" />
                 <span className="sr-only sm:not-sr-only sm:whitespace-nowrap text-sm font-bold ">
-                  Filter by:
+                  Filter by{" "}
+                  <span className="text-[#D22779]">
+                    {selectedType
+                      ? filterByOptions.find(
+                          (opt) => opt.value === selectedType
+                        ).label
+                      : "Status"}
+                  </span>
                 </span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Filter by</DropdownMenuLabel>
+              <DropdownMenuLabel>
+                Filter by <span className="text-[#D22779]">Status</span>
+              </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuCheckboxItem checked>
-                Active
+              <DropdownMenuCheckboxItem
+                onClick={() => handleTypeChange("")}
+                checked={!selectedType}
+              >
+                All
               </DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem>Draft</DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem>Archived</DropdownMenuCheckboxItem>
+              {filterByOptions.map((option, index) => (
+                <DropdownMenuCheckboxItem
+                  key={index}
+                  onClick={() => handleTypeChange(option.value)}
+                  checked={selectedType === option.value}
+                >
+                  {option.label}
+                </DropdownMenuCheckboxItem>
+              ))}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

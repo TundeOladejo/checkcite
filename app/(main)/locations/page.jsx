@@ -45,9 +45,16 @@ const Page = () => {
   const [locations, setLocations] = useState([]);
   const [selectedLocation, setSelectedLocation] = useState(null); // For editing
   const [isEditMode, setIsEditMode] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false); // For handling submission state
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedType, setSelectedType] = useState("");
+
 
   const { addLocationConfigs } = AddDataConfigs();
+
+  const filterByOptions = [
+    // { value: "address", label: "Address" },
+    // { value: "state", label: "State" },
+  ];
 
   // Fetch locations from Firestore
   const fetchLocations = async () => {
@@ -69,13 +76,15 @@ const Page = () => {
   }, []);
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
+  const handleTypeChange = (type) => setSelectedType(type);
 
   const filteredData = {
     locations: locations.filter(
       (location) =>
         location.address.toLowerCase().includes(searchTerm.toLowerCase()) ||
         location.state.toLowerCase().includes(searchTerm.toLowerCase())
-    ),
+    )
+    .filter((location) => !selectedType || location.state === selectedType),
   };
 
   const handleAddLocation = async (locationData) => {
@@ -169,19 +178,38 @@ const Page = () => {
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="xl">
                 <IoFilterOutline className="h-6 w-6 md:hidden" />
-                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap text-sm font-bold">
-                  Filter by:
+                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap text-sm font-bold ">
+                  Filter by{" "}
+                  <span className="text-[#D22779]">
+                    {selectedType
+                      ? filterByOptions.find(
+                          (opt) => opt.value === selectedType
+                        ).label
+                      : "Status"}
+                  </span>
                 </span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Filter by</DropdownMenuLabel>
+              <DropdownMenuLabel>
+                Filter by <span className="text-[#D22779]">Status</span>
+              </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuCheckboxItem checked>
-                Active
+              <DropdownMenuCheckboxItem
+                onClick={() => handleTypeChange("")}
+                checked={!selectedType}
+              >
+                All
               </DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem>Draft</DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem>Archived</DropdownMenuCheckboxItem>
+              {filterByOptions.map((option, index) => (
+                <DropdownMenuCheckboxItem
+                  key={index}
+                  onClick={() => handleTypeChange(option.value)}
+                  checked={selectedType === option.value}
+                >
+                  {option.label}
+                </DropdownMenuCheckboxItem>
+              ))}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

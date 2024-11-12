@@ -37,15 +37,12 @@ const Page = () => {
   const { adminUserConfigs } = ActivityConfigs();
 
   const filterByOptions = [
-    { value: "security", label: "Security" },
-    { value: "equipment-appliances", label: "Equipment & Appliances" },
-    { value: "buildings-surroundings", label: "Buildings & Surroundings" },
-    { value: "personnel-ambience", label: "Personnel Ambience" },
-    {
-      value: "health-safety-environment",
-      label: "Health, Saftey & Environment",
-    },
-    { value: "general", label: "General" },
+    { value: "pending", label: "Pending" },
+    { value: "upcoming", label: "Upcoming" },
+    { value: "ongoing", label: "Ongoing" },
+    { value: "past-due", label: "Past Due" },
+    { value: "flagged", label: "Flagged" },
+    { value: "completed", label: "Completed" },
   ];
 
   const fetchInspections = async () => {
@@ -74,10 +71,7 @@ const Page = () => {
           const scheduleDate = new Date(inspection.schedule)
             .toISOString()
             .split("T")[0];
-          if (
-            scheduleDate < currentDate &&
-            inspection.status !== "completed"
-          ) {
+          if (scheduleDate < currentDate && inspection.status !== "completed") {
             await updateDoc(doc(db, "inspections", inspection.id), {
               status: "past-due",
             });
@@ -183,8 +177,8 @@ const Page = () => {
           inspection.schedule?.toLowerCase().includes(searchTerm.toLowerCase())
       )
       .filter(
-        (inspection) => !selectedType || inspection.type === selectedType
-      ), // Apply type filter
+        (inspection) => !selectedType || inspection.status === selectedType
+      ),
   };
 
   return (
@@ -235,14 +229,14 @@ const Page = () => {
                       ? filterByOptions.find(
                           (opt) => opt.value === selectedType
                         ).label
-                      : "Type"}
+                      : "Status"}
                   </span>
                 </span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>
-                Filter by <span className="text-[#D22779]">Type</span>
+                Filter by <span className="text-[#D22779]">Status</span>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuCheckboxItem
