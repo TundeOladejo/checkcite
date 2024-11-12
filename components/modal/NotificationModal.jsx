@@ -4,9 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Bell } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { db, messaging } from "@/lib/firebase";
+import { db } from "@/lib/firebase";
 import { doc, getDocs, collection, updateDoc } from "firebase/firestore";
-import { onMessage, getToken } from "firebase/messaging";
+// import { onMessage, getToken } from "firebase/messaging";
 import { formatTimeDifference } from "@/utils/formatTime";
 import { BsFillPhoneFill } from "react-icons/bs";
 
@@ -16,36 +16,36 @@ const NotificationModal = () => {
   const [unreadNotifications, setUnreadNotifications] = useState([]);
 
   // Request permission to receive notifications and get FCM token
-  useEffect(() => {
-    const requestPermission = async () => {
-      try {
-        const token = await getToken(messaging, {
-          vapidKey: process.env.NEXT_PUBLIC_FIREBASE_PUBLIC_VAPID_KEY,
-        });
-        console.log("FCM Token:", token);
-        // Store the token in the database if needed
-      } catch (error) {
-        console.error("Error getting token:", error);
-      }
-    };
+  // useEffect(() => {
+  //   const requestPermission = async () => {
+  //     try {
+  //       const token = await getToken(messaging, {
+  //         vapidKey: process.env.NEXT_PUBLIC_FIREBASE_PUBLIC_VAPID_KEY,
+  //       });
+  //       console.log("FCM Token:", token);
+  //       // Store the token in the database if needed
+  //     } catch (error) {
+  //       console.error("Error getting token:", error);
+  //     }
+  //   };
 
-    requestPermission();
+  //   requestPermission();
 
-    // Listen for incoming messages
-    onMessage(messaging, (payload) => {
-      const { title, body } = payload.notification;
-      const { type } = payload.data;
+  //   // Listen for incoming messages
+  //   // onMessage(messaging, (payload) => {
+  //   //   const { title, body } = payload.notification;
+  //   //   const { type } = payload.data;
 
-      setNotifications((prev) => [
-        ...prev,
-        { id: payload.messageId, title, description: body, type, read: false },
-      ]);
-      setUnreadNotifications((prev) => [
-        ...prev,
-        { id: payload.messageId, title, description: body, type, read: false },
-      ]);
-    });
-  }, []);
+  //   //   setNotifications((prev) => [
+  //   //     ...prev,
+  //   //     { id: payload.messageId, title, description: body, type, read: false },
+  //   //   ]);
+  //   //   setUnreadNotifications((prev) => [
+  //   //     ...prev,
+  //   //     { id: payload.messageId, title, description: body, type, read: false },
+  //   //   ]);
+  //   // });
+  // }, []);
 
   // Fetch notifications from Firestore
   const fetchNotifications = async () => {

@@ -12,7 +12,7 @@ import { SlPeople } from "react-icons/sl";
 import MainHeader from "@/components/MainHeader";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useNotification } from "../../lib/useNotification";
+// import { useNotification } from "../../lib/useNotification";
 
 const navLinks = [
   {
@@ -109,7 +109,7 @@ export default function Layout({ params, children }) {
     }
   }, []);
 
-  useNotification(userEmail);
+  // useNotification(userEmail);
 
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
