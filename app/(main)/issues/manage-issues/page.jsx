@@ -1,5 +1,5 @@
 "use client";
-
+import { useEffect } from "react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,24 +11,45 @@ import {
   SelectLabel,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Command,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { db } from "@/lib/firebase";
+import {
+  doc,
+  collection,
+  where,
+  query,
+  addDoc,
+  getDocs,
+} from "firebase/firestore";
+import { toast } from "sonner";
 
 const Page = () => {
-  const facilityTypes =  [
+  const [facilities, setFacilities] = useState([]);
+  const [allAssignees, setAllAssignees] = useState([]);
+  const [rowAssignees, setRowAssignees] = useState(
+    Array(5).fill({ facilityType: null, assignees: [], selectedOptions: [] })
+  );
+  const [selectedCategory, setSelectedCategory] = useState("");
+
+  const facilityTypes = [
     { value: "branch", label: "Branch" },
     { value: "charge-station", label: "Charge Station" },
     { value: "swap-station", label: "Swap Station" },
     { value: "head-office", label: "Head Office" },
     { value: "cafe-one", label: "Cafe One" },
-  ]
-  const [resolutionLevels, setResolutionLevels] = useState([
-    { type: "Branch" },
-    { type: "Charge Station" },
-    { type: "Swap Station" },
-    { type: "Head Office" },
-    { type: "Cafe One" },
-  ]);
+  ];
   const [escalationLevels, setEscalationLevels] = useState([
     { id: 1, delay: "Immediately", user: "" },
     { id: 2, delay: "After 3 hours", user: "" },
@@ -44,6 +65,104 @@ const Page = () => {
     setEscalationLevels([...escalationLevels, newLevel]);
   };
 
+  const [slaTarget, setSlaTarget] = useState({
+    taskViewDays: "00",
+    taskViewHours: "00",
+    taskViewMinutes: "15",
+    resolutionDays: "01",
+    resolutionHours: "00",
+    resolutionMinutes: "00",
+  });
+
+  const [reminder, setReminder] = useState({
+    taskViewDays: "00",
+    taskViewHours: "00",
+    taskViewMinutes: "10",
+    resolutionDays: "00",
+    resolutionHours: "08",
+    resolutionMinutes: "00",
+  });
+
+  const handleSlaChange = (field, value) => {
+    setSlaTarget((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleReminderChange = (field, value) => {
+    setReminder((prev) => ({ ...prev, [field]: value }));
+  };
+  const rolesHierarchy = ["inspector", "supervisor", "admin"];
+
+  useEffect(() => {
+    const getAssignees = async () => {
+      try {
+        const q = query(
+          collection(db, "invites"),
+          where("role", "!=", "vendor")
+        );
+        const facilitySnapshot = await getDocs(collection(db, "facilities"));
+        const facilityData = facilitySnapshot.docs.reduce((acc, doc) => {
+          acc[doc.id] = { type: doc.data().type };
+          return acc;
+        }, {});
+
+        const querySnapshot = await getDocs(q);
+        const assigneesData = querySnapshot.docs.map((doc) => {
+          const facilitiesWithTypes = (doc.data().facilities || []).map(
+            (facilityId) => ({
+              id: facilityId.name,
+              type: facilityData[facilityId.value]?.type || "Unknown",
+            })
+          );
+
+          return {
+            value: doc.id,
+            label: doc.data().name || doc.data().email,
+            facilities: facilitiesWithTypes,
+          };
+        });
+
+        setAllAssignees(assigneesData);
+      } catch (error) {
+        console.error("Error fetching assignees:", error);
+      }
+    };
+
+    getAssignees();
+  }, []);
+
+  const updateRowFacilityType = (index, facilityType) => {
+    const filteredAssignees = allAssignees.filter((assignee) =>
+      assignee.facilities.some((facility) => facility.type === facilityType)
+    );
+    setRowAssignees((prevRowAssignees) => {
+      const updatedRowAssignees = [...prevRowAssignees];
+      updatedRowAssignees[index] = {
+        ...updatedRowAssignees[index],
+        facilityType,
+        assignees: filteredAssignees,
+      };
+      return updatedRowAssignees;
+    });
+  };
+
+  const selectedTypes = rowAssignees
+    .map((row) => row.facilityType)
+    .filter((type) => type !== null);
+
+  const toggleAssigneeSelection = (rowIndex, assignee) => {
+    setRowAssignees((prevRowState) => {
+      const newRowState = [...prevRowState];
+      const row = newRowState[rowIndex];
+      const selectedOptions = row.selectedOptions.some(
+        (a) => a.value === assignee.value
+      )
+        ? row.selectedOptions.filter((a) => a.value !== assignee.value)
+        : [...row.selectedOptions, assignee];
+      newRowState[rowIndex] = { ...row, selectedOptions };
+      return newRowState;
+    });
+  };
+
   const removeEscalationLevel = (id) => {
     // Filter out the level to be removed
     const updatedLevels = escalationLevels.filter((level) => level.id !== id);
@@ -56,6 +175,7 @@ const Page = () => {
 
     setEscalationLevels(reassignedLevels);
   };
+
   const updateEscalationLevel = (id, field, value) => {
     setEscalationLevels(
       escalationLevels.map((level) =>
@@ -64,12 +184,48 @@ const Page = () => {
     );
   };
 
+  const getAvailableRoles = (levelId) => {
+    if (levelId === 1) return rolesHierarchy;
+    if (levelId === 2) return rolesHierarchy.slice(1);
+    if (levelId >= 3) return rolesHierarchy.slice(2);
+  };
+
+  const handleCategoryChange = (value) => {
+    setSelectedCategory(value); // Capture issue category
+  };
+
+  const saveEscalations = async () => {
+    try {
+      const escalationData = {
+        category: selectedCategory,
+        target: slaTarget,
+        reminder,
+        escalationLevels,
+        users: rowAssignees.map((row) => ({
+          facilityType: row.facilityType,
+          assignees: row.selectedOptions.map((assignee) => assignee.value),
+        })),
+      };
+      await setDoc(
+        doc(collection(db, "escalations"), "current"),
+        escalationData
+      );
+      toast.success("Changes saved successfully!");
+    } catch (error) {
+      console.error("Error saving escalations:", error);
+      toast.error("Failed to save changes.");
+    }
+  };
+
   return (
     <section>
       <div className="container">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="md:col-span-2">
-            <Select>
+            <Select
+              value={selectedCategory}
+              onValueChange={handleCategoryChange}
+            >
               <SelectTrigger className="w-full max-w-xs">
                 <SelectValue placeholder="Select issue category" />
               </SelectTrigger>
@@ -96,7 +252,11 @@ const Page = () => {
 
           <div className="">
             <div className="flex justify-between md:justify-end gap-4">
-              <Button className="bg-[#D22779]" size="xl">
+              <Button
+                className="bg-[#D22779]"
+                size="xl"
+                onClick={saveEscalations}
+              >
                 Save Changes
               </Button>
               <Button variant="outline" size="xl">
@@ -119,20 +279,68 @@ const Page = () => {
             <div className="space-y-4 p-4">
               <div className="flex items-center space-x-4 text-sm">
                 <Label>An assignee must open and view their task within</Label>
-                <Input type="text" className="w-10 h-10 p-2" placeholder="00" />
+                <Input
+                  type="text"
+                  className="w-10 h-10 p-2"
+                  placeholder="00"
+                  value={slaTarget.taskViewDays}
+                  onChange={(e) =>
+                    handleSlaChange("taskViewDays", e.target.value)
+                  }
+                />
                 <Label>day(s)</Label>
-                <Input type="text" className="w-10 h-10 p-2" placeholder="00" />
+                <Input
+                  type="text"
+                  className="w-10 h-10 p-2"
+                  placeholder="00"
+                  value={slaTarget.taskViewHours}
+                  onChange={(e) =>
+                    handleSlaChange("taskViewHours", e.target.value)
+                  }
+                />
                 <Label>hour(s)</Label>
-                <Input type="text" className="w-10 h-10 p-2" placeholder="15" />
+                <Input
+                  type="text"
+                  className="w-10 h-10 p-2"
+                  placeholder="15"
+                  value={slaTarget.taskViewMinutes}
+                  onChange={(e) =>
+                    handleSlaChange("taskViewMinutes", e.target.value)
+                  }
+                />
                 <Label>minute(s).</Label>
               </div>
               <div className="flex items-center space-x-4 text-sm">
                 <Label>Resolution must be provided within</Label>
-                <Input type="text" className="w-10 h-10 p-2" placeholder="01" />
+                <Input
+                  type="text"
+                  className="w-10 h-10 p-2"
+                  placeholder="01"
+                  value={slaTarget.resolutionDays}
+                  onChange={(e) =>
+                    handleSlaChange("resolutionDays", e.target.value)
+                  }
+                />
                 <Label>day(s)</Label>
-                <Input type="text" className="w-10 h-10 p-2" placeholder="00" />
+                <Input
+                  type="text"
+                  className="w-10 h-10 p-2"
+                  placeholder="00"
+                  value={slaTarget.resolutionHours}
+                  onChange={(e) =>
+                    handleSlaChange("resolutionHours", e.target.value)
+                  }
+                />
                 <Label>hour(s)</Label>
-                <Input type="text" className="w-10 h-10 p-2" placeholder="00" />
+                <Input
+                  type="text"
+                  className="w-10 h-10 p-2"
+                  placeholder="00"
+                  value={slaTarget.resolutionMinutes}
+                  onChange={(e) =>
+                    handleSlaChange("resolutionMinutes", e.target.value)
+                  }
+                />
                 <Label>minute(s).</Label>
               </div>
             </div>
@@ -151,20 +359,68 @@ const Page = () => {
                 <Label>
                   When the SLA for opening and viewing task is within
                 </Label>
-                <Input type="text" className="w-10 h-10 p-2" placeholder="00" />
+                <Input
+                  type="text"
+                  className="w-10 h-10 p-2"
+                  placeholder="00"
+                  value={reminder.taskViewDays}
+                  onChange={(e) =>
+                    handleReminderChange("taskViewDays", e.target.value)
+                  }
+                />
                 <Label>day(s)</Label>
-                <Input type="text" className="w-10 h-10 p-2" placeholder="00" />
+                <Input
+                  type="text"
+                  className="w-10 h-10 p-2"
+                  placeholder="00"
+                  value={reminder.taskViewHours}
+                  onChange={(e) =>
+                    handleReminderChange("taskViewHours", e.target.value)
+                  }
+                />
                 <Label>hour(s)</Label>
-                <Input type="text" className="w-10 h-10 p-2" placeholder="10" />
+                <Input
+                  type="text"
+                  className="w-10 h-10 p-2"
+                  placeholder="10"
+                  value={reminder.taskViewMinutes}
+                  onChange={(e) =>
+                    handleReminderChange("taskViewMinutes", e.target.value)
+                  }
+                />
                 <Label>minute(s)</Label>
               </div>
               <div className="flex items-center space-x-4 text-sm">
                 <Label>When the SLA for task resolution is within</Label>
-                <Input type="text" className="w-10 h-10 p-2" placeholder="00" />
+                <Input
+                  type="text"
+                  className="w-10 h-10 p-2"
+                  placeholder="00"
+                  value={reminder.resolutionDays}
+                  onChange={(e) =>
+                    handleReminderChange("resolutionDays", e.target.value)
+                  }
+                />
                 <Label>day(s)</Label>
-                <Input type="text" className="w-10 h-10 p-2" placeholder="08" />
+                <Input
+                  type="text"
+                  className="w-10 h-10 p-2"
+                  placeholder="08"
+                  value={reminder.resolutionHours}
+                  onChange={(e) =>
+                    handleReminderChange("resolutionHours", e.target.value)
+                  }
+                />
                 <Label>hour(s)</Label>
-                <Input type="text" className="w-10 h-10 p-2" placeholder="00" />
+                <Input
+                  type="text"
+                  className="w-10 h-10 p-2"
+                  placeholder="00"
+                  value={reminder.resolutionMinutes}
+                  onChange={(e) =>
+                    handleReminderChange("resolutionMinutes", e.target.value)
+                  }
+                />
                 <Label>minute(s)</Label>
               </div>
             </div>
@@ -181,49 +437,101 @@ const Page = () => {
               </p>
             </div>
             <div className="p-4">
-              {resolutionLevels.map((level) => (
-                <div key={level.id} className="flex flex-col space-x-4 mb-4">
-                  <div className="grid grid-cols-3 gap-4">
-                    <div className="col-span-1">
-                      <Select
-                        value={level.delay}
-                        onValueChange={(value) =>
-                          updateEscalationLevel(level.id, "delay", value)
-                        }
-                      >
-                        <SelectTrigger className="w-full max-w-xs">
-                          <SelectValue placeholder="Select facility type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {facilityTypes.map((type, index) => (
-                            <SelectItem value={type.value} key={index}>
-                            {type.label}
-                          </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+              <div className="flex flex-col space-x-4 mb-4">
+                <div className="grid grid-rows-5 gap-4">
+                  {rowAssignees.map((row, rowIndex) => (
+                    <div key={rowIndex} className="grid grid-cols-3 gap-4">
+                      <div className="col-span-1">
+                        <Select
+                          onValueChange={(value) => {
+                            updateRowFacilityType(rowIndex, value);
+                          }}
+                        >
+                          <SelectTrigger className="w-full max-w-xs">
+                            <SelectValue placeholder="Select facility type" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {facilityTypes.map((type) => (
+                              <SelectItem
+                                value={type.value}
+                                key={type.value}
+                                disabled={selectedTypes.includes(type.value)}
+                              >
+                                {type.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
 
-                    <div className="col-span-2">
-                      <Select
-                        value={level.user}
-                        onValueChange={(value) =>
-                          updateEscalationLevel(level.id, "user", value)
-                        }
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select user" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="admin">Admin</SelectItem>
-                          <SelectItem value="supervisor">Supervisor</SelectItem>
-                          <SelectItem value="inspector">Inspector</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      <div className="col-span-2">
+                        <div>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button
+                                variant="outline"
+                                className="w-full h-12 justify-start text-sm"
+                              >
+                                {row.selectedOptions.length > 0 ? (
+                                  <div className="flex flex-wrap gap-1">
+                                    {row.selectedOptions
+                                      .slice(0, 2)
+                                      .map((option) => (
+                                        <span
+                                          key={option.value}
+                                          className="border border-rose-500 px-2 py-1 rounded"
+                                        >
+                                          {option.label}
+                                        </span>
+                                      ))}
+                                    {row.selectedOptions.length > 2 && (
+                                      <span className="border border-rose-500 px-2 py-1 rounded">
+                                        +{row.selectedOptions.length - 2}
+                                      </span>
+                                    )}
+                                  </div>
+                                ) : (
+                                  "Select users"
+                                )}
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent>
+                              <Command>
+                                <CommandInput placeholder="Search assignees..." />
+                                <CommandList>
+                                  {row.assignees.map((assignee) => (
+                                    <CommandItem
+                                      key={assignee.value}
+                                      onSelect={() =>
+                                        toggleAssigneeSelection(
+                                          rowIndex,
+                                          assignee
+                                        )
+                                      }
+                                    >
+                                      <div className="flex justify-between items-center w-full">
+                                        {assignee.label}
+                                        {row.selectedOptions.some(
+                                          (option) =>
+                                            option.value === assignee.value
+                                        ) && (
+                                          <span className="text-rose-500">
+                                            ✔
+                                          </span>
+                                        )}
+                                      </div>
+                                    </CommandItem>
+                                  ))}
+                                </CommandList>
+                              </Command>
+                            </PopoverContent>
+                          </Popover>
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  ))}
                 </div>
-              ))}
+              </div>
             </div>
           </div>
 
@@ -249,6 +557,7 @@ const Page = () => {
                   </li>
                 </ol>
               </div>
+
               {escalationLevels.map((level) => (
                 <div key={level.id} className="flex flex-col space-x-4 mb-4">
                   <div className="flex justify-between items-center">
@@ -291,19 +600,22 @@ const Page = () => {
                       </Select>
                     </div>
 
-                    <div className="col-span-2">
+                    <div key={level.id} className="col-span-2">
                       <Select
-                        value={level.user}
                         onValueChange={(value) =>
                           updateEscalationLevel(level.id, "user", value)
                         }
+                        value={level.user}
                       >
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select user" />
+                        <SelectTrigger className="w-full max-w-xs">
+                          <SelectValue placeholder="Select role for escalation level" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="Admin">Admin</SelectItem>
-                          <SelectItem value="Supervisor">Supervisor</SelectItem>
+                          {getAvailableRoles(level.id).map((role) => (
+                            <SelectItem key={role} value={role}>
+                              {role.charAt(0).toUpperCase() + role.slice(1)}
+                            </SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                     </div>

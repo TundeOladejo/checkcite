@@ -6,6 +6,7 @@ import { IoFilterOutline } from "react-icons/io5";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
 import Image from "next/image";
+import { toast } from "sonner";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -19,7 +20,7 @@ import TableComponent from "@/components/TableComponent";
 import AddDataModal from "@/components/modal/AddDataModal";
 import AddDataConfigs from "@/components/input-configs/AddDataConfigs";
 import { db } from "@/lib/firebase";
-import { collection, addDoc, getDocs, doc, deleteDoc } from "firebase/firestore";
+import { collection, addDoc, getDocs, doc, deleteDoc, updateDoc } from "firebase/firestore";
 
 const tableConfigs = {
   facilities: [
@@ -86,16 +87,30 @@ const Page = () => {
     fetchFacilities();
   };
 
+  // const handleUpdate = async (updatedData) => {
+  //   try {
+  //     const { id, ...data } = updatedData; // Assuming 'id' is part of the data
+  //     await setDoc(doc(db, "facilities", id), data, { merge: true });
+  //     fetchFacilities(); // Refresh the data
+  //   } catch (error) {
+  //     console.error("Error updating document: ", error);
+  //     toast.error("Failed to update facility. Please try again.");
+  //   }
+  // };
+
   const handleUpdate = async (updatedData) => {
+    if (!updatedData || !updatedData.id) return;
+    const facilityRef = doc(db, 'facilities', updatedData.id);
     try {
-      const { id, ...data } = updatedData; // Assuming 'id' is part of the data
-      await setDoc(doc(db, "facilities", id), data, { merge: true });
-      fetchFacilities(); // Refresh the data
+      // Update the document with the data from formData
+      await updateDoc(facilityRef, updatedData);
+      toast.success("Record updated successfully.");
+      await fetchFacilities();
     } catch (error) {
-      console.error("Error updating document: ", error);
+      console.error("Error updating document:", error);
       toast.error("Failed to update facility. Please try again.");
     }
-  };
+  }
 
   const handleDelete = async (row) => {
     const docRef = doc(db, "facilities", row.id); // Get the document reference using the row ID
@@ -170,6 +185,7 @@ const Page = () => {
             dataRows={filteredData.facilities}
             dataFields={tableModalConfigs.facilitiesFields}
             inputs={addFacilityConfigs}
+            handleUpdate={handleUpdate}
             handleDelete={handleDelete}
             hasAction={true}
             emptyStatusIcon={

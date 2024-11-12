@@ -12,6 +12,7 @@ import { SlPeople } from "react-icons/sl";
 import MainHeader from "@/components/MainHeader";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useNotification } from "../../lib/useNotification";
 
 const navLinks = [
   {
@@ -49,6 +50,7 @@ const navLinks = [
 export default function Layout({ params, children }) {
   const pathname = usePathname();
   const [userRole, setUserRole] = useState("");
+  const [userEmail, setUserEmail] = useState("");
 
   // State to manage filtered nav links
   const [filteredNavLinks, setFilteredNavLinks] = useState(navLinks);
@@ -56,6 +58,12 @@ export default function Layout({ params, children }) {
   useEffect(() => {
     // Fetch userRole from localStorage
     const storedUserRole = localStorage.getItem("userRole");
+    const storedUserEmail = localStorage.getItem("userRole");
+
+    if(storedUserEmail) {
+      setUserEmail(storedUserEmail);
+    }
+
     if (storedUserRole) {
       setUserRole(storedUserRole);
       updateNavLinks(storedUserRole); // Update nav links based on user role
@@ -87,6 +95,21 @@ export default function Layout({ params, children }) {
     });
     setFilteredNavLinks(filteredLinks); // Update state with filtered links
   };
+
+  useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker
+        .register("/firebase-messaging-sw.js")
+        .then((registration) => {
+          console.log("Service Worker registered:", registration);
+        })
+        .catch((error) => {
+          console.error("Service Worker registration failed:", error);
+        });
+    }
+  }, []);
+
+  useNotification(userEmail);
 
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">

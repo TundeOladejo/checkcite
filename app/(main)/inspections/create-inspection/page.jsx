@@ -24,7 +24,14 @@ import { useRouter } from "next/navigation";
 import DatePicker from "@/components/DatePicker";
 import { fetchFacilities } from "@/lib/fetchFacilities";
 import { db } from "@/lib/firebase";
-import { doc, collection, query, where, addDoc, getDocs } from "firebase/firestore";
+import {
+  doc,
+  collection,
+  query,
+  where,
+  addDoc,
+  getDocs,
+} from "firebase/firestore";
 import { toast } from "sonner";
 import checklists from "@/components/QuestionsBank";
 
@@ -261,7 +268,7 @@ const Page = () => {
     setFilteredQuestions((prevQuestions) =>
       prevQuestions.filter((_, i) => i !== index)
     );
-  }
+  };
 
   const handleSelectChange = (name, value) => {
     setFormValues((prevValues) => ({
@@ -340,7 +347,7 @@ const Page = () => {
             id: doc(collection(db, "inspections")).id, // Generate a unique Firestore ID for each question
             question,
             answerType: "Yes No",
-            type: formValues.category
+            type: formValues.category,
           })),
         ],
       };
@@ -374,7 +381,6 @@ const Page = () => {
       setLoading(false);
     }
   };
-
 
   const getVisibleTypes = (type) => {
     switch (type) {
@@ -518,7 +524,7 @@ const Page = () => {
               <p className="w-1/3">Answer Type</p>
             </div>
 
-            <Accordion type="multiple">
+            <Accordion type="multiple" defaultValue={[visibleTypes[0]]}>
               {visibleTypes.map((type) => (
                 <AccordionItem key={type} value={type}>
                   <AccordionTrigger className="p-4 bg-[#F1F2F3] hover:no-underline font-bold">
@@ -527,35 +533,38 @@ const Page = () => {
                   <AccordionContent>
                     <Table>
                       <TableBody>
-                        {filteredQuestions.length > 0 ? (
-                          filteredQuestions.map((question, index) => (
-                            <TableRow key={index} className="border-b">
-                              <TableCell className="w-2/3 pl-4 border-r">
-                                {question}
-                              </TableCell>
-                              <TableCell className="w-1/3">
-                                <span className="text-[#01B348] bg-[#F0FBF4] py-3 px-8 rounded-lg mr-3">
-                                  Yes
-                                </span>
-                                <span className="text-[#D22727] bg-[#FCF2F7] py-3 px-8 rounded-lg">
-                                  No
-                                </span>
-                              </TableCell>
+                        {filteredQuestions.length > 0
+                          ? filteredQuestions.map((question, index) => (
+                              <TableRow key={index} className="border-b">
+                                <TableCell className="w-2/3 pl-4 border-r">
+                                  {question}
+                                </TableCell>
+                                <TableCell className="w-1/3">
+                                  <span className="text-[#01B348] bg-[#F0FBF4] py-3 px-8 rounded-lg mr-3">
+                                    Yes
+                                  </span>
+                                  <span className="text-[#D22727] bg-[#FCF2F7] py-3 px-8 rounded-lg">
+                                    No
+                                  </span>
+                                </TableCell>
 
-                              <TableCell className="w-1/4">
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  onClick={() =>
-                                    handleDeleteChecklist(index, formValues.category)
-                                  }
-                                >
-                                  <RiDeleteBin6Line className="text-red-600" />
-                                </Button>
-                              </TableCell>
-                            </TableRow>
-                          ))
-                        ) : null}
+                                <TableCell className="w-1/4">
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() =>
+                                      handleDeleteChecklist(
+                                        index,
+                                        formValues.category
+                                      )
+                                    }
+                                  >
+                                    <RiDeleteBin6Line className="text-red-600" />
+                                  </Button>
+                                </TableCell>
+                              </TableRow>
+                            ))
+                          : null}
                         {entries[type].map((entry) => (
                           <TableRow key={entry.id} className="border-b">
                             <TableCell className="w-2/3 pl-4 border-r">

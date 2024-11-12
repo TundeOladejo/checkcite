@@ -70,17 +70,18 @@ const Page = () => {
     setUsers(fetchedUsers);
   };
 
-  const handleUpdate = async (id, updatedData) => {
+  const handleUpdate = async (updatedData) => {
+    if (!updatedData || !updatedData.id) return;
+    const inviteRef = doc(db, 'invites', updatedData.id);
     try {
-      const userDoc = doc(db, "invites", id);
-      await updateDoc(userDoc, updatedData);
-      toast.success("User updated successfully!");
-      fetchUsers();
+      await updateDoc(inviteRef, updatedData);
+      toast.success("Record updated successfully.");
+      await fetchUsers();
     } catch (error) {
-      console.error("Error updating user:", error);
-      toast.error("Failed to update user");
+      console.error("Error updating document:", error);
+      toast.error("There was an error updating the record.");
     }
-  };
+  }
 
   const handleDelete = async (row) => {
     try {

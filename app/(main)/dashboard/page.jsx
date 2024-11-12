@@ -568,6 +568,7 @@ const Page = () => {
                 emptyStatusTitle="You haven’t assigned issues"
                 emptyStatusDescription="All assigned issues are found and managed here."
                 isSingleFacility={true}
+                itemsPerPage={5}
               />
             )}
           </div>
@@ -603,6 +604,7 @@ const Page = () => {
             emptyStatusTitle="You haven’t created inspections"
             emptyStatusDescription="All inspections you create can be seen and managed here."
             isSingleFacility={true}
+            itemsPerPage={5}
           />
         )}
       </div>

@@ -15,6 +15,7 @@ import {
   Select,
   SelectTrigger,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectValue,
 } from "@/components/ui/select";
@@ -67,7 +68,7 @@ const EditDataModal = ({
     }, {})
   );
   const [errors, setErrors] = useState({});
-  const [facilities, setFacilities] = useState([]);
+  const [selectedOptions, setSelectedOptions] = useState([]);
 
   // Prepopulate form with selectedRow data if available
   useEffect(() => {
@@ -104,46 +105,6 @@ const EditDataModal = ({
     setFormData({
       ...formData,
       [name]: value || "", // Ensure no undefined value
-    });
-  };
-
-  // Handle changes for ComboBox
-  const handleComboBoxChange = (selectedValue, name) => {
-    setFormData({
-      ...formData,
-      [name]: selectedValue,
-    });
-  };
-
-  const formatSelectedFacilities = (selectedFacilities) => {
-    if (selectedFacilities.length <= 2) {
-      return selectedFacilities.map(
-        (facility) =>
-          facilities.find((opt) => opt.value === facility)?.name || facility
-      );
-    }
-    const firstTwo = selectedFacilities
-      .slice(0, 2)
-      .map(
-        (facility) =>
-          facilities.find((opt) => opt.value === facility)?.name || facility
-      );
-    const remainingCount = selectedFacilities.length - 2;
-    return [...firstTwo, `+${remainingCount}`];
-  };
-
-  const handleFacilityChange = (facilityValue) => {
-    setFormData((prevData) => {
-      const selectedFacilities = prevData.facility || [];
-      const isSelected = selectedFacilities.includes(facilityValue);
-      const updatedFacilities = isSelected
-        ? selectedFacilities.filter((f) => f !== facilityValue)
-        : [...selectedFacilities, facilityValue];
-
-      return {
-        ...prevData,
-        facility: updatedFacilities,
-      };
     });
   };
 
@@ -214,69 +175,77 @@ const EditDataModal = ({
                           variant="outline"
                           className="w-full h-12 justify-start text-sm"
                         >
-                          {Array.isArray(formData["facilities"]) &&
-                          formData["facilities"].length > 0 ? (
+                          {selectedOptions.length > 0 ? (
                             <div className="flex flex-wrap gap-1">
-                              {formatSelectedFacilities(
-                                formData["facilities"]
-                              ).map((facility, index) => (
+                              {selectedOptions.slice(0, 2).map((value) => (
                                 <span
-                                  key={index}
+                                  key={value}
                                   className="border border-rose-500 px-2 py-1 rounded"
                                 >
-                                  {facility.name}{" "}
-                                  {/* Access the name property */}
+                                  {
+                                    input.comboBoxData.find(
+                                      (option) => option.value === value
+                                    )?.name
+                                  }
                                 </span>
                               ))}
+                              {selectedOptions.length > 2 && (
+                                <span className="border border-rose-500 px-2 py-1 rounded">
+                                  +{selectedOptions.length - 2}
+                                </span>
+                              )}
                             </div>
                           ) : (
-                            "Select facility"
+                            "Select options"
                           )}
                         </Button>
                       </PopoverTrigger>
 
                       <PopoverContent>
                         <Command>
-                          <CommandInput placeholder="Search facilities..." />
+                          <CommandInput placeholder="Search options..." />
                           <CommandList>
-                            <CommandEmpty>No facilities found.</CommandEmpty>
+                            <CommandEmpty>No options found.</CommandEmpty>
                             <CommandGroup>
-                              {Array.isArray(formData["facilities"]) ? (
-                                formData["facilities"].map((facility) => (
-                                  <CommandItem
-                                    key={facility.value}
-                                    onSelect={() => {
-                                      const selected = formData[
-                                        "facilities"
-                                      ].includes(facility.value);
-                                      const updatedFacilities = selected
-                                        ? formData["facilities"].filter(
-                                            (f) => f !== facility.value
-                                          )
-                                        : [
-                                            ...formData["facilities"],
-                                            facility.value,
-                                          ];
-                                      handleFacilityChange(
-                                        index,
-                                        updatedFacilities
-                                      );
-                                    }}
-                                  >
-                                    <div className="flex justify-between items-center w-full">
-                                      {facility.name}{" "}
-                                      {/* Ensure this is a string */}
-                                      {formData[input.name].includes(
-                                        facility.value
-                                      ) && (
-                                        <span className="text-rose-500">✔</span>
-                                      )}
-                                    </div>
-                                  </CommandItem>
-                                ))
-                              ) : (
-                                <p>No facilities available</p>
-                              )}
+                              {input.comboBoxData.map((option) => (
+                                <CommandItem
+                                  key={option.value}
+                                  onSelect={() => {
+                                    const isSelected = selectedOptions.includes(
+                                      option.value
+                                    );
+                                    const updatedOptions = isSelected
+                                      ? selectedOptions.filter(
+                                          (value) => value !== option.value
+                                        )
+                                      : [...selectedOptions, option.value];
+                                    const facilityDetails = updatedOptions.map(
+                                      (facilityValue) => {
+                                        const facility =
+                                          input.comboBoxData.find(
+                                            (opt) => opt.value === facilityValue
+                                          );
+                                        return {
+                                          name: facility?.name,
+                                          value: facilityValue,
+                                        };
+                                      }
+                                    );
+                                    setSelectedOptions(updatedOptions);
+                                    setFormData({
+                                      ...formData,
+                                      ["facilities"]: facilityDetails,
+                                    });
+                                  }}
+                                >
+                                  <div className="flex justify-between items-center w-full">
+                                    {option.name}
+                                    {selectedOptions.includes(option.value) && (
+                                      <span className="text-rose-500">✔</span>
+                                    )}
+                                  </div>
+                                </CommandItem>
+                              ))}
                             </CommandGroup>
                           </CommandList>
                         </Command>
@@ -289,15 +258,7 @@ const EditDataModal = ({
                       </p>
                     )}
                   </div>
-                ) : // <ComboBox
-                //   comboBoxData={input.comboBoxData}
-                //   searchQuery={formData[input.name]}
-                //   value={formData[input.name]} // Ensure the value is controlled
-                //   onSelect={(selectedValue) =>
-                //     handleComboBoxChange(selectedValue, input.name)
-                //   }
-                // />
-                input.type === "textarea" ? (
+                ) : input.type === "textarea" ? (
                   <div className="my-2">
                     <textarea
                       id={input.id}

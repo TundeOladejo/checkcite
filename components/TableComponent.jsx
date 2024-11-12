@@ -74,6 +74,7 @@ export default function TableComponent({
   emptyStatusIcon,
   emptyStatusTitle,
   emptyStatusDescription,
+  itemsPerPage = 10,
   userRole,
   isSingleFacility,
   isIssueTable = false,
@@ -86,7 +87,6 @@ export default function TableComponent({
   const [viewIssueModalOpen, setViewIssueModalOpen] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const itemsPerPage = 10;
   const router = useRouter(); // Initialize the router
 
   const totalPages = Math.ceil(dataRows.length / itemsPerPage);
@@ -137,8 +137,8 @@ export default function TableComponent({
   };
 
   const confirmDelete = () => {
-    handleDelete(selectedRow); // Call the delete handler
-    setIsDialogOpen(false);    // Close the dialog
+    handleDelete(selectedRow);
+    setIsDialogOpen(false);
   };
 
   // Function to determine status styling
@@ -282,7 +282,7 @@ export default function TableComponent({
                                 {row[item.key].split("@")[0]}
                               </span>
                               <span
-                                className="text-sm text-gray-500 truncate"
+                                className="text-sm text-gray-500 truncate lowercase"
                                 title={row[item.key]}
                               >
                                 {row[item.key]}

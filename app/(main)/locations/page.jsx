@@ -20,6 +20,7 @@ import AddDataModal from "@/components/modal/AddDataModal";
 import AddDataConfigs from "@/components/input-configs/AddDataConfigs";
 import { db } from "@/lib/firebase";
 import { collection, addDoc, getDocs, doc, deleteDoc, updateDoc } from "firebase/firestore";
+import { toast } from "sonner";
 
 const tableConfigs = {
   locations: [
@@ -103,6 +104,23 @@ const Page = () => {
     setIsEditMode(true);
   };
 
+  const handleUpdate = async (updatedData) => {
+    if (!updatedData || !updatedData.id) return;
+    const locationRef = doc(db, 'locations', updatedData.id);
+    try {
+      setIsSubmitting(true);
+      // Update the document with the data from formData
+      await updateDoc(locationRef, updatedData);
+      toast.success("Record updated successfully.");
+      await fetchLocations();
+    } catch (error) {
+      console.error("Error updating document:", error);
+      toast.error("There was an error updating the record.");
+    } finally {
+      setIsSubmitting(false); // Reset submitting state
+    }
+  }
+
   const handleDelete = async (row) => {
     const docRef = doc(db, "locations", row.id); // Get the document reference using the row ID
     await deleteDoc(docRef); // Delete the document from Firestore
@@ -179,6 +197,7 @@ const Page = () => {
             inputs={addLocationConfigs}
             dataFields={tableModalConfigs.locationsFields}
             handleDelete={handleDelete}
+            handleUpdate={handleUpdate}
             onEditModalSubmit={handleEdit}
             hasAction={true}
             emptyStatusIcon={

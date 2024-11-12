@@ -150,7 +150,7 @@ const checklists = [
         ],
       },
       {
-        type: "personnel-Ambience",
+        type: "personnel-ambience",
         questions: [
           "Are customer service representatives presentable?",
           "Are staff knowledgeable?",

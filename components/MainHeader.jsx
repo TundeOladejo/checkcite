@@ -22,6 +22,7 @@ import {
   getDocs,
 } from "firebase/firestore";
 import { app } from "@/lib/firebase";
+import NotificationModal from "./modal/NotificationModal";
 
 const MainHeader = ({ data }) => {
   const pathname = usePathname();
@@ -35,6 +36,12 @@ const MainHeader = ({ data }) => {
   const logout = () => {
     localStorage.clear();
     router.push("/login");
+  };
+
+  const handleViewNotifications = (questionId, category) => {
+    setSelectedQuestionId(questionId);
+    setSelectedCategory(category);
+    setShowAssignTaskModal(true);
   };
 
   useEffect(() => {
@@ -110,14 +117,7 @@ const MainHeader = ({ data }) => {
         </div>
 
         <div className="border-r p-1">
-          <Button
-            variant="outline"
-            size="icon"
-            className="hidden md:flex ml-auto h-8 w-8 border-none rounded-none p-1 shadow-none"
-          >
-            <Bell className="h-5 w-5" />
-            <span className="sr-only">Toggle notifications</span>
-          </Button>
+          <NotificationModal />
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
