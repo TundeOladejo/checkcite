@@ -84,6 +84,7 @@ const InspectionContent = () => {
           const completedData = completedDocSnap.data();
           setAnswers(completedData.answers || {});
           setNotes(completedData.notes || {});
+          setSavedNotes(completedData.savedNotes || {});
           setImages(completedData.images || {});
           setFlaggedIssues(completedData.flaggedIssues || []);
           setScore(completedData.score || 0);
@@ -240,6 +241,7 @@ const InspectionContent = () => {
           inspectionId,
           answers,
           notes,
+          savedNotes,
           images,
           flaggedIssues,
           score,
