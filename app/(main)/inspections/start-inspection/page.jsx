@@ -166,35 +166,35 @@ const InspectionContent = () => {
 
   const handleImageChange = async (questionId, event) => {
     toast.success("Image uploaded successfully.");
-    // const file = event.target.files[0];
-    // if (file) {
-    //   try {
-    //     const storageRef = ref(
-    //       storage,
-    //       `inspection-images/${inspectionId}/${questionId}-${file.name}`
-    //     );
+    const file = event.target.files[0];
+    if (file) {
+      try {
+        const storageRef = ref(
+          storage,
+          `inspection-images/${inspectionId}/${questionId}-${file.name}`
+        );
 
-    //     // Upload the file to Firebase Storage
-    //     await uploadBytes(storageRef, file);
+        // Upload the file to Firebase Storage
+        await uploadBytes(storageRef, file);
 
-    //     // Get the download URL for the uploaded file
-    //     const fileUrl = await getDownloadURL(storageRef);
+        // Get the download URL for the uploaded file
+        const fileUrl = await getDownloadURL(storageRef);
 
-    //     setImages((prevImages) => ({
-    //       ...prevImages,
-    //       [questionId]: fileUrl, // Save URL instead of File
-    //     }));
+        setImages((prevImages) => ({
+          ...prevImages,
+          [questionId]: fileUrl, // Save URL instead of File
+        }));
 
-    //     // Display a success message to the user
-    //     toast.success("Image uploaded successfully.");
-    //   } catch (error) {
-    //     console.error("Error uploading image:", error);
-    //     toast.error("Failed to upload image.");
-    //   }
-    // } else {
-    //   console.error("No file selected for upload.");
-    //   toast.error("Please select a file to upload.");
-    // }
+        // Display a success message to the user
+        toast.success("Image uploaded successfully.");
+      } catch (error) {
+        console.error("Error uploading image:", error);
+        toast.error("Failed to upload image.");
+      }
+    } else {
+      console.error("No file selected for upload.");
+      toast.error("Please select a file to upload.");
+    }
   };
 
   // Function to calculate checklist score

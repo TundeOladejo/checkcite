@@ -32,7 +32,7 @@ import {
   addDoc,
   getDoc,
   getDocs,
-  setDoc
+  setDoc,
 } from "firebase/firestore";
 import { toast } from "sonner";
 import checklists from "@/components/QuestionsBank";
@@ -323,7 +323,10 @@ const Page = () => {
   };
 
   const getNextSerialNumber = async () => {
-    const counterRef = doc(collection(db, "metadata"), "inspectionSerialCounter");
+    const counterRef = doc(
+      collection(db, "metadata"),
+      "inspectionSerialCounter"
+    );
     const counterSnapshot = await getDoc(counterRef);
 
     let nextSerial = 1;
@@ -338,7 +341,7 @@ const Page = () => {
     await setDoc(counterRef, { lastSerial: nextSerial });
 
     return formattedSerial;
-  }
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -401,7 +404,7 @@ const Page = () => {
         },
         body: JSON.stringify({
           assignee: inspectionData.assignee.name,
-          dueDate: inspectionData.schedule
+          dueDate: inspectionData.schedule,
         }),
       });
 
@@ -419,22 +422,22 @@ const Page = () => {
       case "security":
         return ["security"];
       case "equipment-appliances":
-        return ["equipment-appliances"];
-      case "buildings-surroundings":
-        return ["buildings-surroundings"];
+        return ["equipment-&-appliances"];
+      case "buildings-&-surroundings":
+        return ["buildings-&-surroundings"];
       case "personnel-ambience":
-        return ["personnel-ambience"];
+        return ["personnel-&-ambience"];
       case "health-safety-environment":
-        return ["health-safety-environment"];
+        return ["health,-safety,-&-environment"];
       case "general":
         return ["general"];
       case "full-audit":
         return [
           "security",
-          "equipment-appliances",
-          "buildings-surroundings",
-          "personnel-ambience",
-          "health-safety-environment",
+          "equipment-&-appliances",
+          "buildings-&-surroundings",
+          "personnel-&-ambience",
+          "health,-safety,-&-environment",
           "general",
         ];
       default:
@@ -556,7 +559,11 @@ const Page = () => {
               <p className="w-1/3">Answer Type</p>
             </div>
 
-            <Accordion type="multiple" defaultValue={[visibleTypes[0]]} collapsible={true}>
+            <Accordion
+              type="multiple"
+              defaultValue={[visibleTypes[0]]}
+              collapsible={true}
+            >
               {visibleTypes.map((type) => (
                 <AccordionItem key={type} value={type}>
                   <AccordionTrigger className="p-4 bg-[#F1F2F3] hover:no-underline font-bold">
