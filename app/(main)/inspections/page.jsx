@@ -24,6 +24,7 @@ import {
   query,
   where,
   updateDoc,
+  deleteDoc,
   doc,
 } from "firebase/firestore";
 
@@ -46,43 +47,36 @@ const Page = () => {
   ];
 
   const fetchInspections = async () => {
+    const role = localStorage.getItem("userRole");
+    const email = localStorage.getItem("userEmail");
+    setUserRole(role);
+    setUserEmail(email);
+
     try {
       const inspectionsCollection = collection(db, "inspections");
-      let inspectionsSnapshot;
-
-      if (userRole === "inspector") {
-        const q = query(
-          inspectionsCollection,
-          where("assignee.name", "==", userEmail)
-        );
-        inspectionsSnapshot = await getDocs(q);
-      } else {
-        inspectionsSnapshot = await getDocs(inspectionsCollection);
-      }
-
-      const inspectionsList = inspectionsSnapshot.docs.map((doc) => ({
+      const inspectionsSnapshot = await getDocs(inspectionsCollection);
+      let inspectionsList = inspectionsSnapshot.docs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
       }));
 
+      // Filter inspections if the user is an inspector
+      if (role === "inspector") {
+        inspectionsList = inspectionsList.filter(
+          (inspection) => inspection.assignee?.name === email
+        );
+      }
+
+      // Update inspection status based on the schedule date
       const currentDate = new Date().toISOString().split("T")[0];
       const updatedInspections = await Promise.all(
         inspectionsList.map(async (inspection) => {
-          const scheduleDate = new Date(inspection.schedule)
-            .toISOString()
-            .split("T")[0];
+          const scheduleDate = new Date(inspection.schedule).toISOString().split("T")[0];
           if (scheduleDate < currentDate && inspection.status !== "completed") {
-            await updateDoc(doc(db, "inspections", inspection.id), {
-              status: "past-due",
-            });
+            await updateDoc(doc(db, "inspections", inspection.id), { status: "past-due" });
             return { ...inspection, status: "past-due" };
-          } else if (
-            scheduleDate === currentDate &&
-            inspection.status !== "completed"
-          ) {
-            await updateDoc(doc(db, "inspections", inspection.id), {
-              status: "ongoing",
-            });
+          } else if (scheduleDate === currentDate && inspection.status !== "completed") {
+            await updateDoc(doc(db, "inspections", inspection.id), { status: "ongoing" });
             return { ...inspection, status: "ongoing" };
           }
           return inspection;
@@ -96,6 +90,7 @@ const Page = () => {
       setLoading(false);
     }
   };
+
 
   useEffect(() => {
     const role = localStorage.getItem("userRole");

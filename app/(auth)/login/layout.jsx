@@ -3,9 +3,9 @@ export default function LibraryLayout({ children }) {
   return (
     <div className="w-full grid lg:grid lg:min-h-screen lg:grid-cols-2">
       <section>{children}</section>
-      <div className="hidden bg-muted lg:block">
+      <div className="hidden bg-muted lg:block lg:p-4">
         <Image
-          src="/placeholder.svg"
+          src="/splashImg.jpg"
           alt="Image"
           width="1920"
           height="1080"

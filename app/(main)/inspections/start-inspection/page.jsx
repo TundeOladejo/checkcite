@@ -2,7 +2,7 @@
 import React, { useEffect, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { db } from "@/lib/firebase";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc, deleteDoc } from "firebase/firestore";
 import {
   Accordion,
   AccordionContent,
@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { IoCloudUpload } from "react-icons/io5";
+import { FaRegTrashAlt } from "react-icons/fa";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -44,7 +45,12 @@ const InspectionContent = () => {
   const [progress, setProgress] = useState({});
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [assignedEmails, setAssignedEmails] = useState({});
+  const [category, setCategory] = useState("");
+  const [comment, setComment] = useState("");
+  const [incidentComments, setIncidentComments] = useState([]);
   const [completedDocExists, setCompletedDocExists] = useState(false);
+  const [newNote, setNewNote] = useState("");
+  const [savedNotes, setSavedNotes] = useState([]);
   const [score, setScore] = useState(0);
   const router = useRouter();
   const storage = getStorage();
@@ -267,7 +273,9 @@ const InspectionContent = () => {
       // Update checklistData if an item is provided
       if (updatedChecklistItem) {
         checklistData.answers = checklistData.answers.map((item) =>
-          item.id === updatedChecklistItem.id ? { ...item, ...updatedChecklistItem } : item
+          item.id === updatedChecklistItem.id
+            ? { ...item, ...updatedChecklistItem }
+            : item
         );
         console.log("Updated checklistData:", checklistData);
       }
@@ -279,7 +287,8 @@ const InspectionContent = () => {
       setCompletedDocExists(true); // Set flag to true after initial save
 
       // Determine new status
-      const newStatus = checklistData.flaggedIssues?.length > 0 ? "flagged" : "completed";
+      const newStatus =
+        checklistData.flaggedIssues?.length > 0 ? "flagged" : "completed";
 
       // Update status in the inspections collection
       await setDoc(
@@ -305,7 +314,6 @@ const InspectionContent = () => {
       toast.error("Failed to save inspection checklist.");
     }
   };
-
 
   const getButtonStyle = (option, selectedValue) => {
     if (selectedValue === option) {
@@ -361,6 +369,50 @@ const InspectionContent = () => {
     return allAnsweredGoodOrYes || anyNoOrBadWithAssignedEmail;
   };
 
+  // Load saved notes from localStorage on component mount
+  useEffect(() => {
+    const notesFromStorage = localStorage.getItem("savedNotes");
+    if (notesFromStorage) {
+      setSavedNotes(JSON.parse(notesFromStorage));
+    }
+  }, []);
+
+  // Update localStorage whenever savedNotes changes
+  useEffect(() => {
+    localStorage.setItem("savedNotes", JSON.stringify(savedNotes));
+  }, [savedNotes]);
+
+  const saveNote = (id) => {
+    const note = notes[id];
+    if (note) {
+      setSavedNotes((prevNotes) => ({
+        ...prevNotes,
+        [id]: [...(prevNotes[id] || []), note], // Append the note for the specific question ID
+      }));
+      setNotes({ ...notes, [id]: "" }); // Clear the input field for this question
+    }
+  };
+
+  const deleteNote = (questionId, noteIndex) => {
+    setSavedNotes((prevNotes) => ({
+      ...prevNotes,
+      [questionId]: prevNotes[questionId].filter((_, i) => i !== noteIndex),
+    }));
+  };
+
+  // Handle incident logging
+  const logIncident = () => {
+    if (comment) {
+      setIncidentComments((prev) => [...prev, { category, comment }]);
+      setComment(""); // Clear comment box
+    }
+  };
+
+  // Handle incident deletion
+  const deleteIncident = (index) => {
+    setIncidentComments((prev) => prev.filter((_, i) => i !== index));
+  };
+
   const handleSubmit = () => {
     if (isInspectionComplete()) {
       saveInspectionChecklist(); // Call the save function when the checklist is complete
@@ -400,12 +452,17 @@ const InspectionContent = () => {
           </table>
 
           {/* Questions Accordion */}
-          <Accordion type="single" collapsible className="border-none mb-8">
+          <Accordion
+            type="multiple"
+            collapsible={true}
+            defaultValue={Object.keys(inspectionDetails.entries || {})[0]}
+            className="border-none mb-8"
+          >
             {Object.entries(inspectionDetails.entries || {})
               .filter(([, categoryQuestions]) => categoryQuestions.length > 0)
               .map(([category, categoryQuestions]) => (
                 <AccordionItem key={category} value={category}>
-                  <AccordionTrigger className="bg-[#F1F2F3] px-4 capitalize rounded-lg hover:no-underline">
+                  <AccordionTrigger className="bg-[#F1F2F3] px-4 capitalize rounded-lg hover:no-underline font-bold">
                     {category.replace(/-/g, " ")}
                     {loading || error ? null : !completedInspectionExists ? (
                       <span className="text-sm text-gray-600 ml-2">
@@ -507,13 +564,48 @@ const InspectionContent = () => {
                                 </div>
                               </TabsContent>
                               <TabsContent value="note">
+                                {Object.entries(savedNotes)
+                                  .filter(([key]) => key === question.id) // Filter to get the entry that matches question.id
+                                  .map(([questionId, notesArray]) => (
+                                    <div key={questionId}>
+                                      <ul>
+                                        {/* Show only the notes specific to the current questionId */}
+                                        {notesArray.length > 0 ? (
+                                          notesArray.map((note, index) => (
+                                            <li
+                                              key={index}
+                                              className="flex items-center gap-1"
+                                            >
+                                              {/* Delete button for removing a specific note */}
+                                              <Button
+                                                variant="icon"
+                                                className="text-[#D22779]"
+                                                onClick={() =>
+                                                  deleteNote(questionId, index)
+                                                } // Delete note for specific question
+                                              >
+                                                <FaRegTrashAlt />
+                                              </Button>
+                                              <span>{note}</span>
+                                            </li>
+                                          ))
+                                        ) : (
+                                          <p className="p-2">
+                                            No note(s) added
+                                          </p> // Display message if no notes exist for the question
+                                        )}
+                                      </ul>
+                                    </div>
+                                  ))}
+
                                 <Textarea
                                   placeholder="Write comment..."
+                                  value={notes[question.id] || ""}
                                   onChange={(e) =>
-                                    handleNoteChange(
-                                      question.id,
-                                      e.target.value
-                                    )
+                                    setNotes({
+                                      ...notes,
+                                      [question.id]: e.target.value,
+                                    })
                                   }
                                 />
                               </TabsContent>
@@ -524,40 +616,17 @@ const InspectionContent = () => {
                         {(answers[question.id] === "No" ||
                           answers[question.id] === "Bad") && (
                           <div className="flex">
-                            {assignedEmails[question.id] ? ( // Display assigned emails if they exist
-                              <div className="flex w-full justify-between mt-4 gap-2">
-                                <p className="flex gap-2">
-                                  <span className="text-gray-700">
-                                    Assigned to
-                                  </span>
-                                  <span className="capitalize">
-                                    {assignedEmails[question.id]
-                                      .map((email) => email.name)
-                                      .join(", ")}
-                                  </span>
-                                </p>
-
-                                <p>
-                                  <span className="px-4 py-2 rounded-lg border text-[#D49502] bg-[#FEFAF0] border-[#FDF4E0]">
-                                    Pending
-                                  </span>
-                                </p>
-                              </div>
-                            ) : (
-                              <div className="flex w-full justify-end">
-                                <Button
-                                  className="mt-4 bg-[#D22779] text-white"
-                                  onClick={() =>
-                                    handleAssignTask(question.id, category)
-                                  }
-                                  disabled={
-                                    !notes[question.id] && !images[question.id]
-                                  }
-                                >
-                                  Assign Task
-                                </Button>
-                              </div>
-                            )}
+                            <div className="flex w-full justify-end">
+                              <Button
+                                className="mt-4 bg-[#D22779] text-white"
+                                onClick={() => saveNote(question.id)}
+                                disabled={
+                                  !notes[question.id] && !images[question.id]
+                                }
+                              >
+                                Save
+                              </Button>
+                            </div>
                           </div>
                         )}
                       </div>
@@ -565,6 +634,87 @@ const InspectionContent = () => {
                   </AccordionContent>
                 </AccordionItem>
               ))}
+          </Accordion>
+
+          <Accordion type="single" collapsible className="border-none mb-8">
+            <AccordionItem value="report-incident">
+              <AccordionTrigger className="bg-[#F1F2F3] px-4 rounded-lg hover:no-underline font-bold">
+                Report an incident
+              </AccordionTrigger>
+              <AccordionContent className="p-4">
+                <div className="space-y-4">
+                  {/* Select Category */}
+                  <div>
+                    <select
+                      className="border p-2 rounded w-full capitalize"
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                    >
+                      <option value="">Select Incident Category</option>
+                      <option value={inspectionDetails["category"]}>
+                        {inspectionDetails["category"]}
+                      </option>
+                    </select>
+                  </div>
+
+                  {/* Comment Box with Photo Button */}
+                  <div>
+                    <Textarea
+                      placeholder="Add your comment here"
+                      value={comment}
+                      onChange={(e) => setComment(e.target.value)}
+                      className="mb-2"
+                    />
+                    <Button variant="link" className="mt-2">
+                      Add Image
+                    </Button>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex justify-end space-x-2">
+                    <Button variant="outline" onClick={() => setComment("")}>
+                      Cancel
+                    </Button>
+                    <Button
+                      className="bg-[#D22779] text-white"
+                      onClick={logIncident}
+                    >
+                      Log Incident
+                    </Button>
+                  </div>
+
+                  {/* Logged Incidents */}
+                  {incidentComments.length > 0 && (
+                    <ul className="mt-4 list-disc list-inside space-y-2">
+                      {incidentComments.map((incident, index) => (
+                        <li
+                          key={index}
+                          className="flex flex-col gap-2 p-4 rounded-lg bg-[#F9F9FA]"
+                        >
+                          <div>
+                            <strong className="capitalize">
+                              {incident.category}{" "}
+                            </strong>
+                            <br />
+                            {incident.comment}
+                          </div>
+                          <div>
+                            <Button
+                              variant="link"
+                              size="md"
+                              className="no-underline hover:no-underline text-[#D22779]"
+                              onClick={() => deleteIncident(index)}
+                            >
+                              Delete
+                            </Button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
           </Accordion>
         </div>
       </div>

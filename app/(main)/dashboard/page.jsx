@@ -127,7 +127,8 @@ const facilityTypes = [
   { name: "Branch", percentage: "84%", difference: "" },
   { name: "Charge Station", percentage: "88%", difference: "" },
   { name: "Swap Station", percentage: "80%", difference: "" },
-  { name: "POS", percentage: "76%", difference: "" },
+  { name: "Head Office", percentage: "76%", difference: "" },
+  { name: "Cafe One", percentage: "70%", difference: "" },
 ];
 
 const itemsDropdown = [
@@ -235,8 +236,10 @@ const Page = () => {
     fetchInspectionScores(); // Call the new function
   }, []);
 
-  const combinedData = inspections.map(inspection => {
-    const scoreData = inspectionScores.find(score => score.inspectionId === inspection.id); // Match score with inspection
+  const combinedData = inspections.map((inspection) => {
+    const scoreData = inspectionScores.find(
+      (score) => score.inspectionId === inspection.id
+    ); // Match score with inspection
     return {
       ...inspection,
       score: scoreData ? scoreData.score : "N/A", // Use N/A if score not found
@@ -331,9 +334,9 @@ const Page = () => {
                 className="border-[#D22779] text-[#D22779]"
                 size="xl"
               >
-                <Link href="/users/add-user">
+                <span>
                   <IoAdd className="h-5 w-5" /> Export Data
-                </Link>
+                </span>
               </Button>
             </div>
           </div>
@@ -342,9 +345,16 @@ const Page = () => {
 
       <div className="border rounded-md">
         <div className="flex flex-col mt-8 px-4">
-          <p>Overall quality score</p>
-          <div className="flex justify-between items-center">
-            <p className="font-bold text-5xl">82%</p>
+          <div className="flex justify-between">
+            <div>
+              <p className="text-xl font-semibold leading-6 text-gray-900">
+                Facility performance
+              </p>
+              <p className="mt-1 truncate text-sm md:text-md leading-5 text-gray-500">
+                An overview of the average inspection scores across all facility
+                types.
+              </p>
+            </div>
             <div className="flex gap-4">
               <Button variant="outline" className="text-sm">
                 Today
@@ -362,7 +372,19 @@ const Page = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 mt-10">
+        <div className="border-y flex mx-auto justify-center items-center px-4 py-10">
+          <div>
+            <p className="text-center">Overall quality score</p>
+            <div className="flex gap-2 items-end">
+              <p className="font-bold text-5xl">82%</p>
+              <span>
+                <Badge>from 78% last month</Badge>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 mt-10">
           {facilityTypes.map((facilityType, index) => (
             <div
               className={`${index > 0 ? "border-l" : ""} ${

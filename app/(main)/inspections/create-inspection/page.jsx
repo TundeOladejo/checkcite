@@ -524,7 +524,7 @@ const Page = () => {
               <p className="w-1/3">Answer Type</p>
             </div>
 
-            <Accordion type="multiple" defaultValue={[visibleTypes[0]]}>
+            <Accordion type="multiple" defaultValue={[visibleTypes[0]]} collapsible={true}>
               {visibleTypes.map((type) => (
                 <AccordionItem key={type} value={type}>
                   <AccordionTrigger className="p-4 bg-[#F1F2F3] hover:no-underline font-bold">

@@ -32,6 +32,7 @@ import {
   query,
   addDoc,
   getDocs,
+  setDoc
 } from "firebase/firestore";
 import { toast } from "sonner";
 
@@ -473,7 +474,7 @@ const Page = () => {
                                 className="w-full h-12 justify-start text-sm"
                               >
                                 {row.selectedOptions.length > 0 ? (
-                                  <div className="flex flex-wrap gap-1">
+                                  <div className="flex gap-1">
                                     {row.selectedOptions
                                       .slice(0, 2)
                                       .map((option) => (
