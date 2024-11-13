@@ -9,8 +9,11 @@ import { doc, getDocs, collection, updateDoc } from "firebase/firestore";
 // import { onMessage, getToken } from "firebase/messaging";
 import { formatTimeDifference } from "@/utils/formatTime";
 import { BsFillPhoneFill } from "react-icons/bs";
+import Link from "next/link";
 
 const NotificationModal = () => {
+  const [userRole, setUserRole] = useState("");
+  const [userEmail, setUserEmail] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadNotifications, setUnreadNotifications] = useState([]);
@@ -49,20 +52,35 @@ const NotificationModal = () => {
 
   // Fetch notifications from Firestore
   const fetchNotifications = async () => {
-    const inspectionsRef = collection(db, "inspections");
-    const inspectionsSnapshot = await getDocs(inspectionsRef);
+    const role = localStorage.getItem("userRole");
+    const email = localStorage.getItem("userEmail");
+    setUserRole(role);
+    setUserEmail(email);
 
-    const allNotifications = inspectionsSnapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-      type: "inspection",
-      read: false,
-    }));
+    try {
+      const inspectionsRef = collection(db, "inspections");
+      const inspectionsSnapshot = await getDocs(inspectionsRef);
 
-    setNotifications(allNotifications);
-    setUnreadNotifications(
-      allNotifications.filter((notification) => !notification.read)
-    );
+      let allNotifications = inspectionsSnapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+        type: "inspection",
+        read: false,
+      }));
+
+      if (role === "inspector") {
+        allNotifications = allNotifications.filter(
+          (inspection) => inspection.assignee?.name === email
+        );
+      }
+
+      setNotifications(allNotifications);
+      setUnreadNotifications(
+        allNotifications.filter((notification) => !notification.read)
+      );
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
+    }
   };
 
   useEffect(() => {
@@ -110,9 +128,12 @@ const NotificationModal = () => {
         <Button
           variant="outline"
           size="icon"
-          className="hidden md:flex ml-auto h-8 w-8 border-none rounded-none p-1 shadow-none"
+          className="hidden md:flex ml-auto h-8 w-8 border-none rounded-none p-1 shadow-none relative"
         >
           <Bell className="h-5 w-5" />
+          {unreadNotifications.length > 0 && (
+            <span className="absolute top-0 right-0 h-2 w-2 bg-red-500 rounded-full" />
+          )}
           <span className="sr-only">Toggle notifications</span>
         </Button>
       </DialogTrigger>
@@ -151,19 +172,29 @@ const NotificationModal = () => {
                     className="notification-item p-4 border-b cursor-pointer"
                     onClick={(event) => {
                       event.preventDefault();
-                      {notification.type === "issue" ? handleNotificationClick(notification) : null }
+                      {
+                        notification.type === "issue"
+                          ? handleNotificationClick(notification)
+                          : null;
                       }
-                    }
+                    }}
                   >
                     <p>
                       <strong>
                         {notification.type === "inspection" ? (
                           <div className="flex gap-4 items-center">
                             <div className="bg-[#FCF2F7] w-10 h-10 rounded-full flex justify-center items-center">
-                              <span className="text-[#D22779]"><BsFillPhoneFill /></span>
+                              <span className="text-[#D22779]">
+                                <BsFillPhoneFill />
+                              </span>
                             </div>
                             <div className="flex flex-col font-normal">
-                              <p>You have a new task: <span className="font-bold">${notification.id}</span></p>
+                              <p>
+                                You have a new task:{" "}
+                                <span className="font-bold">
+                                  {notification.id}
+                                </span>
+                              </p>
                               <p>
                                 <span>
                                   {formatTimeDifference(

@@ -30,7 +30,9 @@ import {
   query,
   where,
   addDoc,
+  getDoc,
   getDocs,
+  setDoc
 } from "firebase/firestore";
 import { toast } from "sonner";
 import checklists from "@/components/QuestionsBank";
@@ -320,6 +322,24 @@ const Page = () => {
     return "queued";
   };
 
+  const getNextSerialNumber = async () => {
+    const counterRef = doc(collection(db, "metadata"), "inspectionSerialCounter");
+    const counterSnapshot = await getDoc(counterRef);
+
+    let nextSerial = 1;
+    if (counterSnapshot.exists()) {
+      nextSerial = counterSnapshot.data().lastSerial + 1;
+    }
+
+    // Format as INS-001, INS-002, etc.
+    const formattedSerial = `INS-${String(nextSerial).padStart(3, "0")}`;
+
+    // Update the counter in Firestore
+    await setDoc(counterRef, { lastSerial: nextSerial });
+
+    return formattedSerial;
+  }
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     setLoading(true);
@@ -337,6 +357,7 @@ const Page = () => {
 
       // Determine the status based on the schedule and createdAt dates
       const status = determineStatus(formValues.schedule, createdAt);
+      const serialNumber = await getNextSerialNumber();
 
       // Append filtered questions to the relevant entry type in entries
       const updatedEntries = {
@@ -344,7 +365,7 @@ const Page = () => {
         [formValues.category]: [
           ...entries[formValues.category], // Keep existing questions in this category
           ...filteredQuestions.map((question) => ({
-            id: doc(collection(db, "inspections")).id, // Generate a unique Firestore ID for each question
+            id: serialNumber, // Generate a unique Firestore ID for each question
             question,
             answerType: "Yes No",
             type: formValues.category,
@@ -354,6 +375,7 @@ const Page = () => {
 
       // Create the inspection data object
       const inspectionData = {
+        id: serialNumber,
         facility: {
           name: selectedFacility ? selectedFacility.name : "",
           value: formValues.facility,
