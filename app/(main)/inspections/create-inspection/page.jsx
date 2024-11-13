@@ -102,7 +102,7 @@ const Page = () => {
     general: [],
   });
   const [selectedAnswerTypes, setSelectedAnswerTypes] = useState({
-     security: "",
+    security: "",
     "equipment-&-appliances": "",
     "buildings-&-surroundings": "",
     "personnel-&-ambience": "",
@@ -156,14 +156,16 @@ const Page = () => {
       const checklist = checklists.find((item) => item.type === type);
 
       if (checklist) {
-        // Find the inspection type with the matching category
-        const inspectionType = checklist.inspectionType.find(
-          (inspection) => inspection.type === formValues.category
-        );
-
-        // Extract questions if inspection type found
-        const questions = inspectionType ? inspectionType.questions : [];
-        setFilteredQuestions(questions);
+        if (formValues.category == "full-audit") {
+          let inspectionType = checklist.inspectionType;
+          setFilteredQuestions(inspectionType);
+        } else {
+          let inspectionType = checklist.inspectionType.find(
+            (inspection) => inspection.type === formValues.category
+          );
+          const questions = inspectionType ? inspectionType.questions : [];
+          setFilteredQuestions(questions);
+        }
       }
     }
   }, [type, formValues.category]);
@@ -259,11 +261,33 @@ const Page = () => {
     }
   };
 
-  const handleDeleteEntry = (id, type) => {
-    setEntries((prevEntries) => ({
-      ...prevEntries,
-      [type]: prevEntries[type].filter((entry) => entry.id !== id),
-    }));
+const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
+    setEntries((prevEntries) => {
+      if (isFiltered) {
+        // If we are deleting from filteredQuestions
+        const updatedEntries = prevEntries[type]?.map((questionSet) => {
+          if (questionSet.type === type) {
+            return {
+              ...questionSet,
+              questions: questionSet.questions.filter(
+                (_, questionIndex) => questionIndex !== idOrIndex
+              ),
+            };
+          }
+          return questionSet;
+        });
+        return {
+          ...prevEntries,
+          [type]: updatedEntries,
+        };
+      } else {
+        // If we are deleting from entries by id
+        return {
+          ...prevEntries,
+          [type]: prevEntries[type].filter((entry) => entry.id !== idOrIndex),
+        };
+      }
+    });
   };
 
   const handleDeleteChecklist = (index) => {
@@ -572,8 +596,42 @@ const Page = () => {
                   <AccordionContent>
                     <Table>
                       <TableBody>
-                        {filteredQuestions.length > 0
-                          ? filteredQuestions.map((question, index) => (
+                        {formValues.category === "full-audit"
+                          ? filteredQuestions
+                              .filter(
+                                (questionSet) => questionSet.type === type
+                              )
+                              .flatMap((questionSet) => questionSet.questions)
+                              .map((question, index) => (
+                                <TableRow key={index} className="border-b">
+                                  <TableCell className="w-2/3 pl-4 border-r">
+                                    {question}
+                                  </TableCell>
+                                  <TableCell className="w-1/3">
+                                    <span className="text-[#01B348] bg-[#F0FBF4] py-3 px-8 rounded-lg mr-3">
+                                      Yes
+                                    </span>
+                                    <span className="text-[#D22727] bg-[#FCF2F7] py-3 px-8 rounded-lg">
+                                      No
+                                    </span>
+                                  </TableCell>
+                                  <TableCell className="w-1/4">
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      onClick={() =>
+                                        handleDeleteChecklist(
+                                          index,
+                                          formValues.category
+                                        )
+                                      }
+                                    >
+                                      <RiDeleteBin6Line className="text-red-600" />
+                                    </Button>
+                                  </TableCell>
+                                </TableRow>
+                              ))
+                          : filteredQuestions.map((question, index) => (
                               <TableRow key={index} className="border-b">
                                 <TableCell className="w-2/3 pl-4 border-r">
                                   {question}
@@ -586,7 +644,6 @@ const Page = () => {
                                     No
                                   </span>
                                 </TableCell>
-
                                 <TableCell className="w-1/4">
                                   <Button
                                     type="button"
@@ -602,8 +659,8 @@ const Page = () => {
                                   </Button>
                                 </TableCell>
                               </TableRow>
-                            ))
-                          : null}
+                            ))}
+
                         {entries[type].map((entry) => (
                           <TableRow key={entry.id} className="border-b">
                             <TableCell className="w-2/3 pl-4 border-r">
@@ -612,35 +669,31 @@ const Page = () => {
                             <TableCell className="w-1/3">
                               {entry.answerType
                                 .split(" ")
-                                .map((answer, index) => {
-                                  const isGood =
-                                    answer === "Good" || answer === "Yes";
-                                  const isBad =
-                                    answer === "Bad" || answer === "No";
-
-                                  return (
-                                    <span
-                                      key={index}
-                                      className={`${
-                                        isGood
-                                          ? "text-[#01B348] bg-[#F0FBF4] py-3 px-8 rounded-lg mr-3"
-                                          : ""
-                                      } ${
-                                        isBad
-                                          ? "text-[#D22727] bg-[#FCF2F7] py-3 px-8 rounded-lg"
-                                          : ""
-                                      }`}
-                                    >
-                                      {answer}
-                                    </span>
-                                  );
-                                })}
+                                .map((answer, index) => (
+                                  <span
+                                    key={index}
+                                    className={`${
+                                      answer === "Yes" || answer === "Good"
+                                        ? "text-[#01B348] bg-[#F0FBF4] py-3 px-8 rounded-lg mr-3"
+                                        : answer === "No" || answer === "Bad"
+                                        ? "text-[#D22727] bg-[#FCF2F7] py-3 px-8 rounded-lg"
+                                        : ""
+                                    }`}
+                                  >
+                                    {answer}
+                                  </span>
+                                ))}
                             </TableCell>
                             <TableCell className="w-1/4">
                               <Button
                                 variant="outline"
                                 onClick={() =>
-                                  handleDeleteEntry(entry.id, category)
+                                  handleDeleteEntry(
+                                    entry.id,
+                                    formValues.category,
+                                    type,
+                                    false
+                                  )
                                 }
                               >
                                 <RiDeleteBin6Line className="text-red-600" />
@@ -650,6 +703,7 @@ const Page = () => {
                         ))}
                       </TableBody>
                     </Table>
+
                     <div className="flex gap-2 mt-4 border-y">
                       <Input
                         type="text"
@@ -663,41 +717,35 @@ const Page = () => {
                           }))
                         }
                       />
-
-                      <div className="border-s">
-                        <Select
-                          value={selectedAnswerTypes[type] || ""} // Ensures no value is preselected
-                          onValueChange={(value) =>
-                            setSelectedAnswerTypes((prev) => ({
-                              ...prev,
-                              [type]: value,
-                            }))
-                          }
-                        >
-                          <SelectTrigger className="border-none shadow-none">
-                            {/* Default placeholder, shows when no value is selected */}
-                            <SelectValue placeholder="Choose answer type" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {answerTypes.map((answerType) => (
-                              <SelectItem key={answerType} value={answerType}>
-                                {answerType}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="px-2 flex items-center">
-                        <Button
-                          onClick={() => handleAddEntry(type)}
-                          className="bg-[#D22779]"
-                          disabled={
-                            !questions[type] || !selectedAnswerTypes[type]
-                          }
-                        >
-                          <FaPlus />
-                        </Button>
-                      </div>
+                      <Select
+                        value={selectedAnswerTypes[type] || ""}
+                        onValueChange={(value) =>
+                          setSelectedAnswerTypes((prev) => ({
+                            ...prev,
+                            [type]: value,
+                          }))
+                        }
+                      >
+                        <SelectTrigger className="border-none shadow-none">
+                          <SelectValue placeholder="Choose answer type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {answerTypes.map((answerType) => (
+                            <SelectItem key={answerType} value={answerType}>
+                              {answerType}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        onClick={() => handleAddEntry(type)}
+                        className="bg-[#D22779]"
+                        disabled={
+                          !questions[type] || !selectedAnswerTypes[type]
+                        }
+                      >
+                        <FaPlus />
+                      </Button>
                     </div>
                   </AccordionContent>
                 </AccordionItem>
