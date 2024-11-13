@@ -3,7 +3,7 @@ const checklists = [
     type: "head-office",
     inspectionType: [
       {
-        type: "health-safety-environment",
+        type: "health,-safety,-&-environment",
         questions: [
           "Are sanitation facilities (such as hand sanitizers, restrooms) readily available and maintained for customers and staff?",
           "Is there a protocol for regular cleaning and sanitizing of high-touch surfaces like counters, ATMs, and seating areas?",
@@ -33,7 +33,7 @@ const checklists = [
         ],
       },
       {
-        type: "buildings-surroundings",
+        type: "buildings-&-surroundings",
         questions: [
           "Is the exterior of the building free of visible cracks, water damage, or other structural issues?",
           "Are the roof and gutters in good condition, without signs of leaks or debris buildup?",
@@ -48,7 +48,7 @@ const checklists = [
         ],
       },
       {
-        type: "equipment-appliances",
+        type: "equipment-&-appliances",
         questions: [
           "Are all computers, printers, and copiers in good working condition and regularly maintained to prevent downtime?",
           "Is the telephone and communication system operational, with clear audio quality and no recurring issues?",
@@ -63,7 +63,7 @@ const checklists = [
         ],
       },
       {
-        type: "personnel-ambience",
+        type: "personnel-&-ambience",
         questions: [
           "Are all customer service representatives presentable, professional, and dressed according to the bank’s dress code?",
           "Do staff members appear knowledgeable and efficient in handling customer inquiries and transactions?",
@@ -77,13 +77,33 @@ const checklists = [
           "Is the temperature regulated and ventilation adequate, ensuring comfort for both customers and employees?",
         ],
       },
+      {
+        type: "general",
+        questions: [
+          "Is the area or equipment free from visible signs of wear, damage, or deterioration?",
+          "Are safety protocols clearly displayed and easily accessible for all users?",
+          "Is the area or equipment regularly maintained and inspected according to a documented schedule?",
+          "Are lighting levels adequate to ensure safe and effective usage of the space or equipment?",
+          "Is there any clutter, debris, or waste that could pose safety or hygiene concerns?",
+          "Are emergency exits and pathways unobstructed and clearly marked?",
+          "Is there adequate signage to direct users, provide instructions, or indicate any hazards?",
+          "Are all electrical systems and wiring in good condition, free from visible damage or loose connections?",
+          "Are first aid kits, fire extinguishers, or other emergency resources present and easily accessible?",
+          "Are noise levels within a comfortable and safe range for both users and personnel?",
+          "Is there a process in place for reporting issues or defects, and is it well-communicated?",
+          "Are all personnel present knowledgeable, adequately trained, and following standard operating procedures?",
+          "Is there an effective waste management system in place, including recycling options if applicable?",
+          "Is there adequate ventilation and temperature control to ensure comfort and safety?",
+          "Are customer or user amenities (such as seating, restrooms, or waiting areas) clean, accessible, and well-maintained?",
+        ],
+      },
     ],
   },
   {
     type: "branch",
     inspectionType: [
       {
-        type: "health-safety-environment",
+        type: "health,-safety,-&-environment",
         questions: [
           "Are there sufficient staff at service points?",
           "Are customer service representatives knowledgeable?",
@@ -120,7 +140,7 @@ const checklists = [
         ],
       },
       {
-        type: "building-surroundings",
+        type: "buildings-&-surroundings",
         questions: [
           "Is the exterior free from structural issues?",
           "Is the roof and gutters in good condition?",
@@ -135,7 +155,7 @@ const checklists = [
         ],
       },
       {
-        type: "equipment-appliances",
+        type: "equipment-&-appliances",
         questions: [
           "Are there visible security guards present?",
           "Is there functioning CCTV in high-risk areas?",
@@ -150,7 +170,7 @@ const checklists = [
         ],
       },
       {
-        type: "personnel-ambience",
+        type: "personnel-&-ambience",
         questions: [
           "Are customer service representatives presentable?",
           "Are staff knowledgeable?",
@@ -166,13 +186,33 @@ const checklists = [
           "Is cash transaction recording accurate?",
         ],
       },
+      {
+        type: "general",
+        questions: [
+          "Is the area or equipment free from visible signs of wear, damage, or deterioration?",
+          "Are safety protocols clearly displayed and easily accessible for all users?",
+          "Is the area or equipment regularly maintained and inspected according to a documented schedule?",
+          "Are lighting levels adequate to ensure safe and effective usage of the space or equipment?",
+          "Is there any clutter, debris, or waste that could pose safety or hygiene concerns?",
+          "Are emergency exits and pathways unobstructed and clearly marked?",
+          "Is there adequate signage to direct users, provide instructions, or indicate any hazards?",
+          "Are all electrical systems and wiring in good condition, free from visible damage or loose connections?",
+          "Are first aid kits, fire extinguishers, or other emergency resources present and easily accessible?",
+          "Are noise levels within a comfortable and safe range for both users and personnel?",
+          "Is there a process in place for reporting issues or defects, and is it well-communicated?",
+          "Are all personnel present knowledgeable, adequately trained, and following standard operating procedures?",
+          "Is there an effective waste management system in place, including recycling options if applicable?",
+          "Is there adequate ventilation and temperature control to ensure comfort and safety?",
+          "Are customer or user amenities (such as seating, restrooms, or waiting areas) clean, accessible, and well-maintained?",
+        ],
+      },
     ],
   },
   {
     type: "charge-station",
     inspectionType: [
       {
-        type: "health-safety-environment",
+        type: "health,-safety,-&-environment",
         questions: [
           "Are sanitation facilities (such as hand sanitizers, restrooms) readily available and maintained for customers and staff?",
           "Is there a policy or process for handling medical emergencies, and are first aid kits easily accessible?",
@@ -202,7 +242,7 @@ const checklists = [
         ],
       },
       {
-        type: "building-surroundings",
+        type: "buildings-&-surroundings",
         questions: [
           "Are electrical enclosures secured?",
           "Are clean and functional restrooms available?",
@@ -215,7 +255,7 @@ const checklists = [
         ],
       },
       {
-        type: "equipment-appliances",
+        type: "equipment-&-appliances",
         questions: [
           "Are operational charging ports present?",
           "Are charging cables in good condition?",
@@ -232,7 +272,7 @@ const checklists = [
         ],
       },
       {
-        type: "personnel-ambience",
+        type: "personnel-&-ambience",
         questions: [
           "Are trained staff available to assist customers?",
           "Are personnel professional and approachable?",
@@ -246,13 +286,33 @@ const checklists = [
           "Is the ambient environment well-maintained?",
         ],
       },
+      {
+        type: "general",
+        questions: [
+          "Is the area or equipment free from visible signs of wear, damage, or deterioration?",
+          "Are safety protocols clearly displayed and easily accessible for all users?",
+          "Is the area or equipment regularly maintained and inspected according to a documented schedule?",
+          "Are lighting levels adequate to ensure safe and effective usage of the space or equipment?",
+          "Is there any clutter, debris, or waste that could pose safety or hygiene concerns?",
+          "Are emergency exits and pathways unobstructed and clearly marked?",
+          "Is there adequate signage to direct users, provide instructions, or indicate any hazards?",
+          "Are all electrical systems and wiring in good condition, free from visible damage or loose connections?",
+          "Are first aid kits, fire extinguishers, or other emergency resources present and easily accessible?",
+          "Are noise levels within a comfortable and safe range for both users and personnel?",
+          "Is there a process in place for reporting issues or defects, and is it well-communicated?",
+          "Are all personnel present knowledgeable, adequately trained, and following standard operating procedures?",
+          "Is there an effective waste management system in place, including recycling options if applicable?",
+          "Is there adequate ventilation and temperature control to ensure comfort and safety?",
+          "Are customer or user amenities (such as seating, restrooms, or waiting areas) clean, accessible, and well-maintained?",
+        ],
+      },
     ],
   },
   {
     type: "swap-station",
     inspectionType: [
       {
-        type: "health-safety-environment",
+        type: "health,-safety,-&-environment",
         questions: [
           "Are sanitation facilities, such as hand sanitizers or nearby restrooms, available and well-maintained for both customers and staff?",
           "Are all high-touch surfaces, like controls, screens, and entry points, cleaned regularly to prevent contamination?",
@@ -282,7 +342,7 @@ const checklists = [
         ],
       },
       {
-        type: "building-surroundings",
+        type: "buildings-&-surroundings",
         questions: [
           "Is the building structure, including any weather-protective canopies or shelters, in good condition with no visible signs of damage or deterioration?",
           "Are electrical rooms and battery storage areas properly secured to prevent unauthorized access and adequately labeled with warning signs?",
@@ -297,7 +357,7 @@ const checklists = [
         ],
       },
       {
-        type: "equipment-appliances",
+        type: "equipment-&-appliances",
         questions: [
           "Are all battery swap units fully operational, with no visible signs of damage, malfunction, or wear on components?",
           "Are robotic arms or automated equipment used in the swap process regularly maintained and functioning smoothly without jerking or stalling?",
@@ -312,7 +372,7 @@ const checklists = [
         ],
       },
       {
-        type: "personnel-ambience",
+        type: "personnel-&-ambience",
         questions: [
           "Are staff members readily available to assist customers with the battery swapping process and answer any questions?",
           "Do personnel display a professional demeanor, wearing appropriate uniforms and maintaining a friendly, approachable attitude?",
@@ -326,13 +386,33 @@ const checklists = [
           "Is the noise level at the station comfortable, without excessive sounds from machinery or background distractions?",
         ],
       },
+      {
+        type: "general",
+        questions: [
+          "Is the area or equipment free from visible signs of wear, damage, or deterioration?",
+          "Are safety protocols clearly displayed and easily accessible for all users?",
+          "Is the area or equipment regularly maintained and inspected according to a documented schedule?",
+          "Are lighting levels adequate to ensure safe and effective usage of the space or equipment?",
+          "Is there any clutter, debris, or waste that could pose safety or hygiene concerns?",
+          "Are emergency exits and pathways unobstructed and clearly marked?",
+          "Is there adequate signage to direct users, provide instructions, or indicate any hazards?",
+          "Are all electrical systems and wiring in good condition, free from visible damage or loose connections?",
+          "Are first aid kits, fire extinguishers, or other emergency resources present and easily accessible?",
+          "Are noise levels within a comfortable and safe range for both users and personnel?",
+          "Is there a process in place for reporting issues or defects, and is it well-communicated?",
+          "Are all personnel present knowledgeable, adequately trained, and following standard operating procedures?",
+          "Is there an effective waste management system in place, including recycling options if applicable?",
+          "Is there adequate ventilation and temperature control to ensure comfort and safety?",
+          "Are customer or user amenities (such as seating, restrooms, or waiting areas) clean, accessible, and well-maintained?",
+        ],
+      },
     ],
   },
   {
     type: "cafe-one",
     inspectionType: [
       {
-        type: "health-safety-environment",
+        type: "health,-safety,-&-environment",
         questions: [
           "Is the ventilation system adequate to maintain fresh air circulation, especially in enclosed spaces and the café area?",
           "Are restrooms clean, stocked, and well-maintained with essential hygiene supplies like soap, hand sanitizers, and paper towels?",
@@ -362,7 +442,7 @@ const checklists = [
         ],
       },
       {
-        type: "building-surroundings",
+        type: "buildings-&-surroundings",
         questions: [
           "Is the building exterior, including walls, windows, and doors, free from visible signs of damage, leaks, or deterioration?",
           "Are the entrances and exits clearly marked, easily accessible, and in good working order, including doors and automatic systems if present?",
@@ -377,7 +457,7 @@ const checklists = [
         ],
       },
       {
-        type: "equipment-appliances",
+        type: "equipment-&-appliances",
         questions: [
           "Are all café appliances, such as coffee machines and ovens, in good working condition and regularly maintained?",
           "Are the seating arrangements comfortable and well-maintained, providing adequate space for users to work and relax?",
@@ -392,7 +472,7 @@ const checklists = [
         ],
       },
       {
-        type: "personnel-ambience",
+        type: "personnel-&-ambience",
         questions: [
           "Are staff members friendly, approachable, and trained to assist users with their needs in the café and co-working space?",
           "Is there a designated staff member responsible for overseeing cleanliness and hygiene standards in the café area?",
@@ -406,28 +486,28 @@ const checklists = [
           "Are staff members available to provide tech support or assistance with equipment in both the co-working area and café?",
         ],
       },
-    ],
-  },
-  {
-    type: "general",
-    questions: [
-      "Is the area or equipment free from visible signs of wear, damage, or deterioration?",
-      "Are safety protocols clearly displayed and easily accessible for all users?",
-      "Is the area or equipment regularly maintained and inspected according to a documented schedule?",
-      "Are lighting levels adequate to ensure safe and effective usage of the space or equipment?",
-      "Is there any clutter, debris, or waste that could pose safety or hygiene concerns?",
-      "Are emergency exits and pathways unobstructed and clearly marked?",
-      "Is there adequate signage to direct users, provide instructions, or indicate any hazards?",
-      "Are all electrical systems and wiring in good condition, free from visible damage or loose connections?",
-      "Are first aid kits, fire extinguishers, or other emergency resources present and easily accessible?",
-      "Are noise levels within a comfortable and safe range for both users and personnel?",
-      "Is there a process in place for reporting issues or defects, and is it well-communicated?",
-      "Are all personnel present knowledgeable, adequately trained, and following standard operating procedures?",
-      "Is there an effective waste management system in place, including recycling options if applicable?",
-      "Is there adequate ventilation and temperature control to ensure comfort and safety?",
-      "Are customer or user amenities (such as seating, restrooms, or waiting areas) clean, accessible, and well-maintained?",
+      {
+        type: "general",
+        questions: [
+          "Is the area or equipment free from visible signs of wear, damage, or deterioration?",
+          "Are safety protocols clearly displayed and easily accessible for all users?",
+          "Is the area or equipment regularly maintained and inspected according to a documented schedule?",
+          "Are lighting levels adequate to ensure safe and effective usage of the space or equipment?",
+          "Is there any clutter, debris, or waste that could pose safety or hygiene concerns?",
+          "Are emergency exits and pathways unobstructed and clearly marked?",
+          "Is there adequate signage to direct users, provide instructions, or indicate any hazards?",
+          "Are all electrical systems and wiring in good condition, free from visible damage or loose connections?",
+          "Are first aid kits, fire extinguishers, or other emergency resources present and easily accessible?",
+          "Are noise levels within a comfortable and safe range for both users and personnel?",
+          "Is there a process in place for reporting issues or defects, and is it well-communicated?",
+          "Are all personnel present knowledgeable, adequately trained, and following standard operating procedures?",
+          "Is there an effective waste management system in place, including recycling options if applicable?",
+          "Is there adequate ventilation and temperature control to ensure comfort and safety?",
+          "Are customer or user amenities (such as seating, restrooms, or waiting areas) clean, accessible, and well-maintained?",
+        ],
+      },
     ],
   },
 ];
 
-export default checklists
+export default checklists;

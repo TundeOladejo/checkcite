@@ -61,13 +61,13 @@ const formFields = [
     name: "category",
     options: [
       {
-        value: "health-safety-environment",
+        value: "health,-safety,-&-environment",
         label: "Health, Safety, & Environment",
       },
       { value: "security", label: "Security" },
-      { value: "buildings-surroundings", label: "Buildings & Surroundings" },
-      { value: "equipment-appliances", label: "Equipment & Appliances" },
-      { value: "personnel-ambience", label: "Personnel & Ambience" },
+      { value: "buildings-&-surroundings", label: "Buildings & Surroundings" },
+      { value: "equipment-&-appliances", label: "Equipment & Appliances" },
+      { value: "personnel-&-ambience", label: "Personnel & Ambience" },
       { value: "general", label: "General" },
       { value: "full-audit", label: "Full Audit" },
     ],
@@ -87,26 +87,26 @@ const Page = () => {
   });
   const [entries, setEntries] = useState({
     security: [],
-    "equipment-appliances": [],
-    "buildings-surroundings": [],
-    "personnel-ambience": [],
-    "health-safety-environment": [],
+    "equipment-&-appliances": [],
+    "buildings-&-surroundings": [],
+    "personnel-&-ambience": [],
+    "health,-safety,-&-environment": [],
     general: [],
   });
   const [questions, setQuestions] = useState({
     security: [],
-    "equipment-appliances": [],
-    "buildings-surroundings": "",
-    "personnel-ambience": "",
-    "health-safety-environment": "",
-    general: "",
+    "equipment-&-appliances": [],
+    "buildings-&-surroundings": [],
+    "personnel-&-ambience": [],
+    "health,-safety,-&-environment": [],
+    general: [],
   });
   const [selectedAnswerTypes, setSelectedAnswerTypes] = useState({
-    security: "",
-    "equipment-appliances": "",
-    "buildings-surroundings": "",
-    "personnel-ambience": "",
-    "health-safety-environment": "",
+     security: "",
+    "equipment-&-appliances": "",
+    "buildings-&-surroundings": "",
+    "personnel-&-ambience": "",
+    "health,-safety,-&-environment": "",
     general: "",
   });
   const answerTypes = ["Good Bad", "Yes No"];
@@ -225,20 +225,20 @@ const Page = () => {
       }));
 
       // Reset all questions and selected answer types for all types
-      if (type === "buildings-surroundings") {
+      if (type === "buildings-&-surroundings") {
         setQuestions((prevQuestions) => ({
           ...prevQuestions,
-          "buildings-surroundings": "",
+          "buildings-&-surroundings": "",
         }));
-      } else if (type === "personnel-ambience") {
+      } else if (type === "personnel-&-ambience") {
         setQuestions((prevQuestions) => ({
           ...prevQuestions,
-          "personnel-ambience": "",
+          "personnel-&-ambience": "",
         }));
-      } else if (type === "health-safety-environment") {
+      } else if (type === "health,-safety,-&-environment") {
         setQuestions((prevQuestions) => ({
           ...prevQuestions,
-          "health-safety-environment": "",
+          "health,-safety,-&-environment": "",
         }));
       } else if (type === "general") {
         setQuestions((prevQuestions) => ({
@@ -250,10 +250,10 @@ const Page = () => {
           ...prevQuestions,
           security: "",
         }));
-      } else if (type === "equipment-appliances") {
+      } else if (type === "equipment-&-appliances") {
         setQuestions((prevQuestions) => ({
           ...prevQuestions,
-          "equipment-appliances": "",
+          "equipment-&-appliances": "",
         }));
       }
     }
@@ -421,13 +421,13 @@ const Page = () => {
     switch (type) {
       case "security":
         return ["security"];
-      case "equipment-appliances":
+      case "equipment-&-appliances":
         return ["equipment-&-appliances"];
       case "buildings-&-surroundings":
         return ["buildings-&-surroundings"];
-      case "personnel-ambience":
+      case "personnel-&-ambience":
         return ["personnel-&-ambience"];
-      case "health-safety-environment":
+      case "health,-safety,-&-environment":
         return ["health,-safety,-&-environment"];
       case "general":
         return ["general"];
