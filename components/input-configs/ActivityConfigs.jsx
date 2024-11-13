@@ -46,7 +46,6 @@ const ActivityConfigs = () => {
         name: "facility",
         label: "Facility",
         comboBoxData: facilities,
-        required: true,
       },
   ];
 
