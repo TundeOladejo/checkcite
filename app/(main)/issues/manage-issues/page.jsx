@@ -31,8 +31,9 @@ import {
   where,
   query,
   addDoc,
+  getDoc,
   getDocs,
-  setDoc
+  setDoc,
 } from "firebase/firestore";
 import { toast } from "sonner";
 
@@ -42,7 +43,10 @@ const Page = () => {
   const [rowAssignees, setRowAssignees] = useState(
     Array(5).fill({ facilityType: null, assignees: [], selectedOptions: [] })
   );
-  const [selectedCategory, setSelectedCategory] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState({
+    value: "",
+    label: "",
+  });
 
   const facilityTypes = [
     { value: "branch", label: "Branch" },
@@ -83,6 +87,60 @@ const Page = () => {
     resolutionHours: "08",
     resolutionMinutes: "00",
   });
+
+  const loadEscalations = async () => {
+    try {
+      if (!selectedCategory.value) {
+        toast.error("Please select a category to load data.");
+        return;
+      }
+
+      // Fetch the escalation data based on the selected category
+      const escalationDoc = await getDoc(
+        doc(db, "escalations", selectedCategory.value)
+      );
+
+      if (escalationDoc.exists()) {
+        const escalationData = escalationDoc.data();
+
+        // Set your state with the retrieved data
+        setSlaTarget(escalationData.target || {});
+        setReminder(escalationData.reminder || {});
+        setEscalationLevels(escalationData.escalationLevels || []);
+        setRowAssignees(
+          escalationData.users.map((user) => ({
+            facilityType: user.facilityType,
+            selectedOptions: user.assignees.map(
+              (assigneeId) =>
+                allAssignees.find((a) => a.value === assigneeId) || {
+                  value: assigneeId,
+                  label: assigneeId,
+                }
+            ),
+            assignees: allAssignees.filter((assignee) =>
+              assignee.facilities.some(
+                (facility) => facility.type === user.facilityType
+              )
+            ),
+          }))
+        );
+
+        toast.success("Escalation data loaded successfully!");
+      } else {
+        console.error("No data found for the selected category.");
+      }
+    } catch (error) {
+      console.error("Error loading escalations:", error);
+      toast.error("Failed to load escalation data.");
+    }
+  };
+
+  // Call loadEscalations whenever selectedCategory changes
+  useEffect(() => {
+    if (selectedCategory.value) {
+      loadEscalations();
+    }
+  }, [selectedCategory]);
 
   const handleSlaChange = (field, value) => {
     setSlaTarget((prev) => ({ ...prev, [field]: value }));
@@ -192,11 +250,28 @@ const Page = () => {
   };
 
   const handleCategoryChange = (value) => {
-    setSelectedCategory(value); // Capture issue category
+    // Map the selected value to the corresponding label
+    const labelMap = {
+      healthSafetyEnvironment: "Health, Safety, & Environment",
+      personnelAmbiance: "Personnel & Ambiance",
+      buildingsSurroundings: "Buildings & Surroundings",
+      equipmentsAppliances: "Equipments & Appliances",
+      general: "General",
+    };
+
+    setSelectedCategory({
+      value: value,
+      label: labelMap[value] || "",
+    });
   };
 
   const saveEscalations = async () => {
     try {
+      if (!selectedCategory.value) {
+        toast.error("Please select a category before saving.");
+        return;
+      }
+
       const escalationData = {
         category: selectedCategory,
         target: slaTarget,
@@ -207,10 +282,13 @@ const Page = () => {
           assignees: row.selectedOptions.map((assignee) => assignee.value),
         })),
       };
+
+      // Save the document in Firestore using the selectedCategory value as the document ID
       await setDoc(
-        doc(collection(db, "escalations"), "current"),
+        doc(collection(db, "escalations"), selectedCategory.value),
         escalationData
       );
+
       toast.success("Changes saved successfully!");
     } catch (error) {
       console.error("Error saving escalations:", error);
@@ -224,7 +302,7 @@ const Page = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="md:col-span-2">
             <Select
-              value={selectedCategory}
+              value={selectedCategory.value}
               onValueChange={handleCategoryChange}
             >
               <SelectTrigger className="w-full max-w-xs">
@@ -233,19 +311,33 @@ const Page = () => {
               <SelectContent>
                 <SelectGroup>
                   <SelectLabel>Categories</SelectLabel>
-                  <SelectItem value="healthSafetyEnvironment">
-                    Health, Safety, & environment{" "}
+                  <SelectItem
+                    value="healthSafetyEnvironment"
+                    label="Health, Safety, & Environment"
+                  >
+                    Health, Safety, & Environment
                   </SelectItem>
-                  <SelectItem value="personnelAmbiance">
+                  <SelectItem
+                    value="personnelAmbiance"
+                    label="Personnel & Ambiance"
+                  >
                     Personnel & Ambiance
                   </SelectItem>
-                  <SelectItem value="buildingsSurroundings">
+                  <SelectItem
+                    value="buildingsSurroundings"
+                    label="Buildings & Surroundings"
+                  >
                     Buildings & Surroundings
                   </SelectItem>
-                  <SelectItem value="equipmentsAppliances">
+                  <SelectItem
+                    value="equipmentsAppliances"
+                    label="Equipments & Appliances"
+                  >
                     Equipments & Appliances
                   </SelectItem>
-                  <SelectItem value="general">General</SelectItem>
+                  <SelectItem value="general" label="General">
+                    General
+                  </SelectItem>
                 </SelectGroup>
               </SelectContent>
             </Select>
@@ -264,6 +356,18 @@ const Page = () => {
                 Reset
               </Button>
             </div>
+          </div>
+        </div>
+
+        <div className="space-y-6 mt-8">
+          <div
+            className={`${
+              selectedCategory.label != "" ? "border rounded-lg p-4" : "hidden"
+            }`}
+          >
+            <p className="text-xl font-bold capitalize">
+              {selectedCategory.label}
+            </p>
           </div>
         </div>
 
