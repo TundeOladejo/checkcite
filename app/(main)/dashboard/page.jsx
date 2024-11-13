@@ -460,7 +460,7 @@ const Page = () => {
                       paddingAngle={5} // Adjust this value to increase/decrease spacing
                     />
                   </PieChart>
-                  <Legend
+                  {/* <Legend
                       align="right"
                       verticalAlign="middle"
                       iconType="circle"
@@ -491,7 +491,7 @@ const Page = () => {
                           color: chartConfig.other.color,
                         },
                       ]}
-                    />
+                    /> */}
                   <ChartLegend content={<ChartLegendContent />} />
                 </ChartContainer>
               </CardContent>

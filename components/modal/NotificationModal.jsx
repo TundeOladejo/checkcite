@@ -128,7 +128,7 @@ const NotificationModal = () => {
         <Button
           variant="outline"
           size="icon"
-          className="hidden md:flex ml-auto h-8 w-8 border-none rounded-none p-1 shadow-none relative"
+          className="flex ml-auto h-8 w-8 border-none rounded-none p-1 shadow-none relative"
         >
           <Bell className="h-5 w-5" />
           {unreadNotifications.length > 0 && (
