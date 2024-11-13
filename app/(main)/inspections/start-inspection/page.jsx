@@ -265,6 +265,10 @@ const InspectionContent = () => {
           flaggedIssues,
           assignedEmails,
           score,
+          category,
+          comment,
+          images,
+          incidentComments,
           completedAt: new Date(), // Initial timestamp
         };
         console.log("New checklistData:", checklistData);

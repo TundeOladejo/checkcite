@@ -109,6 +109,7 @@ const Page = () => {
   const handleTypeChange = (type) => setSelectedType(type); // Update type filter
 
   const handleDelete = async (row) => {
+    console.log("row.id", row.id)
     try {
       const docRef = doc(db, "inspections", row.id);
       await deleteDoc(docRef); // Delete the document from Firestore

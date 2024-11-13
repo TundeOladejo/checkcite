@@ -357,7 +357,7 @@ const Page = () => {
 
       // Determine the status based on the schedule and createdAt dates
       const status = determineStatus(formValues.schedule, createdAt);
-      const serialNumber = await getNextSerialNumber();
+      // const serialNumber = await getNextSerialNumber();
 
       // Append filtered questions to the relevant entry type in entries
       const updatedEntries = {
@@ -365,7 +365,7 @@ const Page = () => {
         [formValues.category]: [
           ...entries[formValues.category], // Keep existing questions in this category
           ...filteredQuestions.map((question) => ({
-            id: serialNumber, // Generate a unique Firestore ID for each question
+            id: doc(collection(db, "inspections")).id, // Generate a unique Firestore ID for each question
             question,
             answerType: "Yes No",
             type: formValues.category,
@@ -375,7 +375,6 @@ const Page = () => {
 
       // Create the inspection data object
       const inspectionData = {
-        id: serialNumber,
         facility: {
           name: selectedFacility ? selectedFacility.name : "",
           value: formValues.facility,
@@ -394,6 +393,17 @@ const Page = () => {
 
       // Add the inspection to Firestore
       await addDoc(collection(db, "inspections"), inspectionData);
+
+      await fetch("/api/inspection-mail", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          assignee: inspectionData.assignee.name,
+          dueDate: inspectionData.schedule
+        }),
+      });
 
       toast.success("Inspection created successfully!");
       setLoading(false);
