@@ -49,7 +49,6 @@ const InspectionContent = () => {
   const [comment, setComment] = useState("");
   const [incidentComments, setIncidentComments] = useState([]);
   const [completedDocExists, setCompletedDocExists] = useState(false);
-  const [newNote, setNewNote] = useState("");
   const [savedNotes, setSavedNotes] = useState([]);
   const [score, setScore] = useState(0);
   const router = useRouter();
@@ -87,13 +86,14 @@ const InspectionContent = () => {
           setNotes(completedData.notes || {});
           setImages(completedData.images || {});
           setFlaggedIssues(completedData.flaggedIssues || []);
-          setAssignedEmails(completedData.assignedEmails || {});
           setScore(completedData.score || 0);
+          setCategory(completedData.category || "");
+          setIncidentComments(completedData.incidentComments || [])
           const updatedProgress = {};
           Object.entries(inspectionDetails.entries || {}).forEach(
             ([category, categoryQuestions]) => {
               updatedProgress[category] = {
-                answered: categoryQuestions.length, // All questions are considered answered
+                answered: categoryQuestions.length,
                 total: categoryQuestions.length,
               };
             }
@@ -163,19 +163,6 @@ const InspectionContent = () => {
     });
   };
 
-  const handleAssignTask = (questionId, category) => {
-    setSelectedQuestionId(questionId);
-    setSelectedCategory(category);
-    setShowAssignTaskModal(true);
-  };
-
-  const handleNoteChange = (questionId, value) => {
-    setNotes((prevNotes) => ({
-      ...prevNotes,
-      [questionId]: value,
-    }));
-  };
-
   const handleImageChange = async (questionId, event) => {
     toast.success("Image uploaded successfully.");
     // const file = event.target.files[0];
@@ -207,13 +194,6 @@ const InspectionContent = () => {
     //   console.error("No file selected for upload.");
     //   toast.error("Please select a file to upload.");
     // }
-  };
-
-  const handleSaveAssignees = (emails, questionId) => {
-    setAssignedEmails((prev) => ({
-      ...prev,
-      [questionId]: emails,
-    }));
   };
 
   // Function to calculate checklist score
@@ -255,7 +235,6 @@ const InspectionContent = () => {
       // Check if the document exists
       if (completedDocSnapshot.exists()) {
         checklistData = completedDocSnapshot.data();
-        console.log("Existing checklistData:", checklistData);
       } else {
         checklistData = {
           inspectionId,
@@ -263,7 +242,6 @@ const InspectionContent = () => {
           notes,
           images,
           flaggedIssues,
-          assignedEmails,
           score,
           category,
           comment,
@@ -271,8 +249,9 @@ const InspectionContent = () => {
           incidentComments,
           completedAt: new Date(), // Initial timestamp
         };
-        console.log("New checklistData:", checklistData);
       }
+
+      console.log("checklistData", checklistData)
 
       // Update checklistData if an item is provided
       if (updatedChecklistItem) {
@@ -281,12 +260,10 @@ const InspectionContent = () => {
             ? { ...item, ...updatedChecklistItem }
             : item
         );
-        console.log("Updated checklistData:", checklistData);
       }
 
       // Save the updated checklistData with the merged data
       await setDoc(completedDocRef, checklistData, { merge: true });
-      console.log("Checklist data saved to Firestore:", checklistData);
 
       setCompletedDocExists(true); // Set flag to true after initial save
 
@@ -359,12 +336,11 @@ const InspectionContent = () => {
           allAnsweredGoodOrYes = false; // At least one answer is not "Yes" or "Good"
         }
 
-        // Check if the answer is "No" or "Bad" and there are assigned emails
+        // Check if the answer is "No" or "Bad"
         if (
-          (answer === "No" || answer === "Bad") &&
-          assignedEmails[question.id]
+          (answer === "No" || answer === "Bad")
         ) {
-          anyNoOrBadWithAssignedEmail = true; // At least one answer is "No" or "Bad" with assigned emails
+          anyNoOrBadWithAssignedEmail = true;
         }
       }
     }
@@ -419,9 +395,9 @@ const InspectionContent = () => {
 
   const handleSubmit = () => {
     if (isInspectionComplete()) {
-      saveInspectionChecklist(); // Call the save function when the checklist is complete
+      saveInspectionChecklist();
     } else {
-      alert("Please complete all necessary fields before saving.");
+      toast.error("Please complete all necessary fields before saving.");
     }
   };
 
@@ -742,19 +718,6 @@ const InspectionContent = () => {
           </Button>
         )}
       </div>
-
-      <AssignTaskModal
-        open={showAssignTaskModal}
-        setShowAssignTaskModal={setShowAssignTaskModal}
-        selectedQuestionId={selectedQuestionId}
-        selectedCategory={selectedCategory}
-        inspectionId={inspectionId}
-        inspectionDetails={inspectionDetails}
-        selectedOption={answers[selectedQuestionId]}
-        onSaveAssignees={(emails) =>
-          handleSaveAssignees(emails, selectedQuestionId)
-        }
-      />
     </section>
   );
 };
