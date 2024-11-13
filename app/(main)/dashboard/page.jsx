@@ -346,7 +346,7 @@ const Page = () => {
 
       <div className="border rounded-md">
         <div className="grid mt-8 px-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 justify-between">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 justify-between">
             <div className="grid col-span-1">
               <p className="text-xl font-semibold leading-6 text-gray-900">
                 Facility performance
