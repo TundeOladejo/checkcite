@@ -8,6 +8,7 @@ import {
   BarChart,
   CartesianGrid,
   XAxis,
+  Legend,
   Line,
   LineChart,
 } from "recharts";
@@ -50,29 +51,29 @@ import { db } from "@/lib/firebase";
 import { collection, getDocs } from "firebase/firestore";
 
 const chartData = [
-  { browser: "chrome", visitors: 275, fill: "var(--color-chrome)" },
-  { browser: "safari", visitors: 200, fill: "var(--color-safari)" },
-  { browser: "firefox", visitors: 187, fill: "var(--color-firefox)" },
-  { browser: "edge", visitors: 173, fill: "var(--color-edge)" },
-  { browser: "other", visitors: 90, fill: "var(--color-other)" },
+  { browser: "Equipments & Appliances", visitors: 275, fill: "var(--color-chrome)" },
+  { browser: "Buildings & Surroundings", visitors: 200, fill: "var(--color-safari)" },
+  { browser: "Personnel & Ambiance", visitors: 187, fill: "var(--color-firefox)" },
+  { browser: "Health, Safety & Environment", visitors: 173, fill: "var(--color-edge)" },
+  { browser: "General", visitors: 90, fill: "var(--color-other)" },
 ];
 
 const lineChartData = [
-  { month: "January", desktop: 186, mobile: 80 },
-  { month: "February", desktop: 305, mobile: 200 },
-  { month: "March", desktop: 237, mobile: 120 },
-  { month: "April", desktop: 73, mobile: 190 },
-  { month: "May", desktop: 209, mobile: 130 },
-  { month: "June", desktop: 214, mobile: 140 },
+  { month: "July", desktop: 0, mobile: 0 },
+  { month: "August", desktop: 0, mobile: 0 },
+  { month: "September", desktop: 0, mobile: 0 },
+  { month: "October", desktop: 0, mobile: 0 },
+  { month: "November", desktop: 2, mobile: 3 },
+  { month: "December", desktop: 0, mobile: 0 },
 ];
 
 const barChartData = [
-  { month: "January", desktop: 186, mobile: 80 },
-  { month: "February", desktop: 305, mobile: 200 },
-  { month: "March", desktop: 237, mobile: 120 },
-  { month: "April", desktop: 73, mobile: 190 },
-  { month: "May", desktop: 209, mobile: 130 },
-  { month: "June", desktop: 214, mobile: 140 },
+  { month: "July", desktop: 0, mobile: 0 },
+  { month: "August", desktop: 0, mobile: 0 },
+  { month: "September", desktop: 0, mobile: 0 },
+  { month: "October", desktop: 0, mobile: 0 },
+  { month: "November", desktop: 2, mobile: 3 },
+  { month: "December", desktop: 0, mobile: 0 },
 ];
 
 const barChartConfig = {
@@ -124,11 +125,11 @@ const chartConfig = {
 };
 
 const facilityTypes = [
-  { name: "Branch", percentage: "84%", difference: "" },
-  { name: "Charge Station", percentage: "88%", difference: "" },
-  { name: "Swap Station", percentage: "80%", difference: "" },
-  { name: "Head Office", percentage: "76%", difference: "" },
-  { name: "Cafe One", percentage: "70%", difference: "" },
+  { name: "Branch", percentage: "0%", difference: "" },
+  { name: "Charge Station", percentage: "0%", difference: "" },
+  { name: "Swap Station", percentage: "72%", difference: "" },
+  { name: "Head Office", percentage: "0%", difference: "" },
+  { name: "Cafe One", percentage: "0%", difference: "" },
 ];
 
 const itemsDropdown = [
@@ -344,9 +345,9 @@ const Page = () => {
       </div>
 
       <div className="border rounded-md">
-        <div className="flex flex-col mt-8 px-4">
-          <div className="flex justify-between">
-            <div>
+        <div className="grid mt-8 px-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 justify-between">
+            <div className="grid col-span-1">
               <p className="text-xl font-semibold leading-6 text-gray-900">
                 Facility performance
               </p>
@@ -355,31 +356,21 @@ const Page = () => {
                 types.
               </p>
             </div>
-            <div className="flex gap-4">
-              <Button variant="outline" className="text-sm">
-                Today
-              </Button>
-              <Button variant="outline" className="text-sm">
-                This Week
-              </Button>
-              <Button
-                variant="secondary"
-                className="text-sm bg-[#D22779] text-white"
-              >
-                This Month
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        <div className="border-y flex mx-auto justify-center items-center px-4 py-10">
-          <div>
-            <p className="text-center">Overall quality score</p>
-            <div className="flex gap-2 items-end">
-              <p className="font-bold text-5xl">82%</p>
-              <span>
-                <Badge>from 78% last month</Badge>
-              </span>
+            <div className="grid col-span-1 gap-4">
+              <div className="flex gap-2 md:justify-end">
+                <Button variant="outline" className="text-sm">
+                  Today
+                </Button>
+                <Button variant="outline" className="text-sm">
+                  This Week
+                </Button>
+                <Button
+                  variant="secondary"
+                  className="text-sm bg-[#D22779] text-white"
+                >
+                  This Month
+                </Button>
+              </div>
             </div>
           </div>
         </div>
@@ -396,7 +387,7 @@ const Page = () => {
               <div className="flex flex-col gap-2 pt-6 p-4">
                 <p className="font-bold text-5xl">{facilityType.percentage}</p>
                 <span>
-                  <Badge>from 78% last month</Badge>
+                  <Badge className="bg-[#F0FBF4] text-[#01B348]">from 0% last month</Badge>
                 </span>
               </div>
             </div>
@@ -469,6 +460,38 @@ const Page = () => {
                       paddingAngle={5} // Adjust this value to increase/decrease spacing
                     />
                   </PieChart>
+                  <Legend
+                      align="right"
+                      verticalAlign="middle"
+                      iconType="circle"
+                      payload={[
+                        {
+                          value: "Chrome",
+                          type: "circle",
+                          color: chartConfig.chrome.color,
+                        },
+                        {
+                          value: "Safari",
+                          type: "circle",
+                          color: chartConfig.safari.color,
+                        },
+                        {
+                          value: "Firefox",
+                          type: "circle",
+                          color: chartConfig.firefox.color,
+                        },
+                        {
+                          value: "Edge",
+                          type: "circle",
+                          color: chartConfig.edge.color,
+                        },
+                        {
+                          value: "Other",
+                          type: "circle",
+                          color: chartConfig.other.color,
+                        },
+                      ]}
+                    />
                   <ChartLegend content={<ChartLegendContent />} />
                 </ChartContainer>
               </CardContent>
