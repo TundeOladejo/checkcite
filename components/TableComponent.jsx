@@ -327,6 +327,7 @@ export default function TableComponent({
                                 e.stopPropagation();
                                 startInspection(row.id); // Call a function to start the inspection
                               }}
+                              disabled={new Date(row.schedule) > new Date()}
                             >
                               Start Inspection
                             </Button>
