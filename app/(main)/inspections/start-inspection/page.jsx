@@ -660,6 +660,7 @@ const InspectionContent = () => {
                     <Button
                       className="bg-[#D22779] text-white"
                       onClick={logIncident}
+                      disabled={!category || !comment}
                     >
                       Log Incident
                     </Button>

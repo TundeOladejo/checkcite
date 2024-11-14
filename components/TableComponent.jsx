@@ -179,6 +179,10 @@ export default function TableComponent({
     router.push(`/inspections/start-inspection?id=${inspectionId}`);
   };
 
+  const editInspection = (inspectionId) => {
+    router.push(`/inspections/create-inspection?id=${inspectionId}`);
+  };
+
   return (
     <div className="flex flex-col gap-4">
       <ScrollArea className="w-full overflow-y-auto whitespace-nowrap rounded-md border">
@@ -351,8 +355,8 @@ export default function TableComponent({
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   {
-                                    userRole !== "vendor" && isInspectionTable
-                                      ? viewInspection(row.id)
+                                    userRole === "vendor" && isInspectionTable
+                                      ? viewInspection(row.id) : userRole === "admin" && isInspectionTable ? editInspection(row.id)
                                       : handleEdit(row);
                                   }
                                 }}

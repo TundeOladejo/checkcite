@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { FiArrowLeft } from "react-icons/fi";
 import {
@@ -20,7 +21,6 @@ import { FaPlus } from "react-icons/fa6";
 import { RiDeleteBin6Line } from "react-icons/ri";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { useRouter } from "next/navigation";
 import DatePicker from "@/components/DatePicker";
 import { fetchFacilities } from "@/lib/fetchFacilities";
 import { db } from "@/lib/firebase";
@@ -77,6 +77,9 @@ const formFields = [
 
 const Page = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const [inspectionDetails, setInspectionDetails] = useState(null);
+  const inspectionId = searchParams.get("id");
   const [loading, setLoading] = useState(false);
   const [formValues, setFormValues] = useState({
     facility: "",
@@ -115,6 +118,31 @@ const Page = () => {
   const [allAssignees, setAllAssignees] = useState([]);
   const [type, setType] = useState(null);
   const [filteredQuestions, setFilteredQuestions] = useState([]);
+
+  useEffect(() => {
+    if (inspectionId) {
+      const fetchInspection = async () => {
+        setLoading(true);
+        try {
+          const docRef = doc(db, "inspections", inspectionId);
+          const docSnap = await getDoc(docRef);
+
+          if (docSnap.exists()) {
+            setInspectionDetails(docSnap.data());
+            console.log("docSnap", docSnap.data() )
+          } else {
+            console.error("No inspection found with this ID.");
+          }
+        } catch (error) {
+          console.error("Error fetching inspection:", error);
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      fetchInspection();
+    }
+  }, [inspectionId]);
 
   useEffect(() => {
     const getFacilities = async () => {
@@ -389,15 +417,35 @@ const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
       // Append filtered questions to the relevant entry type in entries
       const updatedEntries = {
         ...entries,
-        [formValues.category]: [
-          ...entries[formValues.category], // Keep existing questions in this category
-          ...filteredQuestions.map((question) => ({
-            id: doc(collection(db, "inspections")).id, // Generate a unique Firestore ID for each question
-            question,
-            answerType: "Yes No",
-            type: formValues.category,
-          })),
-        ],
+        ...(formValues.category === "full-audit"
+          ? Object.keys(entries).reduce((acc, type) => {
+              // For each type in entries, filter questions of that type and map them
+              acc[type] = [
+                ...(entries[type] || []),
+                ...filteredQuestions
+                  .filter((questionSet) => questionSet.type === type) // Filter by matching type
+                  .flatMap((questionSet) => questionSet.questions) // Flatten questions
+                  .map((question) => ({
+                    id: doc(collection(db, "inspections")).id, // Generate unique Firestore ID
+                    question,
+                    answerType: "Yes No",
+                    type,
+                  }))
+              ];
+              return acc;
+            }, {})
+          : {
+              [formValues.category]: [
+                ...(entries[formValues.category] || []),
+                ...filteredQuestions.map((question) => ({
+                  id: doc(collection(db, "inspections")).id, // Generate unique Firestore ID
+                  question,
+                  answerType: "Yes No",
+                  type: formValues.category, // Use category type for non-full-audit
+                }))
+              ]
+            }
+        )
       };
 
       // Create the inspection data object
