@@ -196,11 +196,11 @@ const NotificationModal = () => {
                                 </span>
                               </p>
                               <p>
-                                {/* <span>
+                                <span>
                                   {formatTimeDifference(
                                     notification.createdAt.seconds
                                   )}
-                                </span> */}
+                                </span>
                               </p>
                             </div>
                           </div>
