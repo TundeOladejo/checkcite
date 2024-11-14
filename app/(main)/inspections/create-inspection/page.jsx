@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+// import { useSearchParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { FiArrowLeft } from "react-icons/fi";
 import {
@@ -77,8 +78,8 @@ const formFields = [
 
 const Page = () => {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const [inspectionDetails, setInspectionDetails] = useState(null);
+  // const searchParams = useSearchParams();
+  // const [inspectionDetails, setInspectionDetails] = useState(null);
   const inspectionId = searchParams.get("id");
   const [loading, setLoading] = useState(false);
   const [formValues, setFormValues] = useState({
@@ -119,30 +120,30 @@ const Page = () => {
   const [type, setType] = useState(null);
   const [filteredQuestions, setFilteredQuestions] = useState([]);
 
-  useEffect(() => {
-    if (inspectionId) {
-      const fetchInspection = async () => {
-        setLoading(true);
-        try {
-          const docRef = doc(db, "inspections", inspectionId);
-          const docSnap = await getDoc(docRef);
+  // useEffect(() => {
+  //   if (inspectionId) {
+  //     const fetchInspection = async () => {
+  //       setLoading(true);
+  //       try {
+  //         const docRef = doc(db, "inspections", inspectionId);
+  //         const docSnap = await getDoc(docRef);
 
-          if (docSnap.exists()) {
-            setInspectionDetails(docSnap.data());
-            console.log("docSnap", docSnap.data() )
-          } else {
-            console.error("No inspection found with this ID.");
-          }
-        } catch (error) {
-          console.error("Error fetching inspection:", error);
-        } finally {
-          setLoading(false);
-        }
-      };
+  //         if (docSnap.exists()) {
+  //           setInspectionDetails(docSnap.data());
+  //           console.log("docSnap", docSnap.data() )
+  //         } else {
+  //           console.error("No inspection found with this ID.");
+  //         }
+  //       } catch (error) {
+  //         console.error("Error fetching inspection:", error);
+  //       } finally {
+  //         setLoading(false);
+  //       }
+  //     };
 
-      fetchInspection();
-    }
-  }, [inspectionId]);
+  //     fetchInspection();
+  //   }
+  // }, [inspectionId]);
 
   useEffect(() => {
     const getFacilities = async () => {
