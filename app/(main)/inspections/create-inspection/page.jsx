@@ -80,7 +80,7 @@ const Page = () => {
   const router = useRouter();
   // const searchParams = useSearchParams();
   // const [inspectionDetails, setInspectionDetails] = useState(null);
-  const inspectionId = searchParams.get("id");
+  // const inspectionId = searchParams.get("id");
   const [loading, setLoading] = useState(false);
   const [formValues, setFormValues] = useState({
     facility: "",
