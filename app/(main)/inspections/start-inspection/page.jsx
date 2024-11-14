@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useState, Suspense } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { db } from "@/lib/firebase";
 import { doc, getDoc, setDoc, deleteDoc } from "firebase/firestore";
 import {
@@ -30,9 +30,6 @@ const Page = () => {
 };
 
 const InspectionContent = () => {
-  const searchParams = useSearchParams();
-  const inspectionId = searchParams.get("id");
-
   const [inspectionDetails, setInspectionDetails] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -322,11 +319,11 @@ const InspectionContent = () => {
   const completedInspectionExists = Boolean(Object.keys(answers).length);
 
   const isInspectionComplete = () => {
-    if (!inspectionDetails) return false; // If there are no details, inspection isn't complete
+    if (!inspectionDetails) return false;
 
     const { entries } = inspectionDetails;
     let allAnsweredGoodOrYes = true;
-    let anyNoOrBadWithAssignedEmail = false;
+    let anyNoOrBad = false;
 
     for (const category in entries) {
       const categoryQuestions = entries[category];
@@ -340,13 +337,13 @@ const InspectionContent = () => {
 
         // Check if the answer is "No" or "Bad"
         if (answer === "No" || answer === "Bad") {
-          anyNoOrBadWithAssignedEmail = true;
+          anyNoOrBad = true;
         }
       }
     }
 
     // Enable if all are "Yes" or "Good", or if any are "No" or "Bad" with assigned emails
-    return allAnsweredGoodOrYes || anyNoOrBadWithAssignedEmail;
+    return allAnsweredGoodOrYes || anyNoOrBad;
   };
 
   // Load saved notes from localStorage on component mount
