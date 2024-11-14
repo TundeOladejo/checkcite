@@ -52,62 +52,6 @@ const InspectionContent = () => {
   const storage = getStorage();
 
   useEffect(() => {
-    if (!inspectionId) return;
-
-    const fetchInspectionDetails = async () => {
-      try {
-        const docRef = doc(db, "inspections", inspectionId);
-        const docSnap = await getDoc(docRef);
-
-        if (docSnap.exists()) {
-          setInspectionDetails(docSnap.data());
-        } else {
-          setError("No such inspection found!");
-        }
-      } catch (err) {
-        setError("Error fetching inspection details");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    const fetchCompletedInspection = async () => {
-      try {
-        const completedDocRef = doc(db, "completed-inspection", inspectionId);
-        const completedDocSnap = await getDoc(completedDocRef);
-
-        if (completedDocSnap.exists()) {
-          setCompletedDocExists(true);
-          const completedData = completedDocSnap.data();
-          setAnswers(completedData.answers || {});
-          setNotes(completedData.notes || {});
-          setSavedNotes(completedData.savedNotes || {});
-          setImages(completedData.images || {});
-          setFlaggedIssues(completedData.flaggedIssues || []);
-          setScore(completedData.score || 0);
-          setCategory(completedData.category || "");
-          setIncidentComments(completedData.incidentComments || []);
-          const updatedProgress = {};
-          Object.entries(inspectionDetails.entries || {}).forEach(
-            ([category, categoryQuestions]) => {
-              updatedProgress[category] = {
-                answered: categoryQuestions.length,
-                total: categoryQuestions.length,
-              };
-            }
-          );
-          setProgress(updatedProgress);
-        }
-      } catch (err) {
-        console.error("Error fetching completed inspection data:", err);
-      }
-    };
-
-    fetchInspectionDetails();
-    fetchCompletedInspection();
-  }, [inspectionId]);
-
-  useEffect(() => {
     if (inspectionDetails) {
       const initialProgress = {};
       Object.entries(inspectionDetails.entries || {}).forEach(
