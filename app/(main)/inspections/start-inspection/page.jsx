@@ -89,7 +89,7 @@ const InspectionContent = () => {
           setFlaggedIssues(completedData.flaggedIssues || []);
           setScore(completedData.score || 0);
           setCategory(completedData.category || "");
-          setIncidentComments(completedData.incidentComments || [])
+          setIncidentComments(completedData.incidentComments || []);
           const updatedProgress = {};
           Object.entries(inspectionDetails.entries || {}).forEach(
             ([category, categoryQuestions]) => {
@@ -253,7 +253,7 @@ const InspectionContent = () => {
         };
       }
 
-      console.log("checklistData", checklistData)
+      console.log("checklistData", checklistData);
 
       // Update checklistData if an item is provided
       if (updatedChecklistItem) {
@@ -339,9 +339,7 @@ const InspectionContent = () => {
         }
 
         // Check if the answer is "No" or "Bad"
-        if (
-          (answer === "No" || answer === "Bad")
-        ) {
+        if (answer === "No" || answer === "Bad") {
           anyNoOrBadWithAssignedEmail = true;
         }
       }
@@ -435,13 +433,16 @@ const InspectionContent = () => {
 
           {/* Questions Accordion */}
           <Accordion
-            type="multiple"
+            type="single"
             collapsible={true}
-            defaultValue={Object.keys(inspectionDetails.entries || {})[0]}
             className="border-none mb-8"
           >
             {Object.entries(inspectionDetails.entries || {})
-              .filter(([, categoryQuestions]) => categoryQuestions.length > 0)
+              .filter(
+                ([, categoryQuestions]) =>
+                  Array.isArray(categoryQuestions) &&
+                  categoryQuestions.length > 0
+              )
               .map(([category, categoryQuestions]) => (
                 <AccordionItem key={category} value={category}>
                   <AccordionTrigger className="bg-[#F1F2F3] px-4 capitalize rounded-lg hover:no-underline font-bold">
@@ -552,7 +553,8 @@ const InspectionContent = () => {
                                     <div key={questionId}>
                                       <ul>
                                         {/* Show only the notes specific to the current questionId */}
-                                        {notesArray.length > 0 ? (
+                                        {Array.isArray(notesArray) &&
+                                        notesArray.length > 0 ? (
                                           notesArray.map((note, index) => (
                                             <li
                                               key={index}
@@ -574,7 +576,7 @@ const InspectionContent = () => {
                                         ) : (
                                           <p className="p-2">
                                             No note(s) added
-                                          </p> // Display message if no notes exist for the question
+                                          </p>
                                         )}
                                       </ul>
                                     </div>
