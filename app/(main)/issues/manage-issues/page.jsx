@@ -41,7 +41,11 @@ const Page = () => {
   const [facilities, setFacilities] = useState([]);
   const [allAssignees, setAllAssignees] = useState([]);
   const [rowAssignees, setRowAssignees] = useState(
-    Array(5).fill({ facilityType: null, assignees: [], selectedOptions: [] })
+    Array.from({ length: 5 }, () => ({
+      facilityType: null,
+      assignees: [],
+      selectedOptions: [],
+    }))
   );
   const [selectedCategory, setSelectedCategory] = useState({
     value: "",
@@ -190,6 +194,7 @@ const Page = () => {
   }, []);
 
   const updateRowFacilityType = (index, facilityType) => {
+    console.log(`Updating row ${index} with facilityType: ${facilityType}`);
     const filteredAssignees = allAssignees.filter((assignee) =>
       assignee.facilities.some((facility) => facility.type === facilityType)
     );
@@ -200,6 +205,7 @@ const Page = () => {
         facilityType,
         assignees: filteredAssignees,
       };
+      console.log("Updated rowAssignees:", updatedRowAssignees);
       return updatedRowAssignees;
     });
   };
@@ -547,7 +553,27 @@ const Page = () => {
                   {rowAssignees.map((row, rowIndex) => (
                     <div key={rowIndex} className="grid grid-cols-3 gap-4">
                       <div className="col-span-1">
-                        <Select
+                      <Select
+  value={row.facilityType} // Bind the current value
+  onValueChange={(value) => updateRowFacilityType(rowIndex, value)} // Update on change
+>
+  <SelectTrigger className="w-full max-w-xs">
+    <SelectValue placeholder="Select facility type" />
+  </SelectTrigger>
+  <SelectContent>
+    {facilityTypes.map((type) => (
+      <SelectItem
+        value={type.value}
+        key={type.value}
+        disabled={selectedTypes.includes(type.value)} // Prevent duplicate selection
+      >
+        {type.label}
+      </SelectItem>
+    ))}
+  </SelectContent>
+</Select>
+
+                        {/* <Select
                           onValueChange={(value) => {
                             updateRowFacilityType(rowIndex, value);
                           }}
@@ -566,7 +592,7 @@ const Page = () => {
                               </SelectItem>
                             ))}
                           </SelectContent>
-                        </Select>
+                        </Select> */}
                       </div>
 
                       <div className="col-span-2">
