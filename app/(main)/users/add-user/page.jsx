@@ -284,7 +284,7 @@ const Page = () => {
                       className="w-full h-12 justify-start text-sm"
                     >
                       {invite.facility.length > 0 ? (
-                        <div className="flex flex-wrap gap-1">
+                        <div className="flex gap-1">
                           {formatSelectedFacilities(invite.facility).map(
                             (name, value) => (
                               <span
