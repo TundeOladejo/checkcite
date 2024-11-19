@@ -213,7 +213,7 @@ const AssignTaskModal = ({
               onClick={handleAssignTask}
               disabled={assignees.length === 0 || loading}
             >
-              {loading ? "Assigning..." : "Assign Task"}
+              {loading ? "Submitting..." : "Resolve Issue"}
             </Button>
           </div>
         </DialogContent>
