@@ -60,11 +60,40 @@ const AssignTaskModal = ({
 
   const isAllDone = flaggedIssues.every((issue) => issue.status === "done");
 
-  const handleResolveIssue = () => {
-    if (!isAllDone) {
+  const handleResolveIssue = async () => {
+    // Check if all flagged issues are marked as "done"
+    const allDone = flaggedIssues.every(issue => issue.status === "done");
+
+    if (!allDone) {
       toast.error("Please mark all issues as done before resolving.");
-    } else {
-      // Logic to resolve the issue
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const inspectionCompletedRef = doc(db, "completed-inspection", rowId); // Get the inspection reference
+      await updateDoc(inspectionCompletedRef, {
+        status: "resolved", // Mark the inspection as resolved
+        resolvedAt: new Date(), // Optional: Add a timestamp of when the inspection was resolved
+      });
+
+      const inspectionRef = doc(db, "inspections", rowId); // Get the inspection reference
+      await updateDoc(inspectionRef, {
+        status: "resolved", // Mark the inspection as resolved
+        resolvedAt: new Date(), // Optional: Add a timestamp of when the inspection was resolved
+      });
+      // Show success notification
+      toast.success("All issues resolved and inspection marked as resolved.");
+
+      // Optionally close the modal or perform other necessary actions
+      setShowAssignTaskModal(false);
+
+    } catch (error) {
+      console.error("Error resolving issue:", error);
+      toast.error("Failed to resolve the issue.");
+    } finally {
+      setLoading(false);
     }
   };
 
