@@ -33,6 +33,7 @@ import {
   getDoc,
   getDocs,
   setDoc,
+  updateDoc,
 } from "firebase/firestore";
 import { toast } from "sonner";
 import checklists from "@/components/QuestionsBank";
@@ -517,8 +518,15 @@ const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
       };
 
       // Add the inspection to Firestore
-      await addDoc(collection(db, "inspections"), inspectionData);
 
+      if (createdDocExists) {
+        // Update existing inspection
+        const inspectionRef = doc(db, "inspections", inspectionId); // Get the document reference
+        await updateDoc(inspectionRef, inspectionData); // Update the document
+      } else {
+        // Create a new inspection
+        await addDoc(collection(db, "inspections"), inspectionData);
+      }
       await fetch("/api/inspection-mail", {
         method: "POST",
         headers: {

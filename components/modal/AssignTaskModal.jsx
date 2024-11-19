@@ -196,35 +196,6 @@ const AssignTaskModal = ({
                       <TableCell>{issueFacility}</TableCell>
                     </TableRow>
                     <TableRow className="border-none">
-                      <TableCell className="font-bold">Assign to</TableCell>
-                      <TableCell>
-                        {assignees.length > 0 ? (
-                          <div className="flex items-center space-x-2">
-                            {assignees.map((email, index) => (
-                              <span key={index} className="text-gray-700">
-                                {email.name}
-                              </span>
-                            ))}
-                            <Button
-                              variant="ghost"
-                              className="text-[#D22779]"
-                              onClick={() => setShowAddAssigneeModal(true)}
-                            >
-                              +
-                            </Button>
-                          </div>
-                        ) : (
-                          <Button
-                            variant="ghost"
-                            className="text-[#D22779]"
-                            onClick={() => setShowAddAssigneeModal(true)}
-                          >
-                            Add Assignee
-                          </Button>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                    <TableRow className="border-none">
                       <TableCell className="font-bold">Due Date</TableCell>
                       <TableCell>{issueDueDate}</TableCell>
                     </TableRow>

@@ -2,13 +2,22 @@
 import React, { useEffect, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { db } from "@/lib/firebase";
-import { doc, collection, getDoc, setDoc, addDoc, deleteDoc, updateDoc } from "firebase/firestore";
+import {
+  doc,
+  collection,
+  getDoc,
+  setDoc,
+  addDoc,
+  deleteDoc,
+  updateDoc,
+} from "firebase/firestore";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import ConfirmationDialog from "@/components/modal/ConfirmationDialog";
 import { Button } from "@/components/ui/button";
 import { IoCloudUpload } from "react-icons/io5";
 import { FaRegTrashAlt } from "react-icons/fa";
@@ -53,6 +62,8 @@ const InspectionContent = () => {
   const [score, setScore] = useState(0);
   const router = useRouter();
   const storage = getStorage();
+  const [isConfirmationOpen, setConfirmationOpen] = useState(false);
+  const [isDialogOpen, setDialogOpen] = useState(false);
 
   useEffect(() => {
     if (!inspectionId) return;
@@ -64,7 +75,7 @@ const InspectionContent = () => {
 
         if (docSnap.exists()) {
           setInspectionDetails(docSnap.data());
-          console.log("inspection", docSnap.data())
+          console.log("inspection", docSnap.data());
         } else {
           setError("No such inspection found!");
         }
@@ -92,17 +103,28 @@ const InspectionContent = () => {
     }
   }, [inspectionDetails]);
 
-  const handleAnswerChange = (category, questionId, selectedValue, questionText, facilityType ) => {
+  const handleAnswerChange = (
+    category,
+    questionId,
+    selectedValue,
+    questionText,
+    facilityType
+  ) => {
     setAnswers((prevAnswers) => ({
       ...prevAnswers,
       [questionId]: selectedValue,
-
     }));
 
     if (selectedValue === "No" || selectedValue === "Bad") {
       setFlaggedIssues((prev) => [
         ...prev,
-        { category: category, questionId, reason: selectedValue, question: questionText, type: facilityType },
+        {
+          category: category,
+          questionId,
+          reason: selectedValue,
+          question: questionText,
+          type: facilityType,
+        },
       ]);
     } else {
       setFlaggedIssues((prev) =>
@@ -234,8 +256,6 @@ const InspectionContent = () => {
         ...prev,
         status: checklistData.status,
       }));
-
-      console.log("Saving Checklist Data:", checklistData);
 
       // Perform Firestore updates
       const saveChecklistPromise = setDoc(completedDocRef, checklistData);
@@ -401,6 +421,12 @@ const InspectionContent = () => {
     setIncidentComments((prev) => prev.filter((_, i) => i !== index));
   };
 
+  const confirmSubmit = () => {
+    setConfirmationOpen(true);
+  };
+
+  const closeConfirmation = () => setConfirmationOpen(false);
+
   const handleSubmit = async () => {
     if (isInspectionComplete()) {
       try {
@@ -408,9 +434,8 @@ const InspectionContent = () => {
       } catch (error) {
         console.error("Error submitting inspection checklist:", error);
         toast.error("Failed to submit inspection. Please try again later");
-      }
-      finally {
-        inspectionDetails
+      } finally {
+        inspectionDetails;
         router.push("/inspections");
       }
     } else {
@@ -440,7 +465,9 @@ const InspectionContent = () => {
                     <td className="px-2 w-2/3 text-sm capitalize">
                       {field === "facility" || field === "assignee"
                         ? inspectionDetails[field].name
-                        : field === "category" || field === "type" ? inspectionDetails[field].replace(/-/g, " ") : inspectionDetails[field]}
+                        : field === "category" || field === "type"
+                        ? inspectionDetails[field].replace(/-/g, " ")
+                        : inspectionDetails[field]}
                     </td>
                   </tr>
                 )
@@ -512,7 +539,12 @@ const InspectionContent = () => {
                                 : "bg-[#FCFCFC] border border-[#E4E3E4]"
                             } px-8 py-2 text-[#333333] hover:text-white shadow-none`}
                             onClick={() =>
-                              handleAnswerChange(category, question.id, "N/A", "")
+                              handleAnswerChange(
+                                category,
+                                question.id,
+                                "N/A",
+                                ""
+                              )
                             }
                           >
                             N/A
@@ -681,9 +713,7 @@ const InspectionContent = () => {
                           key={index}
                           className="flex flex-col gap-2 p-4 rounded-lg bg-[#F9F9FA]"
                         >
-                          <div>
-                            {incident.comment}
-                          </div>
+                          <div>{incident.comment}</div>
                           <div>
                             <Button
                               variant="link"
@@ -706,24 +736,20 @@ const InspectionContent = () => {
       </div>
 
       <div className="mx-auto flex justify-end mt-10 max-w-[740px]">
-        {!completedDocExists ? (
-          <Button
-            onClick={handleSubmit}
-            size="xl"
-            className="mt-4 bg-[#D22779] text-white"
-          >
-            Complete Inspection
-          </Button>
-        ) : (
-          <Button
-            onClick={handleSubmit}
-            size="xl"
-            className="mt-4 bg-[#D22779] text-white"
-          >
-            Update Inspection
-          </Button>
-        )}
+        <Button
+          onClick={confirmSubmit}
+          size="xl"
+          className="mt-4 bg-[#D22779] text-white"
+        >
+          Submit
+        </Button>
       </div>
+
+      <ConfirmationDialog
+        isDialogOpen={isConfirmationOpen}
+        onConfirm={handleSubmit}
+        onCancel={closeConfirmation}
+      />
     </section>
   );
 };
