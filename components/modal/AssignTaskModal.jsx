@@ -24,24 +24,24 @@ const AssignTaskModal = ({
   const [loading, setLoading] = useState(false);
 
   // Fetch data from Firestore
-  useEffect(() => {
-    const fetchInspectionDetails = async () => {
-      if (open && rowId) {
-        try {
-          const docRef = doc(db, "issues", rowId);
-          const docSnap = await getDoc(docRef);
+  const fetchInspectionDetails = async () => {
+    if (open && rowId) {
+      try {
+        const docRef = doc(db, "issues", rowId);
+        const docSnap = await getDoc(docRef);
 
-          if (docSnap.exists()) {
-            const data = docSnap.data();
-            setInspectionDetails(data);
-            setFlaggedIssues(data.flaggedIssues || []);
-          }
-        } catch (error) {
-          console.error("Error fetching document: ", error);
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          setInspectionDetails(data);
+          setFlaggedIssues(data.flaggedIssues || []);
         }
+      } catch (error) {
+        console.error("Error fetching document: ", error);
       }
-    };
+    }
+  };
 
+  useEffect(() => {
     fetchInspectionDetails();
   }, [open, rowId]);
 
@@ -115,6 +115,7 @@ const AssignTaskModal = ({
 
       toast.success("All issues resolved and inspection marked as resolved.");
       setShowAssignTaskModal(false);
+      await fetchInspectionDetails();
     } catch (error) {
       console.error("Error resolving issue:", error);
       toast.error("Failed to resolve the issue.");
