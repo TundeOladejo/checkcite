@@ -1,13 +1,20 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogClose } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogTitle,
+  DialogClose,
+} from "@/components/ui/dialog";
 import { db } from "@/lib/firebase";
-import { doc, getDoc, updateDoc } from "firebase/firestore";
+import { doc, getDoc, updateDoc, setDoc } from "firebase/firestore";
 import { toast } from "sonner";
 
 const AssignTaskModal = ({
   rowId,
   open,
+  inspectionId,
   issueFacility,
   issueDueDate,
   setShowAssignTaskModal,
@@ -21,14 +28,13 @@ const AssignTaskModal = ({
     const fetchInspectionDetails = async () => {
       if (open && rowId) {
         try {
-          const docRef = doc(db, "completed-inspection", rowId);
+          const docRef = doc(db, "issues", rowId);
           const docSnap = await getDoc(docRef);
 
           if (docSnap.exists()) {
-            setInspectionDetails(docSnap.data());
-            setFlaggedIssues(docSnap.data().flaggedIssues || []);
-          } else {
-            console.log("No such document!");
+            const data = docSnap.data();
+            setInspectionDetails(data);
+            setFlaggedIssues(data.flaggedIssues || []);
           }
         } catch (error) {
           console.error("Error fetching document: ", error);
@@ -41,15 +47,20 @@ const AssignTaskModal = ({
 
   const handleMarkAsDone = (index) => {
     const updatedIssues = [...flaggedIssues];
-    updatedIssues[index].status = updatedIssues[index].status === "done" ? "not-done" : "done";
+    updatedIssues[index].status =
+      updatedIssues[index].status === "done" ? "not-done" : "done";
     setFlaggedIssues(updatedIssues);
     saveStatusToFirebase(updatedIssues);
   };
 
   const saveStatusToFirebase = async (updatedIssues) => {
     try {
-      const docRef = doc(db, "completed-inspection", rowId);
+      const docRef = doc(db, "completed-inspection", inspectionId);
+      const issueRef = doc(db, "issues", rowId);
       await updateDoc(docRef, {
+        flaggedIssues: updatedIssues,
+      });
+      await updateDoc(issueRef, {
         flaggedIssues: updatedIssues,
       });
     } catch (error) {
@@ -61,10 +72,20 @@ const AssignTaskModal = ({
   const isAllDone = flaggedIssues.every((issue) => issue.status === "done");
 
   const handleResolveIssue = async () => {
-    // Check if all flagged issues are marked as "done"
-    const allDone = flaggedIssues.every(issue => issue.status === "done");
+    // Ensure flaggedIssues is an array and rowId is defined
+    if (!Array.isArray(flaggedIssues) || flaggedIssues.length === 0) {
+      console.error("No flagged issues found.");
+      toast.error("No flagged issues found.");
+      return;
+    }
 
-    if (!allDone) {
+    if (!rowId) {
+      console.error("Inspection ID is undefined.");
+      toast.error("Inspection ID is missing.");
+      return;
+    }
+
+    if (!isAllDone) {
       toast.error("Please mark all issues as done before resolving.");
       return;
     }
@@ -72,33 +93,28 @@ const AssignTaskModal = ({
     try {
       setLoading(true);
 
-      // 1. Update each issue in the "issues" table to mark them as resolved
-      for (const issue of flaggedIssues) {
-        const issueRef = doc(db, "issues", issue.id); // Assuming "id" is the identifier for each issue
-        await updateDoc(issueRef, {
-          status: "resolved", // Mark issue as done
-          resolvedAt: new Date(), // Optional: Add a timestamp for when the issue was resolved
-        });
-      }
-
-      // 2. After all issues are resolved, update the "completed-inspection" table
-      const inspectionCompletedRef = doc(db, "completed-inspection", rowId); // Get the inspection reference
-      await updateDoc(inspectionCompletedRef, {
-        status: "resolved", // Mark the inspection as resolved
-        resolvedAt: new Date(), // Optional: Add a timestamp of when the inspection was resolved
+      // Update each issue to "done"
+      const issueRef = doc(db, "issues", rowId); // Ensure issue.id is valid
+      await setDoc(issueRef, {
+        assignee: inspectionDetails.assignee,
+        dueDate: inspectionDetails.dueDate,
+        facility: inspectionDetails.facility,
+        flaggedIssues: inspectionDetails.flaggedIssues,
+        inspectionId: inspectionDetails.inspectionId,
+        status: "resolved",
+        type: inspectionDetails.type,
+        resolvedAt: new Date(),
       });
 
-      const inspectionRef = doc(db, "inspections", rowId); // Get the inspection reference
+      // Update the completed inspection to "resolved"
+      const inspectionRef = doc(db, "completed-inspection", inspectionId);
       await updateDoc(inspectionRef, {
-        status: "resolved", // Mark the inspection as resolved
-        resolvedAt: new Date(), // Optional: Add a timestamp of when the inspection was resolved
+        status: "resolved",
+        resolvedAt: new Date(),
       });
-      // Show success notification
+
       toast.success("All issues resolved and inspection marked as resolved.");
-
-      // Optionally close the modal or perform other necessary actions
       setShowAssignTaskModal(false);
-
     } catch (error) {
       console.error("Error resolving issue:", error);
       toast.error("Failed to resolve the issue.");
@@ -116,7 +132,10 @@ const AssignTaskModal = ({
         <div className="flex justify-between items-center border-b p-4">
           <DialogTitle>{issueFacility} Issues</DialogTitle>
           <DialogClose asChild>
-            <Button variant="outline" onClick={() => setShowAssignTaskModal(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setShowAssignTaskModal(false)}
+            >
               X
             </Button>
           </DialogClose>
@@ -143,12 +162,16 @@ const AssignTaskModal = ({
                       </li>
                     )}
                     {/* Mark as Done Button */}
-                  <Button
-                    className={`${issue.status === "done" ? "bg-[#4CAF50] text-white" : "bg-white text-[#2196F3] border border-[#2196F3]"}`}
-                    onClick={() => handleMarkAsDone(index)}
-                  >
-                    {issue.status === "done" ? "Fixed" : "Mark as fixed"}
-                  </Button>
+                    <Button
+                      className={`${
+                        issue.status === "done"
+                          ? "bg-[#4CAF50] text-white"
+                          : "bg-white text-[#2196F3] border border-[#2196F3]"
+                      }`}
+                      onClick={() => handleMarkAsDone(index)}
+                    >
+                      {issue.status === "done" ? "Fixed" : "Mark as fixed"}
+                    </Button>
                   </ul>
                 </div>
               ))}
@@ -156,7 +179,9 @@ const AssignTaskModal = ({
 
             <div className="p-4">
               <Button
-                className={`bg-[#D22779] text-white ${!isAllDone ? "opacity-50 cursor-not-allowed" : ""}`}
+                className={`bg-[#D22779] text-white ${
+                  !isAllDone ? "opacity-50 cursor-not-allowed" : ""
+                }`}
                 onClick={handleResolveIssue}
                 disabled={!isAllDone || loading}
               >

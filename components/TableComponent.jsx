@@ -93,6 +93,7 @@ export default function TableComponent({
   const [selectedRowIssueDueDate, setSelectedRowIssueDueDate] = useState(null);
   selectedRowIssueDueDate
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [inspectionId, setInspectionId] = useState("")
   const router = useRouter(); // Initialize the router
 
   const totalPages = Math.ceil(dataRows.length / itemsPerPage);
@@ -132,10 +133,11 @@ export default function TableComponent({
     setModalOpen(true);
   };
 
-  const viewIssue = (row, issueFacility, issueDueDate) => {
+  const viewIssue = (row, issueFacility, issueDueDate, inspectionId) => {
     setSelectedRow(row);
     setSelectedRowIssueFacility(issueFacility)
     setSelectedRowIssueDueDate(issueDueDate)
+    setInspectionId(inspectionId)
     console.log("row", row)
     setShowAssignTaskModal(true);
   };
@@ -239,7 +241,7 @@ export default function TableComponent({
                       e.stopPropagation();
                       {
                         userRole !== "vendor" && isIssueTable
-                          ? viewIssue(row.inspectionId, row.facility.name, row.dueDate)
+                          ? viewIssue(row.id, row.facility.name, row.dueDate, row.inspectionId)
                           : handleViewDetails(row);
                       }
                     }}
@@ -462,6 +464,7 @@ export default function TableComponent({
         setShowAssignTaskModal={setShowAssignTaskModal}
         issueFacility={selectedRowIssueFacility}
         issueDueDate={selectedRowIssueDueDate}
+        inspectionId={inspectionId}
         // selectedQuestionId={selectedQuestionId}
         // selectedCategory={selectedCategory}
         // inspectionId={inspectionId}

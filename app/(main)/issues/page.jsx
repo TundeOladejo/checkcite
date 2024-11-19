@@ -95,14 +95,6 @@ const Page = () => {
               status: "past-due",
             });
             return { ...issue, status: "past-due" };
-          } else if (
-            scheduleDate === currentDate &&
-            issue.status !== "completed"
-          ) {
-            await updateDoc(doc(db, "issues", issue.id), {
-              status: "ongoing",
-            });
-            return { ...issue, status: "ongoing" };
           }
           return issue;
         })
