@@ -231,9 +231,9 @@ export default function TableComponent({
                   </TableCell>
                 </TableRow>
               ) : (
-                currentDataRows.map((row, rowIndex) => (
+                currentDataRows.map((row, index) => (
                   <TableRow
-                    key={rowIndex}
+                    key={index}
                     className="cursor-pointer"
                     onClick={(e) => {
                       e.stopPropagation();

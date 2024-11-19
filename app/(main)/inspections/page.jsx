@@ -26,6 +26,7 @@ import {
   updateDoc,
   deleteDoc,
   doc,
+  orderBy
 } from "firebase/firestore";
 
 const Page = () => {
@@ -54,7 +55,8 @@ const Page = () => {
 
     try {
       const inspectionsCollection = collection(db, "inspections");
-      const inspectionsSnapshot = await getDocs(inspectionsCollection);
+      const inspectionsQuery = query(inspectionsCollection, orderBy("schedule", "asc"));
+      const inspectionsSnapshot = await getDocs(inspectionsQuery);
       let inspectionsList = inspectionsSnapshot.docs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
