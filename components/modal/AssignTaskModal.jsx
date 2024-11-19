@@ -72,6 +72,16 @@ const AssignTaskModal = ({
     try {
       setLoading(true);
 
+      // 1. Update each issue in the "issues" table to mark them as resolved
+      for (const issue of flaggedIssues) {
+        const issueRef = doc(db, "issues", issue.id); // Assuming "id" is the identifier for each issue
+        await updateDoc(issueRef, {
+          status: "resolved", // Mark issue as done
+          resolvedAt: new Date(), // Optional: Add a timestamp for when the issue was resolved
+        });
+      }
+
+      // 2. After all issues are resolved, update the "completed-inspection" table
       const inspectionCompletedRef = doc(db, "completed-inspection", rowId); // Get the inspection reference
       await updateDoc(inspectionCompletedRef, {
         status: "resolved", // Mark the inspection as resolved
