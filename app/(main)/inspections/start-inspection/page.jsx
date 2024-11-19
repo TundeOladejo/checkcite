@@ -2,7 +2,7 @@
 import React, { useEffect, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { db } from "@/lib/firebase";
-import { doc, getDoc, setDoc, deleteDoc } from "firebase/firestore";
+import { doc, collection, getDoc, setDoc, addDoc, deleteDoc, updateDoc } from "firebase/firestore";
 import {
   Accordion,
   AccordionContent,
@@ -64,6 +64,7 @@ const InspectionContent = () => {
 
         if (docSnap.exists()) {
           setInspectionDetails(docSnap.data());
+          console.log("inspection", docSnap.data())
         } else {
           setError("No such inspection found!");
         }
@@ -73,41 +74,7 @@ const InspectionContent = () => {
         setLoading(false);
       }
     };
-
-    const fetchCompletedInspection = async () => {
-      try {
-        const completedDocRef = doc(db, "completed-inspection", inspectionId);
-        const completedDocSnap = await getDoc(completedDocRef);
-
-        if (completedDocSnap.exists()) {
-          setCompletedDocExists(true);
-          const completedData = completedDocSnap.data();
-          setAnswers(completedData.answers || {});
-          setNotes(completedData.notes || {});
-          setSavedNotes(completedData.savedNotes || {});
-          setImages(completedData.images || {});
-          setFlaggedIssues(completedData.flaggedIssues || []);
-          setScore(completedData.score || 0);
-          setCategory(completedData.category || "");
-          setIncidentComments(completedData.incidentComments || []);
-          const updatedProgress = {};
-          Object.entries(inspectionDetails.entries || {}).forEach(
-            ([category, categoryQuestions]) => {
-              updatedProgress[category] = {
-                answered: categoryQuestions.length,
-                total: categoryQuestions.length,
-              };
-            }
-          );
-          setProgress(updatedProgress);
-        }
-      } catch (err) {
-        console.error("Error fetching completed inspection data:", err);
-      }
-    };
-
     fetchInspectionDetails();
-    fetchCompletedInspection();
   }, [inspectionId]);
 
   useEffect(() => {
@@ -125,16 +92,17 @@ const InspectionContent = () => {
     }
   }, [inspectionDetails]);
 
-  const handleAnswerChange = (category, questionId, selectedValue) => {
+  const handleAnswerChange = (category, questionId, selectedValue, questionText, facilityType ) => {
     setAnswers((prevAnswers) => ({
       ...prevAnswers,
       [questionId]: selectedValue,
+
     }));
 
     if (selectedValue === "No" || selectedValue === "Bad") {
       setFlaggedIssues((prev) => [
         ...prev,
-        { questionId, reason: selectedValue },
+        { category: category, questionId, reason: selectedValue, question: questionText, type: facilityType },
       ]);
     } else {
       setFlaggedIssues((prev) =>
@@ -227,74 +195,114 @@ const InspectionContent = () => {
   }, [answers]);
 
   const saveInspectionChecklist = async (updatedChecklistItem) => {
+    if (!inspectionId) {
+      toast.error("Inspection ID is missing.");
+      return;
+    }
+
     try {
       const completedDocRef = doc(db, "completed-inspection", inspectionId);
-      const completedDocSnapshot = await getDoc(completedDocRef);
+      const inspectionDocRef = doc(db, "inspections", inspectionId);
 
-      let checklistData;
+      // Update answers with the provided checklist item
+      const updatedAnswers = updatedChecklistItem
+        ? answers.map((item) =>
+            item.id === updatedChecklistItem.id
+              ? { ...item, ...updatedChecklistItem }
+              : item
+          )
+        : answers;
 
-      // Check if the document exists
-      if (completedDocSnapshot.exists()) {
-        checklistData = completedDocSnapshot.data();
-      } else {
-        checklistData = {
-          inspectionId,
-          answers,
-          notes,
-          savedNotes,
-          images,
-          flaggedIssues,
-          score,
-          category,
-          comment,
-          images,
-          incidentComments,
-          completedAt: new Date(), // Initial timestamp
-        };
+      // Prepare checklist data
+      const checklistData = {
+        inspectionId,
+        answers: updatedAnswers,
+        notes,
+        savedNotes,
+        images,
+        flaggedIssues: flaggedIssues || [], // Ensure flaggedIssues is always an array
+        score,
+        category,
+        comment,
+        incidentComments,
+        completedAt: new Date(),
+        status: flaggedIssues.length > 0 ? "flagged" : "completed",
+      };
+
+      // Optimistically update local inspectionDetails state
+      setInspectionDetails((prev) => ({
+        ...prev,
+        status: checklistData.status,
+      }));
+
+      console.log("Saving Checklist Data:", checklistData);
+
+      // Perform Firestore updates
+      const saveChecklistPromise = setDoc(completedDocRef, checklistData);
+      const updateInspectionPromise = updateDoc(inspectionDocRef, {
+        status: checklistData.status,
+      });
+
+      // Execute Firestore operations concurrently
+      await Promise.all([saveChecklistPromise, updateInspectionPromise]);
+
+      // Handle flagged issues if present
+      if (checklistData.status === "flagged") {
+        await saveIssues(); // Ensure flagged issues are saved
       }
 
-      console.log("checklistData", checklistData);
-
-      // Update checklistData if an item is provided
-      if (updatedChecklistItem) {
-        checklistData.answers = checklistData.answers.map((item) =>
-          item.id === updatedChecklistItem.id
-            ? { ...item, ...updatedChecklistItem }
-            : item
-        );
-      }
-
-      // Save the updated checklistData with the merged data
-      await setDoc(completedDocRef, checklistData, { merge: true });
-
-      setCompletedDocExists(true); // Set flag to true after initial save
-
-      // Determine new status
-      const newStatus =
-        checklistData.flaggedIssues?.length > 0 ? "flagged" : "completed";
-
-      // Update status in the inspections collection
-      await setDoc(
-        doc(db, "inspections", inspectionId),
-        { status: newStatus },
-        { merge: true }
+      // Show success toast notification
+      toast.success(
+        checklistData.status === "flagged"
+          ? "Inspection submitted successfully with flagged issues."
+          : "Inspection submitted successfully."
       );
-
-      // Show toast notification based on flagged issues
-      if (checklistData.flaggedIssues?.length > 0) {
-        toast.success("Inspection completed", {
-          description: "Inspection submitted successfully with flagged issues.",
-        });
-      } else {
-        toast.success("Inspection completed", {
-          description: "Inspection submitted successfully.",
-        });
-      }
-
-      router.push("/inspections");
     } catch (error) {
       console.error("Error saving inspection checklist:", error);
-      toast.error("Failed to save inspection checklist.");
+
+      // Show error toast notification
+      toast.error("Failed to save inspection checklist. Please try again.");
+    }
+  };
+
+  const saveIssues = async () => {
+    const issueStatus = "pending";
+    const issueList = {
+      flaggedIssues,
+      facility: {
+        name: inspectionDetails.facility.name,
+        value: inspectionDetails.facility.value,
+      },
+      type: inspectionDetails.type,
+      status: issueStatus,
+      dueDate: inspectionDetails.schedule,
+      inspectionId,
+      incidentComments,
+      assignee: inspectionDetails.assignee,
+    };
+
+    console.log("IssueList", issueList);
+
+    try {
+      // Save the issue to Firestore
+      await addDoc(collection(db, "issues"), issueList);
+
+      // Optional: Notify assignees or perform additional operations
+      // Uncomment and adapt the following block if needed
+      /*
+      const notifications = assignees.map((assignee) =>
+        fetch("/api/task-mail", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ assignee: assignee.name }),
+        })
+      );
+      await Promise.all(notifications); // Send notifications concurrently
+      */
+    } catch (error) {
+      console.error("Error saving issues:", error);
     }
   };
 
@@ -393,9 +401,18 @@ const InspectionContent = () => {
     setIncidentComments((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (isInspectionComplete()) {
-      saveInspectionChecklist();
+      try {
+        saveInspectionChecklist();
+      } catch (error) {
+        console.error("Error submitting inspection checklist:", error);
+        toast.error("Failed to submit inspection. Please try again later");
+      }
+      finally {
+        inspectionDetails
+        router.push("/inspections");
+      }
     } else {
       toast.error("Please complete all necessary fields before saving.");
     }
@@ -423,7 +440,7 @@ const InspectionContent = () => {
                     <td className="px-2 w-2/3 text-sm capitalize">
                       {field === "facility" || field === "assignee"
                         ? inspectionDetails[field].name
-                        : inspectionDetails[field]}
+                        : field === "category" || field === "type" ? inspectionDetails[field].replace(/-/g, " ") : inspectionDetails[field]}
                     </td>
                   </tr>
                 )
@@ -479,7 +496,9 @@ const InspectionContent = () => {
                                 handleAnswerChange(
                                   category,
                                   question.id,
-                                  option
+                                  option,
+                                  question.question,
+                                  inspectionDetails.type
                                 )
                               }
                             >
@@ -493,7 +512,7 @@ const InspectionContent = () => {
                                 : "bg-[#FCFCFC] border border-[#E4E3E4]"
                             } px-8 py-2 text-[#333333] hover:text-white shadow-none`}
                             onClick={() =>
-                              handleAnswerChange(category, question.id, "N/A")
+                              handleAnswerChange(category, question.id, "N/A", "")
                             }
                           >
                             N/A
@@ -627,20 +646,6 @@ const InspectionContent = () => {
               </AccordionTrigger>
               <AccordionContent className="p-4">
                 <div className="space-y-4">
-                  {/* Select Category */}
-                  <div>
-                    <select
-                      className="border p-2 rounded w-full capitalize"
-                      value={category}
-                      onChange={(e) => setCategory(e.target.value)}
-                    >
-                      <option value="">Select Incident Category</option>
-                      <option value={inspectionDetails["category"]}>
-                        {inspectionDetails["category"]}
-                      </option>
-                    </select>
-                  </div>
-
                   {/* Comment Box with Photo Button */}
                   <div>
                     <Textarea
@@ -662,7 +667,7 @@ const InspectionContent = () => {
                     <Button
                       className="bg-[#D22779] text-white"
                       onClick={logIncident}
-                      disabled={!category || !comment}
+                      disabled={!comment}
                     >
                       Log Incident
                     </Button>
@@ -677,10 +682,6 @@ const InspectionContent = () => {
                           className="flex flex-col gap-2 p-4 rounded-lg bg-[#F9F9FA]"
                         >
                           <div>
-                            <strong className="capitalize">
-                              {incident.category}{" "}
-                            </strong>
-                            <br />
                             {incident.comment}
                           </div>
                           <div>

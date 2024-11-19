@@ -37,6 +37,8 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import AssignTaskModal from "./modal/AssignTaskModal";
+import ViewIssueModal from "./modal/ViewIssueModal";
 
 // Utility function to generate a random color
 const getRandomColor = () => {
@@ -85,7 +87,11 @@ export default function TableComponent({
   const [modalOpen, setModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [viewIssueModalOpen, setViewIssueModalOpen] = useState(false);
+  const [showAssignTaskModal, setShowAssignTaskModal] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null);
+  const [selectedRowIssueFacility, setSelectedRowIssueFacility] = useState(null);
+  const [selectedRowIssueDueDate, setSelectedRowIssueDueDate] = useState(null);
+  selectedRowIssueDueDate
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const router = useRouter(); // Initialize the router
 
@@ -124,6 +130,14 @@ export default function TableComponent({
   const handleViewDetails = (row) => {
     setSelectedRow(row);
     setModalOpen(true);
+  };
+
+  const viewIssue = (row, issueFacility, issueDueDate) => {
+    setSelectedRow(row);
+    setSelectedRowIssueFacility(issueFacility)
+    setSelectedRowIssueDueDate(issueDueDate)
+    console.log("row", row)
+    setShowAssignTaskModal(true);
   };
 
   const handleEdit = (row) => {
@@ -225,7 +239,7 @@ export default function TableComponent({
                       e.stopPropagation();
                       {
                         userRole !== "vendor" && isIssueTable
-                          ? viewInspection(row.inspectionId)
+                          ? viewIssue(row.inspectionId, row.facility.name, row.dueDate)
                           : handleViewDetails(row);
                       }
                     }}
@@ -303,7 +317,7 @@ export default function TableComponent({
                                 : ""
                             } whitespace-normal break-words overflow-hidden text-ellipsis `}
                           >
-                            {row[item.key]}
+                            {item.key === "id" || item.key === "schedule" || item.key === "dueDate"  || item.key === "score"? row[item.key] : row[item.key].replace(/-/g, " ")}
                           </span>
                         )}
                       </TableCell>
@@ -313,18 +327,7 @@ export default function TableComponent({
                       <TableCell>
                         {userRole === "inspector" ? (
                           row.status === "completed" ||
-                          row.status === "flagged" ? (
-                            <Button
-                              variant="ghost"
-                              className="text-[#D22779]"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                startInspection(row.id); // Call a function to view the inspection
-                              }}
-                            >
-                              View Inspection
-                            </Button>
-                          ) : (
+                          row.status === "flagged" ? null : (
                             <Button
                               className="bg-[#D22779]"
                               onClick={(e) => {
@@ -444,6 +447,29 @@ export default function TableComponent({
         setIsOpen={setEditModalOpen}
         onSubmit={handleUpdate}
         inputs={inputs}
+      />
+      {/* <ViewIssueModal
+      row={selectedRow}
+      setSelectedRow={setSelectedRow}
+      modalOpen={viewIssueModalOpen}
+      setModalOpen={setViewIssueModalOpen}
+      /> */}
+      {/* <AssignTaskModal /> */}
+
+<AssignTaskModal
+        rowId={selectedRow}
+        open={showAssignTaskModal}
+        setShowAssignTaskModal={setShowAssignTaskModal}
+        issueFacility={selectedRowIssueFacility}
+        issueDueDate={selectedRowIssueDueDate}
+        // selectedQuestionId={selectedQuestionId}
+        // selectedCategory={selectedCategory}
+        // inspectionId={inspectionId}
+        // inspectionDetails={inspectionDetails}
+        // selectedOption={answers[selectedQuestionId]}
+        // onSaveAssignees={(emails) =>
+        //   handleSaveAssignees(emails, selectedQuestionId)
+        // }
       />
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>

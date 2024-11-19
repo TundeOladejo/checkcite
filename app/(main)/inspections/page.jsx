@@ -67,23 +67,39 @@ const Page = () => {
         );
       }
 
-      // Update inspection status based on the schedule date
       const currentDate = new Date().toISOString().split("T")[0];
-      const updatedInspections = await Promise.all(
-        inspectionsList.map(async (inspection) => {
-          const scheduleDate = new Date(inspection.schedule).toISOString().split("T")[0];
-          if (scheduleDate < currentDate && inspection.status !== "completed") {
-            await updateDoc(doc(db, "inspections", inspection.id), { status: "past-due" });
-            return { ...inspection, status: "past-due" };
-          } else if (scheduleDate === currentDate && inspection.status !== "completed") {
-            await updateDoc(doc(db, "inspections", inspection.id), { status: "ongoing" });
-            return { ...inspection, status: "ongoing" };
-          }
-          return inspection;
-        })
-      );
+
+      const updatedInspections = inspectionsList.map((inspection) => {
+        const { schedule: scheduleDate, status } = inspection;
+        let newStatus = status;
+
+        if (
+          scheduleDate < currentDate &&
+          !["completed", "flagged"].includes(status)
+        ) {
+          newStatus = "past-due";
+        } else if (
+          scheduleDate === currentDate &&
+          !["completed", "flagged"].includes(status)
+        ) {
+          newStatus = "ongoing";
+        }
+
+        return { ...inspection, status: newStatus };
+      });
 
       setInspections(updatedInspections);
+
+      // // Sync with Firestore only for changed statuses
+      // await Promise.all(
+      //   updatedInspections.map(async (inspection) => {
+      //     if (inspection.status !== inspectionsList.find((i) => i.id === inspection.id).status) {
+      //       await updateDoc(doc(db, "inspections", inspection.id), {
+      //         status: inspection.status,
+      //       });
+      //     }
+      //   })
+      // );
     } catch (error) {
       console.error("Error fetching inspections:", error);
     } finally {
@@ -91,25 +107,15 @@ const Page = () => {
     }
   };
 
-
   useEffect(() => {
-    const role = localStorage.getItem("userRole");
-    const email = localStorage.getItem("userEmail");
-    setUserRole(role);
-    setUserEmail(email);
+    fetchInspections();
+  }, []); // Dependencies removed to avoid redundant fetch
 
-    fetchInspections(); // Call fetchInspections
-
-    const interval = setInterval(fetchInspections, 60000);
-
-    return () => clearInterval(interval);
-  }, [userRole, userEmail]);
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
   const handleTypeChange = (type) => setSelectedType(type); // Update type filter
 
   const handleDelete = async (row) => {
-    console.log("row.id", row.id)
     try {
       const docRef = doc(db, "inspections", row.id);
       await deleteDoc(docRef); // Delete the document from Firestore
@@ -130,7 +136,7 @@ const Page = () => {
         ? [{ key: "assignee", label: "Assignee" }]
         : []),
       { key: "schedule", label: "Due Date" },
-      ...(userRole !== "inspector" ? [{ key: "status", label: "Status" }] : []),
+      ...(userRole !== "vendor" ? [{ key: "status", label: "Status" }] : []),
     ],
   };
 
@@ -146,9 +152,7 @@ const Page = () => {
         ...(userRole !== "inspector"
           ? [{ key: "assignee", label: "Assignee" }]
           : []),
-        ...(userRole !== "inspector"
-          ? [{ label: "Status", key: "status" }]
-          : []),
+        ...(userRole !== "vendor" ? [{ label: "Status", key: "status" }] : []),
         { label: "Due Date", key: "schedule" },
       ],
     },

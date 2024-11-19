@@ -25,7 +25,6 @@ const tableConfigs = {
   issues: [
     { key: "id", label: "Issue ID" },
     { key: "facility", label: "Facility" },
-    { key: "assignees", label: "Assignee(s)" },
     { key: "dueDate", label: "Due Date" },
     { key: "status", label: "Status" },
   ],

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,21 +11,46 @@ import { Table, TableRow, TableBody, TableCell } from "@/components/ui/table";
 import AddAssigneeModal from "@/components/modal/AddAssigneeModal";
 import { toast } from "sonner";
 import { db } from "@/lib/firebase";
-import { collection, addDoc } from "firebase/firestore";
+import { doc, collection, addDoc, getDoc } from "firebase/firestore";
 
 const AssignTaskModal = ({
+  rowId,
   open,
+  issueFacility,
+  issueDueDate,
   setShowAssignTaskModal,
   selectedQuestionId,
   selectedCategory,
-  inspectionId,
-  inspectionDetails,
   onSaveAssignees,
-  selectedOption
+  selectedOption,
 }) => {
+  const [inspectionDetails, setInspectionDetails] = useState(null);
+  const [flaggedIssues, setFlaggedIssues] = useState(null);
   const [showAddAssigneeModal, setShowAddAssigneeModal] = useState(false);
   const [assignees, setAssignees] = useState([]);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const fetchInspectionDetails = async () => {
+      if (open && rowId) {
+        try {
+          const docRef = doc(db, "completed-inspection", rowId);
+          const docSnap = await getDoc(docRef);
+
+          if (docSnap.exists()) {
+            setInspectionDetails(docSnap.data());
+            setFlaggedIssues(docSnap.data().flaggedIssues);
+          } else {
+            console.log("No such document!");
+          }
+        } catch (error) {
+          console.error("Error fetching document: ", error);
+        }
+      }
+    };
+
+    fetchInspectionDetails();
+  }, [open, rowId]);
 
   const handleSaveAssignees = (emails) => {
     setAssignees(emails);
@@ -115,9 +140,9 @@ const AssignTaskModal = ({
         <DialogTrigger asChild>
           <Button className="hidden">Open Modal</Button>
         </DialogTrigger>
-        <DialogContent className="p-0">
+        <DialogContent className="p-0 max-h-[80vh] overflow-y-auto">
           <div className="flex justify-between items-center border-b p-4">
-            <DialogTitle>Assign Task</DialogTitle>
+            <DialogTitle>{issueFacility} Issues</DialogTitle>
             <DialogClose asChild>
               <Button
                 variant="outline"
@@ -128,42 +153,32 @@ const AssignTaskModal = ({
             </DialogClose>
           </div>
 
-          {selectedQuestionId && (
+          {inspectionDetails && (
             <div className="px-4">
               <p className="font-bold text-lg">Issue</p>
               <div className="border rounded-lg mt-4">
-                <h2 className="font-bold text-lg capitalize bg-gray-100 px-4 py-2">
-                  {selectedCategory}
-                </h2>
-                <ul className="mt-2 list-disc list-inside p-4">
-                  <li>
-                    {
-                      inspectionDetails.entries?.[selectedCategory]?.find(
-                        (q) => q.id === selectedQuestionId
-                      )?.question
-                    }
-                  </li>
-                  <p className="my-4">
-                    <span className="px-4 py-2 rounded-lg border text-[#D22727] bg-[#FCF2F7] border-[#F9E5E5]">
-                      {selectedOption}
-                    </span>
-                  </p>
-                  {inspectionDetails.entries?.[selectedCategory]?.find(
-                    (q) => q.id === selectedQuestionId
-                  )?.note && (
-                    <li>
-                      <strong>Note/Comment:</strong>{" "}
-                      {
-                        inspectionDetails.entries?.[selectedCategory]?.find(
-                          (q) => q.id === selectedQuestionId
-                        )?.note
-                      }
-                    </li>
-                  )}
-                </ul>
+                {flaggedIssues.map((issue, index) => (
+                  <div key={index}>
+                    <h2 className="font-bold text-lg capitalize bg-gray-100 px-4 py-2">
+                      {issue.category}
+                    </h2>
+                    <ul className="mt-2 list-disc list-inside p-4">
+                      <li>{issue.question}</li>
+                      <p className="my-4">
+                        <span className="px-4 py-2 rounded-lg border text-[#D22727] bg-[#FCF2F7] border-[#F9E5E5]">
+                          {issue.reason}
+                        </span>
+                      </p>
+                      {issue.note && (
+                        <li>
+                          <strong>Note/Comment:</strong> {issue.note}
+                        </li>
+                      )}
+                    </ul>
+                  </div>
+                ))}
               </div>
 
-              {/* Section to display task details */}
               <div className="mt-6 bg-white rounded-lg">
                 <p className="font-bold text-lg mb-4">Assignment details</p>
                 <Table>
@@ -171,16 +186,14 @@ const AssignTaskModal = ({
                     <TableRow className="border-none">
                       <TableCell className="font-bold">Status</TableCell>
                       <TableCell>
-                        <span className={`${getStatusClass(
-                                    inspectionDetails.status
-                                  )} px-4 py-2 rounded-lg border whitespace-normal break-words overflow-hidden capitalize text-ellipsis `}>
-                          {inspectionDetails.status}
+                        <span className="px-4 py-2 rounded-lg border text-[#D49502] bg-[#FEFAF0] border-[#FDF4E0]">
+                          {inspectionDetails.assignmentStatus || "Pending"}
                         </span>
                       </TableCell>
                     </TableRow>
                     <TableRow className="border-none">
                       <TableCell className="font-bold">Facility Name</TableCell>
-                      <TableCell>{inspectionDetails.facility.name}</TableCell>
+                      <TableCell>{issueFacility}</TableCell>
                     </TableRow>
                     <TableRow className="border-none">
                       <TableCell className="font-bold">Assign to</TableCell>
@@ -213,7 +226,7 @@ const AssignTaskModal = ({
                     </TableRow>
                     <TableRow className="border-none">
                       <TableCell className="font-bold">Due Date</TableCell>
-                      <TableCell>{inspectionDetails.schedule}</TableCell>
+                      <TableCell>{issueDueDate}</TableCell>
                     </TableRow>
                   </TableBody>
                 </Table>
@@ -227,7 +240,7 @@ const AssignTaskModal = ({
                 assignees.length === 0 ? "opacity-50 cursor-not-allowed" : ""
               }`}
               onClick={handleAssignTask}
-              disabled={assignees.length === 0 || loading} // Disable button if no assignees or loading
+              disabled={assignees.length === 0 || loading}
             >
               {loading ? "Assigning..." : "Assign Task"}
             </Button>

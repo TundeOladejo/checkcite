@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-// import { useSearchParams, useRouter } from "next/navigation";
-import { useRouter } from "next/navigation";
+import React, { useState, useEffect, Suspense } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { FiArrowLeft } from "react-icons/fi";
 import {
@@ -77,11 +76,25 @@ const formFields = [
 ];
 
 const Page = () => {
+  return (
+    <Suspense fallback={<p>Loading...</p>}>
+      {" "}
+      {/* Suspense boundary added here */}
+      <CreateInspection />
+    </Suspense>
+  );
+};
+
+const CreateInspection = () => {
   const router = useRouter();
-  // const searchParams = useSearchParams();
-  // const [inspectionDetails, setInspectionDetails] = useState(null);
-  // const inspectionId = searchParams.get("id");
+  const searchParams = useSearchParams();
+  const [inspectionDetails, setInspectionDetails] = useState(null);
+  const [createdDocExists, setCreatedDocExists] = useState(null);
+  const [selectedFacilityType, setSelectedFacilityType] = useState(null);
+  const [progress, setProgress] = useState(null);
+  const inspectionId = searchParams.get("id");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
   const [formValues, setFormValues] = useState({
     facility: "",
     type: "",
@@ -120,30 +133,64 @@ const Page = () => {
   const [type, setType] = useState(null);
   const [filteredQuestions, setFilteredQuestions] = useState([]);
 
-  // useEffect(() => {
-  //   if (inspectionId) {
-  //     const fetchInspection = async () => {
-  //       setLoading(true);
-  //       try {
-  //         const docRef = doc(db, "inspections", inspectionId);
-  //         const docSnap = await getDoc(docRef);
+  useEffect(() => {
+    if (inspectionId) {
+      const fetchInspection = async () => {
+        setLoading(true);
+        try {
+          const docRef = doc(db, "inspections", inspectionId);
+          const docSnap = await getDoc(docRef);
 
-  //         if (docSnap.exists()) {
-  //           setInspectionDetails(docSnap.data());
-  //           console.log("docSnap", docSnap.data() )
-  //         } else {
-  //           console.error("No inspection found with this ID.");
-  //         }
-  //       } catch (error) {
-  //         console.error("Error fetching inspection:", error);
-  //       } finally {
-  //         setLoading(false);
-  //       }
-  //     };
+          if (docSnap.exists()) {
+            setInspectionDetails(docSnap.data());
+          } else {
+            console.error("No inspection found with this ID.");
+          }
+        } catch (error) {
+          console.error("Error fetching inspection:", error);
+        } finally {
+          setLoading(false);
+        }
+      };
 
-  //     fetchInspection();
-  //   }
-  // }, [inspectionId]);
+      const fetchCreatedInspection = async () => {
+        try {
+          const createdDocRef = doc(db, "inspections", inspectionId);
+          const createdDocSnap = await getDoc(createdDocRef);
+
+          if (createdDocSnap.exists()) {
+            setCreatedDocExists(true);
+            const createdData = createdDocSnap.data();
+            console.log("createdData", createdData)
+            // setEntries(createdData.entries || {});
+            setFormValues((prevValues) => ({
+              ...prevValues,
+              facility: createdData.facility?.value,
+              type: createdData.type,
+              assignee: createdData.assignee,
+              schedule: createdData.schedule,
+              category: createdData.category
+            }));
+            const updatedProgress = {};
+            // Object.entries(inspectionDetails.entries || {}).forEach(
+            //   ([category, categoryQuestions]) => {
+            //     updatedProgress[category] = {
+            //       answered: categoryQuestions.length,
+            //       total: categoryQuestions.length,
+            //     };
+            //   }
+            // );
+            setProgress(updatedProgress);
+          }
+        } catch (err) {
+          console.error("Error fetching created inspection data:", err);
+        }
+      };
+
+      fetchCreatedInspection()
+      fetchInspection();
+    }
+  }, [inspectionId]);
 
   useEffect(() => {
     const getFacilities = async () => {
@@ -205,6 +252,8 @@ const Page = () => {
     const selectedFacilityType = facilities.find(
       (facility) => facility.value === formValues.facility
     );
+
+    setSelectedFacilityType(selectedFacilityType)
 
     // Check if selectedFacilityType is defined
     if (selectedFacilityType) {
@@ -519,6 +568,10 @@ const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
   };
 
   const visibleTypes = getVisibleTypes(formValues.category);
+
+  // if (loading) return <p>Loading...</p>;
+  // if (error) return <p>{error}</p>;
+
 
   return (
     <section className="overflow-y-auto">
