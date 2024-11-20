@@ -81,7 +81,7 @@ export default function TableComponent({
   isSingleFacility,
   isIssueTable = false,
   hasPagination = true,
-  isInspectionTable = false
+  isInspectionTable = false,
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
@@ -89,11 +89,12 @@ export default function TableComponent({
   const [viewIssueModalOpen, setViewIssueModalOpen] = useState(false);
   const [showAssignTaskModal, setShowAssignTaskModal] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null);
-  const [selectedRowIssueFacility, setSelectedRowIssueFacility] = useState(null);
+  const [selectedRowIssueFacility, setSelectedRowIssueFacility] =
+    useState(null);
   const [selectedRowIssueDueDate, setSelectedRowIssueDueDate] = useState(null);
-  selectedRowIssueDueDate
+  selectedRowIssueDueDate;
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [inspectionId, setInspectionId] = useState("")
+  const [inspectionId, setInspectionId] = useState("");
   const router = useRouter(); // Initialize the router
 
   const totalPages = Math.ceil(dataRows.length / itemsPerPage);
@@ -133,12 +134,15 @@ export default function TableComponent({
     setModalOpen(true);
   };
 
+  const handleViewInspection = (inspectionId) => {
+    router.push(`/inspections/view-inspection?id=${inspectionId}`);
+  };
+
   const viewIssue = (row, issueFacility, issueDueDate, inspectionId) => {
     setSelectedRow(row);
-    setSelectedRowIssueFacility(issueFacility)
-    setSelectedRowIssueDueDate(issueDueDate)
-    setInspectionId(inspectionId)
-    console.log("row", row)
+    setSelectedRowIssueFacility(issueFacility);
+    setSelectedRowIssueDueDate(issueDueDate);
+    setInspectionId(inspectionId);
     setShowAssignTaskModal(true);
   };
 
@@ -241,7 +245,14 @@ export default function TableComponent({
                       e.stopPropagation();
                       {
                         userRole !== "vendor" && isIssueTable
-                          ? viewIssue(row.id, row.facility.name, row.dueDate, row.inspectionId)
+                          ? viewIssue(
+                              row.id,
+                              row.facility.name,
+                              row.dueDate,
+                              row.inspectionId
+                            )
+                          : userRole !== "vendor" && isInspectionTable
+                          ? handleViewInspection(row.id)
                           : handleViewDetails(row);
                       }
                     }}
@@ -319,7 +330,12 @@ export default function TableComponent({
                                 : ""
                             } whitespace-normal break-words overflow-hidden text-ellipsis `}
                           >
-                            {item.key === "id" || item.key === "schedule" || item.key === "dueDate"  || item.key === "score"? row[item.key] : row[item.key].replace(/-/g, " ")}
+                            {item.key === "id" ||
+                            item.key === "schedule" ||
+                            item.key === "dueDate" ||
+                            item.key === "score"
+                              ? row[item.key]
+                              : row[item.key].replace(/-/g, " ")}
                           </span>
                         )}
                       </TableCell>
@@ -361,7 +377,10 @@ export default function TableComponent({
                                   e.stopPropagation();
                                   {
                                     userRole === "vendor" && isInspectionTable
-                                      ? viewInspection(row.id) : userRole === "admin" && isInspectionTable ? editInspection(row.id)
+                                      ? viewInspection(row.id)
+                                      : userRole === "admin" &&
+                                        isInspectionTable
+                                      ? editInspection(row.id)
                                       : handleEdit(row);
                                   }
                                 }}
@@ -450,29 +469,14 @@ export default function TableComponent({
         onSubmit={handleUpdate}
         inputs={inputs}
       />
-      {/* <ViewIssueModal
-      row={selectedRow}
-      setSelectedRow={setSelectedRow}
-      modalOpen={viewIssueModalOpen}
-      setModalOpen={setViewIssueModalOpen}
-      /> */}
-      {/* <AssignTaskModal /> */}
 
-<AssignTaskModal
+      <AssignTaskModal
         rowId={selectedRow}
         open={showAssignTaskModal}
         setShowAssignTaskModal={setShowAssignTaskModal}
         issueFacility={selectedRowIssueFacility}
         issueDueDate={selectedRowIssueDueDate}
         inspectionId={inspectionId}
-        // selectedQuestionId={selectedQuestionId}
-        // selectedCategory={selectedCategory}
-        // inspectionId={inspectionId}
-        // inspectionDetails={inspectionDetails}
-        // selectedOption={answers[selectedQuestionId]}
-        // onSaveAssignees={(emails) =>
-        //   handleSaveAssignees(emails, selectedQuestionId)
-        // }
       />
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
