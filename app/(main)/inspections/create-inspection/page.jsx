@@ -391,18 +391,22 @@ const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
 
   const isFormValid = () => {
     const { facility, assignee, schedule, category } = formValues;
-    const hasEntries = Object.values(entries).some(
-      (entryArray) => entryArray.length > 0
+
+    // Ensure all required form fields are filled
+    const areFieldsFilled = facility && assignee && schedule && category;
+
+    // Check if there are entries
+    const hasEntries = Object.values(entries || {}).some(
+      (entryArray) => entryArray && entryArray.length > 0
     );
 
-    const hasChecklistQuestions = filteredQuestions.length > 0;
+    // Check if there are checklist questions
+    const hasChecklistQuestions = (filteredQuestions || []).length > 0;
 
-    // Ensure all form fields are filled and at least one entry exists
-    return (
-      (facility && assignee && schedule && category && hasEntries) ||
-      hasChecklistQuestions
-    );
+    // Form is valid if all fields are filled AND there are entries OR there are checklist questions
+    return areFieldsFilled && (hasEntries || hasChecklistQuestions);
   };
+
 
   const determineStatus = (scheduleDate, createdAtDate) => {
     const currentDate = new Date();
