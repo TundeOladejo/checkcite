@@ -258,11 +258,12 @@ const Page = () => {
   const handleCategoryChange = (value) => {
     // Map the selected value to the corresponding label
     const labelMap = {
-      healthSafetyEnvironment: "Health, Safety, & Environment",
-      personnelAmbiance: "Personnel & Ambiance",
       buildingsSurroundings: "Buildings & Surroundings",
       equipmentsAppliances: "Equipments & Appliances",
       general: "General",
+      healthSafetyEnvironment: "Health, Safety, & Environment",
+      personnelAmbiance: "Personnel & Ambiance",
+      security: "Security"
     };
 
     setSelectedCategory({
@@ -343,6 +344,9 @@ const Page = () => {
                   </SelectItem>
                   <SelectItem value="general" label="General">
                     General
+                  </SelectItem>
+                  <SelectItem value="settings" label="Settings">
+                    Settings
                   </SelectItem>
                 </SelectGroup>
               </SelectContent>

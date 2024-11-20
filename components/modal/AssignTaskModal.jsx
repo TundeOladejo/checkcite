@@ -7,6 +7,7 @@ import {
   DialogTitle,
   DialogClose,
 } from "@/components/ui/dialog";
+import { Table, TableRow, TableBody, TableCell } from "@/components/ui/table";
 import { db } from "@/lib/firebase";
 import { doc, getDoc, updateDoc, setDoc } from "firebase/firestore";
 import { toast } from "sonner";
@@ -168,7 +169,7 @@ const AssignTaskModal = ({
                         issue.status === "done"
                           ? "bg-[#4CAF50] text-white"
                           : "bg-white text-[#2196F3] border border-[#2196F3]"
-                      }`}
+                      } text-sm`}
                       onClick={() => handleMarkAsDone(index)}
                     >
                       {issue.status === "done" ? "Fixed" : "Mark as fixed"}
@@ -178,7 +179,60 @@ const AssignTaskModal = ({
               ))}
             </div>
 
-            <div className="p-4">
+            <div className="mt-6 bg-white rounded-lg">
+                <p className="font-bold text-lg mb-4">Assignment details</p>
+                <Table>
+                  <TableBody>
+                    <TableRow className="border-none">
+                      <TableCell className="font-bold">Status</TableCell>
+                      <TableCell>
+                        <span className="px-4 py-2 rounded-lg border text-[#D49502] bg-[#FEFAF0] border-[#FDF4E0]">
+                          {inspectionDetails.assignmentStatus || "Pending"}
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                    <TableRow className="border-none">
+                      <TableCell className="font-bold">Facility Name</TableCell>
+                      <TableCell>{issueFacility}</TableCell>
+                    </TableRow>
+                    {/* <TableRow className="border-none">
+                      <TableCell className="font-bold">Assign to</TableCell>
+                      <TableCell>
+                        {assignees.length > 0 ? (
+                          <div className="flex items-center space-x-2">
+                            {assignees.map((email, index) => (
+                              <span key={index} className="text-gray-700">
+                                {email.name}
+                              </span>
+                            ))}
+                            <Button
+                              variant="ghost"
+                              className="text-[#D22779]"
+                              onClick={() => setShowAddAssigneeModal(true)}
+                            >
+                              +
+                            </Button>
+                          </div>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            className="text-[#D22779]"
+                            onClick={() => setShowAddAssigneeModal(true)}
+                          >
+                            Add Assignee
+                          </Button>
+                        )}
+                      </TableCell>
+                    </TableRow> */}
+                    <TableRow className="border-none">
+                      <TableCell className="font-bold">Due Date</TableCell>
+                      <TableCell>{issueDueDate}</TableCell>
+                    </TableRow>
+                  </TableBody>
+                </Table>
+              </div>
+
+            <div className="py-4">
               <Button
                 className={`bg-[#D22779] text-white ${
                   !isAllDone ? "opacity-50 cursor-not-allowed" : ""
