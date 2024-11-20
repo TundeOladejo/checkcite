@@ -58,9 +58,9 @@ export default function Layout({ params, children }) {
   useEffect(() => {
     // Fetch userRole from localStorage
     const storedUserRole = localStorage.getItem("userRole");
-    const storedUserEmail = localStorage.getItem("userRole");
+    const storedUserEmail = localStorage.getItem("userEmail");
 
-    if(storedUserEmail) {
+    if (storedUserEmail) {
       setUserEmail(storedUserEmail);
     }
 
@@ -74,20 +74,25 @@ export default function Layout({ params, children }) {
   const updateNavLinks = (role) => {
     const filteredLinks = navLinks.filter((link) => {
       // Only show "Issues" for Vendors
-      if (role === "vendor") {
+      if (userRole === "vendor") {
         return link.label === "Issues";
       }
 
       // Only Admins should see "Facilities" and "Locations"
       if (
         (link.label === "Facilities" || link.label === "Locations") &&
-        role !== "admin"
+        userRole !== "admin"
       ) {
         return false;
       }
 
       // Hide "Users" for Inspectors
-      if (link.label === "Users" && role !== "admin" && role !== "supervisor") {
+      if (
+        link.label === "Users" ||
+        (link.label === "Dashboard" &&
+          userRole !== "admin" &&
+          userRole !== "supervisor")
+      ) {
         return false;
       }
 

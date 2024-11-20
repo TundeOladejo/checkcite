@@ -87,15 +87,6 @@ const Page = () => {
           const scheduleDate = new Date(issue.dueDate)
             .toISOString()
             .split("T")[0];
-          if (
-            scheduleDate < currentDate &&
-            issue.status !== "completed"
-          ) {
-            await updateDoc(doc(db, "issues", issue.id), {
-              status: "past-due",
-            });
-            return { ...issue, status: "past-due" };
-          }
           return issue;
         })
       );

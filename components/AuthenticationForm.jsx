@@ -21,27 +21,40 @@ import {
 } from "@/components/ui/dialog";
 import { FiArrowLeft } from "react-icons/fi";
 import axios from "axios";
+import { db } from "@/lib/firebase";
+import { collection, query, where, getDocs } from "firebase/firestore";
+
+const formSchema = z.object({
+  otp: z
+    .string()
+    .length(6, { message: "OTP must be exactly 6 digits." })
+    .regex(/^\d+$/, { message: "OTP must contain only numbers." }),
+});
 
 const AuthenticationForm = () => {
-  const [value, setValue] = useState("");
   const [otpAttempts, setOtpAttempts] = useState(0);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  const formSchema = z.object({
-    otp: z
-      .string()
-      .length(6, { message: "OTP must be exactly 6 digits." })
-      .regex(/^\d+$/, { message: "OTP must contain only numbers." }),
-  });
-
   const form = useForm({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      otp: "",
-    },
+    defaultValues: { otp: "" },
   });
+
+  const fetchUserRole = async (email) => {
+    const invitesRef = collection(db, "invites");
+    const q = query(invitesRef, where("email", "==", email));
+    const querySnapshot = await getDocs(q);
+
+    if (!querySnapshot.empty) {
+      const inviteData = querySnapshot.docs[0].data();
+      localStorage.setItem("userRole", inviteData.role);
+      return inviteData.role;
+    }
+    console.warn("No invite found for the given email.");
+    return null;
+  };
 
   const handleSubmit = async (data) => {
     if (otpAttempts >= 3) {
@@ -53,45 +66,43 @@ const AuthenticationForm = () => {
 
     try {
       const email = localStorage.getItem("userEmail");
-      const response = await axios.post("/api/verify-otp", {
-        email,
-        otp: data.otp,
-      });
+      const response = await axios.post("/api/verify-otp", { email, otp: data.otp });
 
-      if (response.data.message === "OTP verified successfully!") {
-        // Store the JWT token in localStorage or sessionStorage
+      if (response.status === 200 && response.data.message === "OTP verified successfully!") {
+        const role = await fetchUserRole(email);
+
         localStorage.setItem("token", response.data.token);
-        document.cookie = `next-auth.session-token=${data.token}; path=/;`;
+        document.cookie = `next-auth.session-token=${response.data.token}; path=/;`;
+
         toast.success("Login successful", {
-          description: "You’ll be redirected to your dashboard shortly.",
+          description: "You’ll be redirected shortly.",
         });
-        router.push("/dashboard");
+        router.push(role === "inspector" ? "/inspections" : "/dashboard");
       } else {
-        setOtpAttempts((prev) => prev + 1);
-        toast.error(response.data.error || "Invalid OTP. Please try again.");
+        handleOtpError(response.data.error);
       }
     } catch (error) {
       console.error("OTP Verification Error:", error);
-      setOtpAttempts((prev) => prev + 1);
-      toast.error("OTP verification failed.");
+      handleOtpError();
     } finally {
       setLoading(false);
     }
   };
 
+  const handleOtpError = (error = "Invalid OTP. Please try again.") => {
+    setOtpAttempts((prev) => prev + 1);
+    toast.error(error);
+  };
+
   return (
-    <div className="w-full h-screen flex mx-auto items-center justify-center">
+    <div className="w-full h-screen flex items-center justify-center">
       <div className="w-full max-w-md">
-        <div className="mb-8">
-          <Button variant="outline" size="icon" onClick={() => router.back()}>
-            <FiArrowLeft className="h-4 w-4" />
-          </Button>
-        </div>
+        <Button variant="outline" size="icon" onClick={() => router.back()} className="mb-8">
+          <FiArrowLeft className="h-4 w-4" />
+        </Button>
 
         <div className="mb-6">
-          <p className="text-2xl md:text-4xl font-semibold">
-            Confirm that it’s you
-          </p>
+          <p className="text-2xl md:text-4xl font-semibold">Confirm that it’s you</p>
           <p>Please enter your 6-digit OneToken code to proceed.</p>
         </div>
 
@@ -99,11 +110,8 @@ const AuthenticationForm = () => {
           <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-8">
             <InputOTP
               maxLength={6}
-              value={value}
-              onChange={(value) => {
-                setValue(value);
-                form.setValue("otp", value); // Sync OTP value with form state
-              }}
+              value={form.watch("otp")}
+              onChange={(value) => form.setValue("otp", value)}
             >
               {[...Array(6)].map((_, index) => (
                 <InputOTPGroup key={index}>
@@ -132,15 +140,13 @@ const AuthenticationForm = () => {
           </form>
         </Form>
 
-        {/* Dialog for too many login attempts */}
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogContent aria-describedby="user-block">
+          <DialogContent>
             <DialogHeader>
               <DialogTitle className="text-center">Access restricted</DialogTitle>
             </DialogHeader>
             <p className="text-center text-[#4E5D6C]">
-              For security reasons, your account has been locked following
-              failed login attempts. For assistance, contact admin.
+              Your account has been locked due to failed login attempts. Contact admin for assistance.
             </p>
           </DialogContent>
         </Dialog>
