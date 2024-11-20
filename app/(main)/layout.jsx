@@ -71,8 +71,13 @@ export default function Layout({ params, children }) {
   }, []);
 
   // Function to filter nav links based on user role
-  const updateNavLinks = (role) => {
+  const updateNavLinks = (userRole) => {
     const filteredLinks = navLinks.filter((link) => {
+      // Display all links for Admins
+      if (userRole === "admin") {
+        return true; // Include all links
+      }
+
       // Only show "Issues" for Vendors
       if (userRole === "vendor") {
         return link.label === "Issues";
@@ -86,20 +91,25 @@ export default function Layout({ params, children }) {
         return false;
       }
 
-      // Hide "Users" for Inspectors
+      // Hide "Users" and "Dashboard" for Inspectors
       if (
-        link.label === "Users" ||
-        (link.label === "Dashboard" &&
-          userRole !== "admin" &&
-          userRole !== "supervisor")
+        (link.label === "Users" || link.label === "Dashboard") &&
+        userRole === "inspector"
       ) {
         return false;
       }
 
-      return true;
+      return true; // Default: show the link
     });
+
     setFilteredNavLinks(filteredLinks); // Update state with filtered links
   };
+
+  useEffect(() => {
+    updateNavLinks(userRole);
+  }, [userRole]);
+
+
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
