@@ -476,51 +476,20 @@ const Page = () => {
                   config={chartConfig}
                   className="mx-auto aspect-square max-h-[250px]"
                 >
-                  <PieChart>
+                  <PieChart width={500} height={500}>
                     <ChartTooltip
                       cursor={false}
                       content={<ChartTooltipContent hideLabel />}
                     />
                     <Pie
                       data={chartData}
+                      innerRadius={30}
                       dataKey="visitors"
                       nameKey="browser"
-                      innerRadius={60}
                       paddingAngle={5} // Adjust this value to increase/decrease spacing
                     />
+                    <Legend />
                   </PieChart>
-                  {/* <Legend
-                      align="right"
-                      verticalAlign="middle"
-                      iconType="circle"
-                      payload={[
-                        {
-                          value: "Chrome",
-                          type: "circle",
-                          color: chartConfig.chrome.color,
-                        },
-                        {
-                          value: "Safari",
-                          type: "circle",
-                          color: chartConfig.safari.color,
-                        },
-                        {
-                          value: "Firefox",
-                          type: "circle",
-                          color: chartConfig.firefox.color,
-                        },
-                        {
-                          value: "Edge",
-                          type: "circle",
-                          color: chartConfig.edge.color,
-                        },
-                        {
-                          value: "Other",
-                          type: "circle",
-                          color: chartConfig.other.color,
-                        },
-                      ]}
-                    /> */}
                   <ChartLegend content={<ChartLegendContent />} />
                 </ChartContainer>
               </CardContent>
@@ -552,6 +521,7 @@ const Page = () => {
                       cursor={false}
                       content={<ChartTooltipContent indicator="dashed" />}
                     />
+                    <Legend />
                     <Bar
                       dataKey="pass"
                       fill="var(--color-pass)"
@@ -601,6 +571,7 @@ const Page = () => {
                       cursor={false}
                       content={<ChartTooltipContent />}
                     />
+                    <Legend />
                     <Line
                       dataKey="resolved"
                       type="monotone"
