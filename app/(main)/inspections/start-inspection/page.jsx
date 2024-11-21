@@ -535,7 +535,7 @@ const InspectionContent = () => {
                           <Button
                             className={`${
                               answers[question.id] === "N/A"
-                                ? "bg-[#F2F2F2] border border-[#E4E3E4] text-[#333333]"
+                                ? "bg-[#F1F2F3] border border-[#E4E3E4] text-[#333333]"
                                 : "bg-[#FCFCFC] border border-[#E4E3E4]"
                             } px-8 py-2 text-[#333333] hover:text-white shadow-none`}
                             onClick={() =>

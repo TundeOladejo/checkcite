@@ -49,6 +49,7 @@ import {
 } from "@/components/ui/select";
 import { db } from "@/lib/firebase";
 import { collection, getDocs } from "firebase/firestore";
+import { fetchScores } from "@/lib/fetchScores";
 
 const chartData = [
   { browser: "Equipments & Appliances", visitors: 275, fill: "var(--color-chrome)" },
@@ -66,26 +67,6 @@ const lineChartData = [
   { month: "November", desktop: 2, mobile: 3 },
   { month: "December", desktop: 0, mobile: 0 },
 ];
-
-const barChartData = [
-  { month: "July", desktop: 0, mobile: 0 },
-  { month: "August", desktop: 0, mobile: 0 },
-  { month: "September", desktop: 0, mobile: 0 },
-  { month: "October", desktop: 0, mobile: 0 },
-  { month: "November", desktop: 2, mobile: 3 },
-  { month: "December", desktop: 0, mobile: 0 },
-];
-
-const barChartConfig = {
-  desktop: {
-    label: "Resolved",
-    color: "#D22779",
-  },
-  mobile: {
-    label: "Pending",
-    color: "#F2F2F2",
-  },
-};
 
 const lineChartConfig = {
   desktop: {
@@ -181,9 +162,25 @@ const Page = () => {
   const [inspections, setInspections] = useState([]);
   const [issues, setIssues] = useState([]);
   const [inspectionScores, setInspectionScores] = useState([]);
+  const [barChartData, setBarChartData] = useState([]);
   const [selectedValues, setSelectedValues] = useState(
     itemsDropdown.map(() => "") // Initialize with empty strings or default values
   );
+
+  useEffect(() => {
+    const fetchScoreData = async () => {
+      try {
+        const data = await fetchScores();
+        setBarChartData(data);
+      } catch (error) {
+        console.error("Error fetching pass/fail data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchScoreData();
+  }, []);
 
   useEffect(() => {
     const fetchInspections = async () => {
@@ -236,6 +233,19 @@ const Page = () => {
     fetchInspections();
     fetchInspectionScores(); // Call the new function
   }, []);
+
+  const barChartConfig = {
+    fail: {
+      label: "Fail",
+      color: "#F2F2F2",
+    },
+    pass: {
+      label: "Pass",
+      color: "#D22779",
+    },
+  };
+
+  const scoreChartData = barChartData;
 
   const combinedData = inspections.map((inspection) => {
     const scoreData = inspectionScores.find(
@@ -510,7 +520,7 @@ const Page = () => {
             <Card className="shadow-none border-none rounded-none">
               <CardContent>
                 <ChartContainer config={barChartConfig}>
-                  <BarChart accessibilityLayer data={barChartData}>
+                  <BarChart accessibilityLayer data={scoreChartData}>
                     <CartesianGrid vertical={false} />
                     <XAxis
                       dataKey="month"
@@ -524,13 +534,13 @@ const Page = () => {
                       content={<ChartTooltipContent indicator="dashed" />}
                     />
                     <Bar
-                      dataKey="desktop"
-                      fill="var(--color-desktop)"
+                      dataKey="pass"
+                      fill="var(--color-pass)"
                       radius={4}
                     />
                     <Bar
-                      dataKey="mobile"
-                      fill="var(--color-mobile)"
+                      dataKey="fail"
+                      fill="var(--color-fail)"
                       radius={4}
                     />
                   </BarChart>
