@@ -50,6 +50,7 @@ import {
 import { db } from "@/lib/firebase";
 import { collection, getDocs } from "firebase/firestore";
 import { fetchScores } from "@/lib/fetchScores";
+import { fetchIssuesByStatus } from "@/lib/fetchIssuesStatus";
 
 const chartData = [
   { browser: "Equipments & Appliances", visitors: 275, fill: "var(--color-chrome)" },
@@ -68,12 +69,12 @@ const lineChartData = [
   { month: "December", desktop: 0, mobile: 0 },
 ];
 
-const lineChartConfig = {
-  desktop: {
+const lineChartConfig= {
+  resolved: {
     label: "Resolved",
     color: "hsl(var(--chart-1))",
   },
-  mobile: {
+  pending: {
     label: "Pending",
     color: "hsl(var(--chart-2))",
   },
@@ -163,9 +164,26 @@ const Page = () => {
   const [issues, setIssues] = useState([]);
   const [inspectionScores, setInspectionScores] = useState([]);
   const [barChartData, setBarChartData] = useState([]);
+  const [lineChartData, setLineChartData] = useState([]);
   const [selectedValues, setSelectedValues] = useState(
     itemsDropdown.map(() => "") // Initialize with empty strings or default values
   );
+  fetchIssuesByStatus
+
+  useEffect(() => {
+    const fetchIssuesByStatusData = async () => {
+      try {
+        const data = await fetchIssuesByStatus();
+        setLineChartData(data);
+      } catch (error) {
+        console.error("Error fetching pass/fail data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchIssuesByStatusData();
+  }, []);
 
   useEffect(() => {
     const fetchScoreData = async () => {
@@ -246,6 +264,7 @@ const Page = () => {
   };
 
   const scoreChartData = barChartData;
+  const issuesChartData = lineChartData;
 
   const combinedData = inspections.map((inspection) => {
     const scoreData = inspectionScores.find(
@@ -564,7 +583,7 @@ const Page = () => {
                 <ChartContainer config={lineChartConfig}>
                   <LineChart
                     accessibilityLayer
-                    data={lineChartData}
+                    data={issuesChartData}
                     margin={{
                       left: 12,
                       right: 12,
@@ -583,16 +602,16 @@ const Page = () => {
                       content={<ChartTooltipContent />}
                     />
                     <Line
-                      dataKey="desktop"
+                      dataKey="resolved"
                       type="monotone"
-                      stroke="var(--color-desktop)"
+                      stroke="var(--color-resolved)"
                       strokeWidth={2}
                       dot={false}
                     />
                     <Line
-                      dataKey="mobile"
+                      dataKey="pending"
                       type="monotone"
-                      stroke="var(--color-mobile)"
+                      stroke="var(--color-pending)"
                       strokeWidth={2}
                       dot={false}
                     />
