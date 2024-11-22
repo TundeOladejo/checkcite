@@ -579,6 +579,7 @@ const InspectionContent = () => {
                                     id={`file-upload-${question.id}`}
                                     type="file"
                                     accept="image/*"
+                                    multiple
                                     onChange={(e) =>
                                       handleImageChange(question.id, e)
                                     }
@@ -587,9 +588,7 @@ const InspectionContent = () => {
                                   {images[question.id] && (
                                     <div className="mt-4">
                                       <img
-                                        src={URL.createObjectURL(
-                                          images[question.id]
-                                        )}
+                                        src={images[question.id]}
                                         alt="Uploaded preview"
                                         className="max-w-[150px] rounded-md"
                                       />
