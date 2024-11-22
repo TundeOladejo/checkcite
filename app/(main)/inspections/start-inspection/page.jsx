@@ -579,7 +579,6 @@ const InspectionContent = () => {
                                     id={`file-upload-${question.id}`}
                                     type="file"
                                     accept="image/*"
-                                    multiple
                                     onChange={(e) =>
                                       handleImageChange(question.id, e)
                                     }
@@ -685,9 +684,9 @@ const InspectionContent = () => {
                       onChange={(e) => setComment(e.target.value)}
                       className="mb-2"
                     />
-                    <Button variant="link" className="mt-2">
+                    {/* <Button variant="link" className="mt-2">
                       Add Image
-                    </Button>
+                    </Button> */}
                   </div>
 
                   {/* Action Buttons */}
