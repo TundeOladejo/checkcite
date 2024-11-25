@@ -826,7 +826,7 @@ const InspectionContent = () => {
                                 key={imgIndex}
                                 src={url}
                                 alt={`Uploaded ${imgIndex}`}
-                                className="w-20 h-20 object-cover rounded-md"
+                                className="max-w-[150px] max-h-[80px] object-cover rounded-md"
                               />
                             ))}
                           </div>
