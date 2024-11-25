@@ -330,6 +330,7 @@ const InspectionContent = () => {
       dueDate: inspectionDetails.schedule,
       inspectionId,
       incidentComments,
+      createdAt: new Date(),
       assignee: inspectionDetails.assignee,
     };
 
