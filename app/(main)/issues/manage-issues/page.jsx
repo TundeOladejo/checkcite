@@ -581,11 +581,11 @@ const Page = () => {
                             }
                           >
                             <SelectTrigger className="w-full max-w-xs">
-                              <SelectValue placeholder="Select an handler" />
+                              <SelectValue placeholder="" />
                             </SelectTrigger>
                             <SelectContent>
                               <SelectGroup>
-                                <SelectLabel>Handlers</SelectLabel>
+                                <SelectItem>Select an handler</SelectItem>
                                 {filteredAssignees.map((assignee, index) => (
                                   <SelectItem
                                     key={index}

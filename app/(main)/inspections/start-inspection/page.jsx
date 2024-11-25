@@ -57,6 +57,7 @@ const InspectionContent = () => {
   const [category, setCategory] = useState("");
   const [comment, setComment] = useState("");
   const [incidentComments, setIncidentComments] = useState([]);
+  const [incidentImages, setIncidentImages] = useState([]);
   const [completedDocExists, setCompletedDocExists] = useState(false);
   const [savedNotes, setSavedNotes] = useState([]);
   const [score, setScore] = useState(0);
@@ -154,36 +155,67 @@ const InspectionContent = () => {
     });
   };
 
-  const handleImageChange = async (questionId, event) => {
-    toast.success("Image uploaded successfully.");
-    const file = event.target.files[0];
-    if (file) {
-      try {
-        const storageRef = ref(
-          storage,
-          `inspection-images/${inspectionId}/${questionId}-${file.name}`
-        );
+  const handleIncidentImageChange = (event) => {
+    const files = event.target.files;
+    if (files && files.length > 0) {
+      const newImages = Array.from(files).slice(0, 3); // Limit to 3 files
+      const previews = newImages.map((file) => ({
+        file,
+        preview: URL.createObjectURL(file), // Create object URL for preview
+      }));
+      setIncidentImages((prevImages) => [...prevImages, ...previews]); // Update state
+    }
+  };
 
-        // Upload the file to Firebase Storage
+  const handleImageChange = (questionId, event) => {
+    const files = event.target.files;
+    if (files && files.length > 0) {
+      const newImages = Array.from(files).slice(0, 3); // Limit to 3 files
+      const previews = newImages.map((file) => URL.createObjectURL(file));
+      setImages((prevImages) => ({
+        ...prevImages,
+        [questionId]: [...(prevImages[questionId] || []), ...previews].slice(
+          0,
+          3
+        ), // Limit to 3 images per question
+      }));
+    }
+  };
+
+  const removeIncidentImage = (index) => {
+    setIncidentImages((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const removeImage = (questionId, index) => {
+    setImages((prevImages) => {
+      const updatedImages = [...prevImages[questionId]];
+      updatedImages.splice(index, 1);
+      return { ...prevImages, [questionId]: updatedImages };
+    });
+  };
+
+  const uploadImages = async (questionId) => {
+    if (!images[questionId] || images[questionId].length === 0) {
+      toast.error("No images to upload.");
+      return;
+    }
+    try {
+      const uploadedUrls = [];
+      for (const imagePreview of images[questionId]) {
+        const file = await fetch(imagePreview).then((r) => r.blob());
+        const fileName = `inspection-images/${inspectionId}/${questionId}-${
+          file.name || Date.now()
+        }`;
+        const storageRef = ref(storage, fileName);
         await uploadBytes(storageRef, file);
-
-        // Get the download URL for the uploaded file
         const fileUrl = await getDownloadURL(storageRef);
-
-        setImages((prevImages) => ({
-          ...prevImages,
-          [questionId]: fileUrl, // Save URL instead of File
-        }));
-
-        // Display a success message to the user
-        toast.success("Image uploaded successfully.");
-      } catch (error) {
-        console.error("Error uploading image:", error);
-        toast.error("Failed to upload image.");
+        uploadedUrls.push(fileUrl);
       }
-    } else {
-      console.error("No file selected for upload.");
-      toast.error("Please select a file to upload.");
+      // Save the uploaded URLs
+      toast.success("Images uploaded successfully.");
+    } catch (error) {
+      console.error("Error uploading images:", error);
+      toast.error("Failed to upload images.");
     }
   };
 
@@ -409,11 +441,24 @@ const InspectionContent = () => {
   };
 
   // Handle incident logging
-  const logIncident = () => {
-    if (comment) {
-      setIncidentComments((prev) => [...prev, { category, comment }]);
-      setComment(""); // Clear comment box
+  const logIncident = async () => {
+    const uploadedImages = [];
+
+    // Upload each image to Firebase Storage
+    for (const image of incidentImages) {
+      const storageRef = ref(storage, `incident-images/${image.file.name}`);
+      await uploadBytes(storageRef, image.file);
+      const fileUrl = await getDownloadURL(storageRef);
+      uploadedImages.push(fileUrl);
     }
+
+    // Save the comment and uploaded image URLs
+    setIncidentComments((prev) => [
+      ...prev,
+      { comment, incidentImages: uploadedImages },
+    ]);
+    setComment("");
+    setIncidentImages([]); // Reset images
   };
 
   // Handle incident deletion
@@ -571,7 +616,7 @@ const InspectionContent = () => {
                                     <div className="border border-dashed border-gray-400 p-4 py-8 flex flex-col items-center">
                                       <IoCloudUpload className="h-6 w-6" />
                                       <span className="py-2">
-                                        Upload an image (JPG, PNG)
+                                        Upload up to 3 images (JPG, PNG)
                                       </span>
                                     </div>
                                   </label>
@@ -585,17 +630,49 @@ const InspectionContent = () => {
                                     }
                                     className="hidden"
                                   />
-                                  {images[question.id] && (
-                                    <div className="mt-4">
-                                      <img
-                                        src={images[question.id]}
-                                        alt="Uploaded preview"
-                                        className="max-w-[150px] rounded-md"
-                                      />
-                                    </div>
-                                  )}
+                                  {images[question.id] &&
+                                    images[question.id].length > 0 && (
+                                      <div className="flex flex-wrap mt-4 gap-4">
+                                        {images[question.id].map(
+                                          (imagePreview, index) => (
+                                            <div
+                                              key={index}
+                                              className="relative"
+                                            >
+                                              <img
+                                                src={imagePreview}
+                                                alt={`Preview ${index + 1}`}
+                                                className="max-w-[150px] max-h-[80px] object-cover rounded-md"
+                                              />
+                                              <button
+                                                onClick={() =>
+                                                  removeImage(
+                                                    question.id,
+                                                    index
+                                                  )
+                                                }
+                                                className="absolute top-0 right-0 bg-white text-red-600 rounded-full p-1"
+                                              >
+                                                <FaRegTrashAlt />
+                                              </button>
+                                            </div>
+                                          )
+                                        )}
+                                      </div>
+                                    )}
+                                  <Button
+                                    className="mt-4 bg-[#D22779] text-white"
+                                    onClick={() => uploadImages(question.id)}
+                                    disabled={
+                                      !images[question.id] ||
+                                      images[question.id].length === 0
+                                    }
+                                  >
+                                    Upload Images
+                                  </Button>
                                 </div>
                               </TabsContent>
+
                               <TabsContent value="note">
                                 {Object.entries(savedNotes)
                                   .filter(([key]) => key === question.id) // Filter to get the entry that matches question.id
@@ -685,9 +762,36 @@ const InspectionContent = () => {
                       onChange={(e) => setComment(e.target.value)}
                       className="mb-2"
                     />
-                    {/* <Button variant="link" className="mt-2">
-                      Add Image
-                    </Button> */}
+                    <label className="cursor-pointer mt-2 flex items-center gap-2">
+                      <IoCloudUpload className="w-5 h-5" />
+                      <span>Add Images</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        className="hidden"
+                        onChange={handleIncidentImageChange} // Ensure function is correct
+                      />
+                    </label>
+
+                    {/* Image Previews */}
+                    <div className="flex gap-4 mt-4">
+                      {incidentImages?.map((image, index) => (
+                        <div key={index} className="relative">
+                          <img
+                            src={image.preview} // Ensure image.preview exists
+                            alt={`Preview ${index}`}
+                            className="max-w-[150px] max-h-[80px] object-cover rounded-md"
+                          />
+                          <button
+                            className="absolute top-0 right-0 bg-red-500 text-white rounded-full p-1 text-sm"
+                            onClick={() => removeIncidentImage(index)} // Ensure this works
+                          >
+                            <FaRegTrashAlt />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
                   </div>
 
                   {/* Action Buttons */}
@@ -713,7 +817,20 @@ const InspectionContent = () => {
                           className="flex flex-col gap-2 p-4 rounded-lg bg-[#F9F9FA]"
                         >
                           <div>{incident.comment}</div>
-                          <div>
+
+                          {/* Display Uploaded Images */}
+                          <div className="flex gap-4 mt-2">
+                            {incident.incidentImages.map((url, imgIndex) => (
+                              <img
+                                key={imgIndex}
+                                src={url}
+                                alt={`Uploaded ${imgIndex}`}
+                                className="w-20 h-20 object-cover rounded-md"
+                              />
+                            ))}
+                          </div>
+
+                          <div className="mt-2">
                             <Button
                               variant="link"
                               size="md"

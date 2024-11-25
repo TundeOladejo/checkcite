@@ -11,6 +11,7 @@ import { Table, TableRow, TableBody, TableCell } from "@/components/ui/table";
 import { db } from "@/lib/firebase";
 import { doc, getDoc, updateDoc, setDoc } from "firebase/firestore";
 import { toast } from "sonner";
+import getStatusClass from "@/lib/getStatusClass";
 
 const AssignTaskModal = ({
   rowId,
@@ -22,6 +23,7 @@ const AssignTaskModal = ({
 }) => {
   const [inspectionDetails, setInspectionDetails] = useState(null);
   const [flaggedIssues, setFlaggedIssues] = useState([]);
+  const [incidentComments, setIncidentComments] = useState([]);
   const [loading, setLoading] = useState(false);
 
   // Fetch data from Firestore
@@ -35,6 +37,7 @@ const AssignTaskModal = ({
           const data = docSnap.data();
           setInspectionDetails(data);
           setFlaggedIssues(data.flaggedIssues || []);
+          setIncidentComments(data.incidentComments || []);
         }
       } catch (error) {
         console.error("Error fetching document: ", error);
@@ -54,6 +57,26 @@ const AssignTaskModal = ({
     saveStatusToFirebase(updatedIssues);
   };
 
+  const handleMarkIncidentAsDone = (index) => {
+    const updatedComments = [...incidentComments];
+    updatedComments[index].status =
+      updatedComments[index].status === "done" ? "not-done" : "done";
+    setIncidentComments(updatedComments);
+    saveIncidentStatusToFirebase(updatedComments);
+  };
+
+  const saveIncidentStatusToFirebase = async (updatedComments) => {
+    try {
+      const docRef = doc(db, "issues", rowId);
+      await updateDoc(docRef, {
+        incidentComments: updatedComments,
+      });
+    } catch (error) {
+      console.error("Error saving incident status: ", error);
+      toast.error("Failed to save incident status.");
+    }
+  };
+
   const saveStatusToFirebase = async (updatedIssues) => {
     try {
       const docRef = doc(db, "completed-inspection", inspectionId);
@@ -71,9 +94,11 @@ const AssignTaskModal = ({
   };
 
   const isAllDone = flaggedIssues.every((issue) => issue.status === "done");
+  const isAllCommentsDone = incidentComments.every(
+    (comment) => comment.status === "done"
+  );
 
   const handleResolveIssue = async () => {
-    // Ensure flaggedIssues is an array and rowId is defined
     if (!Array.isArray(flaggedIssues) || flaggedIssues.length === 0) {
       console.error("No flagged issues found.");
       toast.error("No flagged issues found.");
@@ -86,21 +111,28 @@ const AssignTaskModal = ({
       return;
     }
 
-    if (!isAllDone) {
-      toast.error("Please mark all issues as done before resolving.");
+    if (!isAllDone || !isAllCommentsDone) {
+      toast.error("Please resolve all issues!.");
       return;
     }
 
     try {
       setLoading(true);
 
+      // Sanitize incidentComments to ensure no undefined values
+      const sanitizedComments = incidentComments.map((comment) => ({
+        ...comment,
+        incidentImages: comment.incidentImages || [], // Ensure incidentImages is always an array
+      }));
+
       // Update each issue to "done"
-      const issueRef = doc(db, "issues", rowId); // Ensure issue.id is valid
+      const issueRef = doc(db, "issues", rowId);
       await setDoc(issueRef, {
         assignee: inspectionDetails.assignee,
         dueDate: inspectionDetails.dueDate,
         facility: inspectionDetails.facility,
         flaggedIssues: inspectionDetails.flaggedIssues,
+        incidentComments: sanitizedComments,
         inspectionId: inspectionDetails.inspectionId,
         status: "resolved",
         type: inspectionDetails.type,
@@ -179,23 +211,72 @@ const AssignTaskModal = ({
               ))}
             </div>
 
+            {incidentComments.length > 0 ? (
+              <div>
+                <div className="bg-orange-500 my-4 font-bold p-4 text-xl text-white rounded-lg">
+                  Reported Incidents
+                </div>
+                <div className="border rounded-lg mt-4">
+                  {incidentComments.map((incident, index) => (
+                    <div key={index}>
+                      <h2 className="font-bold text-lg capitalize bg-orange-500 text-white px-4 py-2 rounded-t">
+                        {`Incident ${index + 1}`}
+                      </h2>
+                      <ul className="mt-2 list-disc list-inside p-4">
+                        <li>{incident.comment}</li>
+                        <div className="flex gap-4 my-2">
+                          {(incident.incidentImages || []).map(
+                            (url, imgIndex) => (
+                              <img
+                                key={imgIndex}
+                                src={url}
+                                alt={`Uploaded ${imgIndex}`}
+                                className="w-20 h-20 object-cover rounded-md"
+                              />
+                            )
+                          )}
+                        </div>
+                        {/* Mark as Done Button */}
+                        <Button
+                          className={`${
+                            incident.status === "done"
+                              ? "bg-[#4CAF50] text-white"
+                              : "bg-white text-[#2196F3] border border-[#2196F3]"
+                          } text-sm`}
+                          onClick={() => handleMarkIncidentAsDone(index)}
+                        >
+                          {incident.status === "done"
+                            ? "Fixed"
+                            : "Mark as fixed"}
+                        </Button>
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
             <div className="mt-6 bg-white rounded-lg">
-                <p className="font-bold text-lg mb-4">Assignment details</p>
-                <Table>
-                  <TableBody>
-                    <TableRow className="border-none">
-                      <TableCell className="font-bold">Status</TableCell>
-                      <TableCell>
-                        <span className="px-4 py-2 rounded-lg border text-[#D49502] bg-[#FEFAF0] border-[#FDF4E0]">
-                          {inspectionDetails.assignmentStatus || "Pending"}
-                        </span>
-                      </TableCell>
-                    </TableRow>
-                    <TableRow className="border-none">
-                      <TableCell className="font-bold">Facility Name</TableCell>
-                      <TableCell>{issueFacility}</TableCell>
-                    </TableRow>
-                    {/* <TableRow className="border-none">
+              <p className="font-bold text-lg mb-4">Assignment details</p>
+              <Table>
+                <TableBody>
+                  <TableRow className="border-none">
+                    <TableCell className="font-bold">Status</TableCell>
+                    <TableCell>
+                      <span
+                        className={`${getStatusClass(
+                          inspectionDetails.status
+                        )} px-4 py-2 rounded-lg border capitalize`}
+                      >
+                        {inspectionDetails.status || "Pending"}
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                  <TableRow className="border-none">
+                    <TableCell className="font-bold">Facility Name</TableCell>
+                    <TableCell>{issueFacility}</TableCell>
+                  </TableRow>
+                  {/* <TableRow className="border-none">
                       <TableCell className="font-bold">Assign to</TableCell>
                       <TableCell>
                         {assignees.length > 0 ? (
@@ -224,13 +305,13 @@ const AssignTaskModal = ({
                         )}
                       </TableCell>
                     </TableRow> */}
-                    <TableRow className="border-none">
-                      <TableCell className="font-bold">Due Date</TableCell>
-                      <TableCell>{issueDueDate}</TableCell>
-                    </TableRow>
-                  </TableBody>
-                </Table>
-              </div>
+                  <TableRow className="border-none">
+                    <TableCell className="font-bold">Due Date</TableCell>
+                    <TableCell>{issueDueDate}</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </div>
 
             <div className="py-4">
               <Button
@@ -238,7 +319,7 @@ const AssignTaskModal = ({
                   !isAllDone ? "opacity-50 cursor-not-allowed" : ""
                 }`}
                 onClick={handleResolveIssue}
-                disabled={!isAllDone || loading}
+                disabled={!isAllDone || !isAllCommentsDone || loading}
               >
                 {loading ? "Submitting..." : "Resolve Issue"}
               </Button>
