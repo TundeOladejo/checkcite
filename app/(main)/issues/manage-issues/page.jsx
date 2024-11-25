@@ -1,6 +1,5 @@
 "use client";
-import { useEffect } from "react";
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -11,17 +10,6 @@ import {
   SelectLabel,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Command,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { db } from "@/lib/firebase";
@@ -40,14 +28,8 @@ import { toast } from "sonner";
 const Page = () => {
   const [facilities, setFacilities] = useState([]);
   const [allAssignees, setAllAssignees] = useState([]);
-  const [rowAssignees, setRowAssignees] = useState(
-    Array.from({ length: 5 }, () => ({
-      facilityType: null,
-      assignees: [],
-      selectedOptions: [],
-    }))
-  );
-  const [selectedCategory, setSelectedCategory] = useState({
+
+  const [selectedFacility, setSelectedFacility] = useState({
     value: "",
     label: "",
   });
@@ -59,6 +41,27 @@ const Page = () => {
     { value: "head-office", label: "Head Office" },
     { value: "cafe-one", label: "Cafe One" },
   ];
+
+  const categories = [
+    { value: "security", label: "Security" },
+    { value: "equipment-&-appliances", label: "Equipment & Appliances" },
+    { value: "buildings-&-surroundings", label: "Buildings & Surroundings" },
+    { value: "personnel-&-ambience", label: "Personnel & Ambience" },
+    {
+      value: "health,-safety,-&-environment",
+      label: "Health, Safety, & Environment",
+    },
+    { value: "general", label: "General" },
+  ];
+
+  const [rowAssignees, setRowAssignees] = useState(
+    Array.from({ length: categories.length }, () => ({
+      category: null,
+      assignees: [],
+      selectedOption: "",
+    }))
+  );
+
   const [escalationLevels, setEscalationLevels] = useState([
     { id: 1, delay: "Immediately", user: "" },
     { id: 2, delay: "After 3 hours", user: "" },
@@ -93,58 +96,67 @@ const Page = () => {
   });
 
   const loadEscalations = async () => {
+    if (!selectedFacility.value) {
+      toast.error("Please select a facility to load data.");
+      return;
+    }
     try {
-      if (!selectedCategory.value) {
-        toast.error("Please select a category to load data.");
-        return;
-      }
-
-      // Fetch the escalation data based on the selected category
       const escalationDoc = await getDoc(
-        doc(db, "escalations", selectedCategory.value)
+        doc(db, "escalations", selectedFacility.value)
       );
 
       if (escalationDoc.exists()) {
-        const escalationData = escalationDoc.data();
-
-        // Set your state with the retrieved data
-        setSlaTarget(escalationData.target || {});
-        setReminder(escalationData.reminder || {});
-        setEscalationLevels(escalationData.escalationLevels || []);
+        const data = escalationDoc.data();
+        setSlaTarget(data.target || slaTarget);
+        setReminder(data.reminder || reminder);
+        setEscalationLevels(data.escalationLevels || escalationLevels);
         setRowAssignees(
-          escalationData.users.map((user) => ({
-            facilityType: user.facilityType,
-            selectedOptions: user.assignees.map(
-              (assigneeId) =>
-                allAssignees.find((a) => a.value === assigneeId) || {
-                  value: assigneeId,
-                  label: assigneeId,
-                }
-            ),
-            assignees: allAssignees.filter((assignee) =>
-              assignee.facilities.some(
-                (facility) => facility.type === user.facilityType
-              )
-            ),
+          (data.users || []).map((user) => ({
+            category: user.category || null,
+            selectedOption: user.selectedOption || null,
+            assignees: [],
           }))
         );
-
         toast.success("Escalation data loaded successfully!");
       } else {
-        console.error("No data found for the selected category.");
+        toast.info("No data found for the selected facility.");
       }
     } catch (error) {
-      console.error("Error loading escalations:", error);
+      console.error("Error loading escalation data:", error);
       toast.error("Failed to load escalation data.");
     }
   };
 
-  // Call loadEscalations whenever selectedCategory changes
   useEffect(() => {
-    if (selectedCategory.value) {
+    const fetchAssignees = async () => {
+      try {
+        const q = query(
+          collection(db, "invites"),
+          where("role", "!=", "vendor")
+        );
+
+        const querySnapshot = await getDocs(q);
+        const assigneesData = querySnapshot.docs.map((doc) => ({
+          value: doc.id,
+          label: doc.data().name || doc.data().email,
+          facilities: doc.data().facilities || [],
+        }));
+
+        setAllAssignees(assigneesData);
+      } catch (error) {
+        console.error("Error fetching assignees:", error);
+      }
+    };
+
+    fetchAssignees();
+  }, []);
+
+  // Call loadEscalations whenever selectedFacility changes
+  useEffect(() => {
+    if (selectedFacility.value) {
       loadEscalations();
     }
-  }, [selectedCategory]);
+  }, [selectedFacility.value]);
 
   const handleSlaChange = (field, value) => {
     setSlaTarget((prev) => ({ ...prev, [field]: value }));
@@ -184,6 +196,8 @@ const Page = () => {
           };
         });
 
+        console.log("assigneesData", assigneesData);
+
         setAllAssignees(assigneesData);
       } catch (error) {
         console.error("Error fetching assignees:", error);
@@ -193,51 +207,48 @@ const Page = () => {
     getAssignees();
   }, []);
 
-  const updateRowFacilityType = (index, facilityType) => {
-    console.log(`Updating row ${index} with facilityType: ${facilityType}`);
-    const filteredAssignees = allAssignees.filter((assignee) =>
-      assignee.facilities.some((facility) => facility.type === facilityType)
+  const filteredAssignees = useMemo(() => {
+    if (!selectedFacility.value) return []; // Default to an empty list if no facility is selected
+    return allAssignees.filter((assignee) =>
+      assignee.facilities.some(
+        (facility) => facility.type === selectedFacility.value
+      )
     );
-    setRowAssignees((prevRowAssignees) => {
-      const updatedRowAssignees = [...prevRowAssignees];
-      updatedRowAssignees[index] = {
-        ...updatedRowAssignees[index],
-        facilityType,
-        assignees: filteredAssignees,
+  }, [selectedFacility, allAssignees]);
+
+  const updateRowCategoryType = (index, category) => {
+    setRowAssignees((prev) => {
+      const updated = [...prev];
+      updated[index] = {
+        ...updated[index],
+        category,
       };
-      console.log("Updated rowAssignees:", updatedRowAssignees);
-      return updatedRowAssignees;
+      return updated;
     });
   };
 
-  const selectedTypes = rowAssignees
-    .map((row) => row.facilityType)
+  const updateRowSelectedOption = (rowIndex, value) => {
+    setRowAssignees((prev) => {
+      const updated = [...prev];
+      updated[rowIndex].selectedOption = value; // Update the selected option
+      return updated;
+    });
+  };
+
+  const selectedCategoryType = rowAssignees
+    .map((row) => row.category)
     .filter((type) => type !== null);
 
-  const toggleAssigneeSelection = (rowIndex, assignee) => {
-    setRowAssignees((prevRowState) => {
-      const newRowState = [...prevRowState];
-      const row = newRowState[rowIndex];
-      const selectedOptions = row.selectedOptions.some(
-        (a) => a.value === assignee.value
-      )
-        ? row.selectedOptions.filter((a) => a.value !== assignee.value)
-        : [...row.selectedOptions, assignee];
-      newRowState[rowIndex] = { ...row, selectedOptions };
-      return newRowState;
-    });
-  };
+  const selectedHandlerType = rowAssignees
+    .map((row) => row.selectedOption)
+    .filter((type) => type !== null);
 
   const removeEscalationLevel = (id) => {
-    // Filter out the level to be removed
     const updatedLevels = escalationLevels.filter((level) => level.id !== id);
-
-    // Reassign IDs to be sequential starting from 1
-    const reassignedLevels = updatedLevels.map((level, index) => ({
+    const reassignedLevels = updatedLevels.map((level, idx) => ({
       ...level,
-      id: index + 1, // Assign new sequential ID
+      id: idx + 1,
     }));
-
     setEscalationLevels(reassignedLevels);
   };
 
@@ -255,44 +266,41 @@ const Page = () => {
     if (levelId >= 3) return rolesHierarchy.slice(2);
   };
 
-  const handleCategoryChange = (value) => {
-    // Map the selected value to the corresponding label
-    const labelMap = {
-      buildingsSurroundings: "Buildings & Surroundings",
-      equipmentsAppliances: "Equipments & Appliances",
-      general: "General",
-      healthSafetyEnvironment: "Health, Safety, & Environment",
-      personnelAmbiance: "Personnel & Ambiance",
-      security: "Security"
-    };
-
-    setSelectedCategory({
+  const handleFacilityChange = (value) => {
+    setSelectedFacility({
       value: value,
-      label: labelMap[value] || "",
+      label: facilityTypes[value] || "",
+    });
+  };
+
+  const handleAssigneeChange = (value) => {
+    setSelectedAssignee({
+      value: value,
+      label: allAssignees[value] || "",
     });
   };
 
   const saveEscalations = async () => {
     try {
-      if (!selectedCategory.value) {
+      if (!selectedFacility.value) {
         toast.error("Please select a category before saving.");
         return;
       }
 
       const escalationData = {
-        category: selectedCategory,
+        category: selectedFacility,
         target: slaTarget,
         reminder,
         escalationLevels,
         users: rowAssignees.map((row) => ({
-          facilityType: row.facilityType,
-          assignees: row.selectedOptions.map((assignee) => assignee.value),
+          category: row.category,
+          selectedOption: row.selectedOption,
         })),
       };
 
-      // Save the document in Firestore using the selectedCategory value as the document ID
+      // Save the document in Firestore using the selectedFacility value as the document ID
       await setDoc(
-        doc(collection(db, "escalations"), selectedCategory.value),
+        doc(collection(db, "escalations"), selectedFacility.value),
         escalationData
       );
 
@@ -309,45 +317,24 @@ const Page = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="md:col-span-2">
             <Select
-              value={selectedCategory.value}
-              onValueChange={handleCategoryChange}
+              value={selectedFacility.value}
+              onValueChange={handleFacilityChange}
             >
               <SelectTrigger className="w-full max-w-xs">
-                <SelectValue placeholder="Select issue category" />
+                <SelectValue placeholder="Select facility type" />
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectLabel>Categories</SelectLabel>
-                  <SelectItem
-                    value="healthSafetyEnvironment"
-                    label="Health, Safety, & Environment"
-                  >
-                    Health, Safety, & Environment
-                  </SelectItem>
-                  <SelectItem
-                    value="personnelAmbiance"
-                    label="Personnel & Ambiance"
-                  >
-                    Personnel & Ambiance
-                  </SelectItem>
-                  <SelectItem
-                    value="buildingsSurroundings"
-                    label="Buildings & Surroundings"
-                  >
-                    Buildings & Surroundings
-                  </SelectItem>
-                  <SelectItem
-                    value="equipmentsAppliances"
-                    label="Equipments & Appliances"
-                  >
-                    Equipments & Appliances
-                  </SelectItem>
-                  <SelectItem value="general" label="General">
-                    General
-                  </SelectItem>
-                  <SelectItem value="settings" label="Settings">
-                    Settings
-                  </SelectItem>
+                  <SelectLabel>Facilities</SelectLabel>
+                  {facilityTypes.map((type, index) => (
+                    <SelectItem
+                      key={index}
+                      value={type.value}
+                      label={type.label}
+                    >
+                      {type.label}
+                    </SelectItem>
+                  ))}
                 </SelectGroup>
               </SelectContent>
             </Select>
@@ -372,11 +359,11 @@ const Page = () => {
         <div className="space-y-6 mt-8">
           <div
             className={`${
-              selectedCategory.label != "" ? "border rounded-lg p-4" : "hidden"
+              selectedFacility.label != "" ? "border rounded-lg p-4" : "hidden"
             }`}
           >
             <p className="text-xl font-bold capitalize">
-              {selectedCategory.label}
+              {selectedFacility.label}
             </p>
           </div>
         </div>
@@ -557,110 +544,63 @@ const Page = () => {
                   {rowAssignees.map((row, rowIndex) => (
                     <div key={rowIndex} className="grid grid-cols-3 gap-4">
                       <div className="col-span-1">
-                      <Select
-  value={row.facilityType} // Bind the current value
-  onValueChange={(value) => updateRowFacilityType(rowIndex, value)} // Update on change
->
-  <SelectTrigger className="w-full max-w-xs">
-    <SelectValue placeholder="Select facility type" />
-  </SelectTrigger>
-  <SelectContent>
-    {facilityTypes.map((type) => (
-      <SelectItem
-        value={type.value}
-        key={type.value}
-        disabled={selectedTypes.includes(type.value)} // Prevent duplicate selection
-      >
-        {type.label}
-      </SelectItem>
-    ))}
-  </SelectContent>
-</Select>
-
-                        {/* <Select
-                          onValueChange={(value) => {
-                            updateRowFacilityType(rowIndex, value);
-                          }}
+                        <Select
+                          value={row.category} // Bind the current value
+                          onValueChange={(value) =>
+                            updateRowCategoryType(rowIndex, value)
+                          }
                         >
                           <SelectTrigger className="w-full max-w-xs">
-                            <SelectValue placeholder="Select facility type" />
+                            <SelectValue placeholder="Select a category" />
                           </SelectTrigger>
                           <SelectContent>
-                            {facilityTypes.map((type) => (
-                              <SelectItem
-                                value={type.value}
-                                key={type.value}
-                                disabled={selectedTypes.includes(type.value)}
-                              >
-                                {type.label}
-                              </SelectItem>
-                            ))}
+                            <SelectGroup>
+                              <SelectLabel>Categories</SelectLabel>
+                              {categories.map((type) => (
+                                <SelectItem
+                                  value={type.value}
+                                  key={type.value}
+                                  disabled={selectedCategoryType.includes(
+                                    type.value
+                                  )} // Prevent duplicate selection
+                                >
+                                  {type.label}
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
                           </SelectContent>
-                        </Select> */}
+                        </Select>
                       </div>
 
                       <div className="col-span-2">
                         <div>
-                          <Popover>
-                            <PopoverTrigger asChild>
-                              <Button
-                                variant="outline"
-                                className="w-full h-12 justify-start text-sm"
-                              >
-                                {row.selectedOptions.length > 0 ? (
-                                  <div className="flex gap-1">
-                                    {row.selectedOptions
-                                      .slice(0, 2)
-                                      .map((option) => (
-                                        <span
-                                          key={option.value}
-                                          className="border border-rose-500 px-2 py-1 rounded"
-                                        >
-                                          {option.label}
-                                        </span>
-                                      ))}
-                                    {row.selectedOptions.length > 2 && (
-                                      <span className="border border-rose-500 px-2 py-1 rounded">
-                                        +{row.selectedOptions.length - 2}
-                                      </span>
+                          <Select
+                            value={row.selectedOption}
+                            onValueChange={(value) =>
+                              updateRowSelectedOption(rowIndex, value)
+                            }
+                          >
+                            <SelectTrigger className="w-full max-w-xs">
+                              <SelectValue placeholder="Select an handler" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectGroup>
+                                <SelectLabel>Handlers</SelectLabel>
+                                {filteredAssignees.map((assignee, index) => (
+                                  <SelectItem
+                                    key={index}
+                                    value={assignee.value}
+                                    label={assignee.label}
+                                    disabled={selectedHandlerType.includes(
+                                      assignee.value
                                     )}
-                                  </div>
-                                ) : (
-                                  "Select users"
-                                )}
-                              </Button>
-                            </PopoverTrigger>
-                            <PopoverContent>
-                              <Command>
-                                <CommandInput placeholder="Search assignees..." />
-                                <CommandList>
-                                  {row.assignees.map((assignee) => (
-                                    <CommandItem
-                                      key={assignee.value}
-                                      onSelect={() =>
-                                        toggleAssigneeSelection(
-                                          rowIndex,
-                                          assignee
-                                        )
-                                      }
-                                    >
-                                      <div className="flex justify-between items-center w-full">
-                                        {assignee.label}
-                                        {row.selectedOptions.some(
-                                          (option) =>
-                                            option.value === assignee.value
-                                        ) && (
-                                          <span className="text-rose-500">
-                                            ✔
-                                          </span>
-                                        )}
-                                      </div>
-                                    </CommandItem>
-                                  ))}
-                                </CommandList>
-                              </Command>
-                            </PopoverContent>
-                          </Popover>
+                                  >
+                                    {assignee.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectGroup>
+                            </SelectContent>
+                          </Select>
                         </div>
                       </div>
                     </div>

@@ -579,6 +579,7 @@ const InspectionContent = () => {
                                     id={`file-upload-${question.id}`}
                                     type="file"
                                     accept="image/*"
+                                    multiple
                                     onChange={(e) =>
                                       handleImageChange(question.id, e)
                                     }
