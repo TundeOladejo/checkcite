@@ -51,25 +51,19 @@ import { db } from "@/lib/firebase";
 import { collection, getDocs } from "firebase/firestore";
 import { fetchScores } from "@/lib/fetchScores";
 import { fetchIssuesByStatus } from "@/lib/fetchIssuesStatus";
+import { fetchIssueCounts } from "@/lib/fetchIssueCounts";
 
-const chartData = [
-  { browser: "Equipments & Appliances", visitors: 275, fill: "var(--color-chrome)" },
-  { browser: "Buildings & Surroundings", visitors: 200, fill: "var(--color-safari)" },
-  { browser: "Personnel & Ambiance", visitors: 187, fill: "var(--color-firefox)" },
-  { browser: "Health, Safety & Environment", visitors: 173, fill: "var(--color-edge)" },
-  { browser: "General", visitors: 90, fill: "var(--color-other)" },
-];
 
-const lineChartData = [
-  { month: "July", desktop: 0, mobile: 0 },
-  { month: "August", desktop: 0, mobile: 0 },
-  { month: "September", desktop: 0, mobile: 0 },
-  { month: "October", desktop: 0, mobile: 0 },
-  { month: "November", desktop: 2, mobile: 3 },
-  { month: "December", desktop: 0, mobile: 0 },
-];
+const generateRandomColor = () => {
+  const letters = '0123456789ABCDEF';
+  let color = '#';
+  for (let i = 0; i < 6; i++) {
+    color += letters[Math.floor(Math.random() * 16)];
+  }
+  return color;
+};
 
-const lineChartConfig= {
+const lineChartConfig = {
   resolved: {
     label: "Resolved",
     color: "hsl(var(--chart-1))",
@@ -80,31 +74,31 @@ const lineChartConfig= {
   },
 };
 
-const chartConfig = {
-  visitors: {
-    label: "Visitors",
-  },
-  chrome: {
-    label: "Chrome",
-    color: "hsl(var(--chart-1))",
-  },
-  safari: {
-    label: "Safari",
-    color: "hsl(var(--chart-2))",
-  },
-  firefox: {
-    label: "Firefox",
-    color: "hsl(var(--chart-3))",
-  },
-  edge: {
-    label: "Edge",
-    color: "hsl(var(--chart-4))",
-  },
-  other: {
-    label: "Other",
-    color: "hsl(var(--chart-5))",
-  },
-};
+// const chartConfig = {
+//   visitors: {
+//     label: "Visitors",
+//   },
+//   chrome: {
+//     label: "Chrome",
+//     color: "hsl(var(--chart-1))",
+//   },
+//   safari: {
+//     label: "Safari",
+//     color: "hsl(var(--chart-2))",
+//   },
+//   firefox: {
+//     label: "Firefox",
+//     color: "hsl(var(--chart-3))",
+//   },
+//   edge: {
+//     label: "Edge",
+//     color: "hsl(var(--chart-4))",
+//   },
+//   other: {
+//     label: "Other",
+//     color: "hsl(var(--chart-5))",
+//   },
+// };
 
 const facilityTypes = [
   { name: "Branch", percentage: "0%", difference: "" },
@@ -163,12 +157,13 @@ const Page = () => {
   const [inspections, setInspections] = useState([]);
   const [issues, setIssues] = useState([]);
   const [inspectionScores, setInspectionScores] = useState([]);
+  const [pieChartData, setPieChartData] = useState([]);
   const [barChartData, setBarChartData] = useState([]);
   const [lineChartData, setLineChartData] = useState([]);
   const [selectedValues, setSelectedValues] = useState(
     itemsDropdown.map(() => "") // Initialize with empty strings or default values
   );
-  fetchIssuesByStatus
+  const [pieChartConfig, setPieChartConfig] = useState({});
 
   useEffect(() => {
     const fetchIssuesByStatusData = async () => {
@@ -183,6 +178,32 @@ const Page = () => {
     };
 
     fetchIssuesByStatusData();
+  }, []);
+
+  useEffect(() => {
+    const fetchIssueCountsData = async () => {
+      try {
+        const data = await fetchIssueCounts(); // Get the data from fetchIssueCounts
+        setPieChartData(data); // Set pie chart data directly from fetched data
+
+        const dynamicConfig = data.reduce((config, item, index) => {
+          const color = `hsl(${data.fill})`; // Dynamic color for each category
+          config[item.label.toLowerCase().replace(/\s+/g, "")] = {
+            label: item.label,
+            fill: color,
+          };
+          return config;
+        }, {});
+
+        setPieChartConfig(dynamicConfig); // Set the chart configuration with dynamic colors
+      } catch (error) {
+        console.error("Error fetching issue counts:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchIssueCountsData();
   }, []);
 
   useEffect(() => {
@@ -416,7 +437,9 @@ const Page = () => {
               <div className="flex flex-col gap-2 pt-6 p-4">
                 <p className="font-bold text-5xl">{facilityType.percentage}</p>
                 <span>
-                  <Badge className="bg-[#F0FBF4] text-[#01B348]">from 0% last month</Badge>
+                  <Badge className="bg-[#F0FBF4] text-[#01B348]">
+                    from 0% last month
+                  </Badge>
                 </span>
               </div>
             </div>
@@ -473,7 +496,7 @@ const Page = () => {
               <CardHeader className="items-center pb-0"></CardHeader>
               <CardContent className="flex-1 pb-0">
                 <ChartContainer
-                  config={chartConfig}
+                  config={pieChartConfig}
                   className="mx-auto aspect-square max-h-[250px]"
                 >
                   <PieChart width={500} height={500}>
@@ -482,11 +505,12 @@ const Page = () => {
                       content={<ChartTooltipContent hideLabel />}
                     />
                     <Pie
-                      data={chartData}
+                      data={pieChartData}
                       innerRadius={30}
-                      dataKey="visitors"
-                      nameKey="browser"
+                      dataKey="value"
+                      nameKey="label"
                       paddingAngle={5} // Adjust this value to increase/decrease spacing
+                      label
                     />
                     <Legend />
                   </PieChart>
@@ -522,16 +546,8 @@ const Page = () => {
                       content={<ChartTooltipContent indicator="dashed" />}
                     />
                     <Legend />
-                    <Bar
-                      dataKey="pass"
-                      fill="var(--color-pass)"
-                      radius={4}
-                    />
-                    <Bar
-                      dataKey="fail"
-                      fill="var(--color-fail)"
-                      radius={4}
-                    />
+                    <Bar dataKey="pass" fill="var(--color-pass)" radius={4} />
+                    <Bar dataKey="fail" fill="var(--color-fail)" radius={4} />
                   </BarChart>
                 </ChartContainer>
               </CardContent>
