@@ -414,7 +414,7 @@ const Page = () => {
             </div>
             <div className="grid col-span-1 gap-4">
               <div className="flex gap-2 md:justify-end">
-                <Button
+                {/* <Button
                   variant="outline"
                   className="text-sm"
                   onClick={() => handlePeriodChange("daily")}
@@ -427,7 +427,7 @@ const Page = () => {
                   onClick={() => handlePeriodChange("weekly")}
                 >
                   This Week
-                </Button>
+                </Button> */}
                 <Button
                   variant="secondary"
                   className="text-sm bg-[#D22779] text-white hover:text-[#D22779]"
