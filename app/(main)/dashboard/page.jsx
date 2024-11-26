@@ -52,16 +52,7 @@ import { collection, getDocs } from "firebase/firestore";
 import { fetchScores } from "@/lib/fetchScores";
 import { fetchIssuesByStatus } from "@/lib/fetchIssuesStatus";
 import { fetchIssueCounts } from "@/lib/fetchIssueCounts";
-
-
-const generateRandomColor = () => {
-  const letters = '0123456789ABCDEF';
-  let color = '#';
-  for (let i = 0; i < 6; i++) {
-    color += letters[Math.floor(Math.random() * 16)];
-  }
-  return color;
-};
+import { fetchInspectionStats } from "@/lib/fetchInspectionStats";
 
 const lineChartConfig = {
   resolved: {
@@ -73,32 +64,6 @@ const lineChartConfig = {
     color: "hsl(var(--chart-2))",
   },
 };
-
-// const chartConfig = {
-//   visitors: {
-//     label: "Visitors",
-//   },
-//   chrome: {
-//     label: "Chrome",
-//     color: "hsl(var(--chart-1))",
-//   },
-//   safari: {
-//     label: "Safari",
-//     color: "hsl(var(--chart-2))",
-//   },
-//   firefox: {
-//     label: "Firefox",
-//     color: "hsl(var(--chart-3))",
-//   },
-//   edge: {
-//     label: "Edge",
-//     color: "hsl(var(--chart-4))",
-//   },
-//   other: {
-//     label: "Other",
-//     color: "hsl(var(--chart-5))",
-//   },
-// };
 
 const facilityTypes = [
   { name: "Branch", percentage: "0%", difference: "" },
@@ -164,6 +129,48 @@ const Page = () => {
     itemsDropdown.map(() => "") // Initialize with empty strings or default values
   );
   const [pieChartConfig, setPieChartConfig] = useState({});
+  const [facilityTypes, setFacilityTypes] = useState([]);
+  const [selectedPeriod, setSelectedPeriod] = useState("monthly");
+
+  useEffect(() => {
+    // Fetch data on component mount or when the period changes
+    const getData = async () => {
+      try {
+        const {
+          dailyAverages,
+          weeklyAverages,
+          monthlyAverages,
+          monthlyChanges,
+          facilityTypeAverages,
+        } = await fetchInspectionStats();
+
+        // Ensure facilityTypeAverages is valid
+        if (facilityTypeAverages) {
+          const mappedData = Object.entries(facilityTypeAverages).map(
+            ([key, value]) => ({
+              name: value.facilityType,
+              percentage: value.averageScore
+                ? `${value.averageScore}%`
+                : "0%",
+            })
+          );
+          console.log("mappedData", mappedData)
+          setFacilityTypes(mappedData);
+        } else {
+          console.warn("No facilityTypeAverages found.");
+          setFacilityTypes([]);
+        }
+      } catch (error) {
+        console.error("Error fetching facility performance data:", error);
+      }
+    };
+
+    getData();
+  }, [selectedPeriod]);
+
+  const handlePeriodChange = (period) => {
+    setSelectedPeriod(period);
+  };
 
   useEffect(() => {
     const fetchIssuesByStatusData = async () => {
@@ -408,15 +415,24 @@ const Page = () => {
             </div>
             <div className="grid col-span-1 gap-4">
               <div className="flex gap-2 md:justify-end">
-                <Button variant="outline" className="text-sm">
+                <Button
+                  variant="outline"
+                  className="text-sm"
+                  onClick={() => handlePeriodChange("daily")}
+                >
                   Today
                 </Button>
-                <Button variant="outline" className="text-sm">
+                <Button
+                  variant="outline"
+                  className="text-sm"
+                  onClick={() => handlePeriodChange("weekly")}
+                >
                   This Week
                 </Button>
                 <Button
                   variant="secondary"
-                  className="text-sm bg-[#D22779] text-white"
+                  className="text-sm bg-[#D22779] text-white hover:text-[#D22779]"
+                  onClick={() => handlePeriodChange("monthly")}
                 >
                   This Month
                 </Button>
@@ -433,7 +449,7 @@ const Page = () => {
               }`}
               key={index}
             >
-              <p className="p-4 px-6 border-b">{facilityType.name}</p>
+              <p className="p-4 px-6 border-b capitalize">{facilityType.name}</p>
               <div className="flex flex-col gap-2 pt-6 p-4">
                 <p className="font-bold text-5xl">{facilityType.percentage}</p>
                 <span>
