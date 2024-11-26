@@ -150,11 +150,10 @@ const Page = () => {
             ([key, value]) => ({
               name: value.facilityType,
               percentage: value.averageScore
-                ? `${value.averageScore}%`
+                ? `${value.averageScore}`
                 : "0%",
             })
           );
-          console.log("mappedData", mappedData)
           setFacilityTypes(mappedData);
         } else {
           console.warn("No facilityTypeAverages found.");
