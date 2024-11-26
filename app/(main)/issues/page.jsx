@@ -127,13 +127,14 @@ const Page = () => {
         </div>
 
         <div>
-          <div className="flex justify-between md:justify-end gap-4">
+          {userRole === "admin" ? <div className="flex justify-between md:justify-end gap-4">
             <Button asChild variant="outline" size="xl">
               <Link href="/issues/manage-issues">
                 <HiOutlineCog6Tooth className="h-6 w-6" />
               </Link>
             </Button>
-          </div>
+          </div> : null}
+
         </div>
       </div>
 
