@@ -177,7 +177,7 @@ const InspectionContent = () => {
         [questionId]: [...(prevImages[questionId] || []), ...previews].slice(
           0,
           3
-        ), // Limit to 3 images per question
+        ),
       }));
     }
   };

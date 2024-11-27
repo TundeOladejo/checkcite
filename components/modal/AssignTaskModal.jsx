@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { FaRegTrashAlt } from "react-icons/fa";
 import {
   Dialog,
   DialogTrigger,
@@ -12,6 +13,9 @@ import { db } from "@/lib/firebase";
 import { doc, getDoc, updateDoc, setDoc } from "firebase/firestore";
 import { toast } from "sonner";
 import getStatusClass from "@/lib/getStatusClass";
+import { IoCloudUpload } from "react-icons/io5";
+import { Input } from "@/components/ui/input";
+import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
 const AssignTaskModal = ({
   rowId,
@@ -24,10 +28,14 @@ const AssignTaskModal = ({
   const [inspectionDetails, setInspectionDetails] = useState(null);
   const [flaggedIssues, setFlaggedIssues] = useState([]);
   const [incidentComments, setIncidentComments] = useState([]);
+  const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [previewUrls, setPreviewUrls] = useState({});
+  const [userRole, setUserRole] = useState("");
 
   // Fetch data from Firestore
   const fetchInspectionDetails = async () => {
+    const role = localStorage.getItem("userRole");
     if (open && rowId) {
       try {
         const docRef = doc(db, "issues", rowId);
@@ -43,11 +51,121 @@ const AssignTaskModal = ({
         console.error("Error fetching document: ", error);
       }
     }
+    setUserRole(role);
   };
 
   useEffect(() => {
     fetchInspectionDetails();
   }, [open, rowId]);
+
+  useEffect(() => {
+    const newPreviewUrls = {};
+    flaggedIssues.forEach((issue, index) => {
+      if (issue.incidentImages) {
+        newPreviewUrls[index] = issue.incidentImages.map((image) =>
+          image instanceof File ? URL.createObjectURL(image) : null
+        );
+      }
+    });
+    setPreviewUrls(newPreviewUrls);
+
+    // Clean up object URLs
+    return () => {
+      Object.values(newPreviewUrls)
+        .flat()
+        .forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [flaggedIssues]);
+
+  const handleImageChange = (event, issueIndex) => {
+    const files = Array.from(event.target.files);
+
+    setFlaggedIssues((prevIssues) => {
+      const updatedIssues = [...prevIssues];
+
+      // Ensure the current issue has an incidentImages property
+      if (!updatedIssues[issueIndex].incidentImages) {
+        updatedIssues[issueIndex].incidentImages = [];
+      }
+
+      // Filter out files that are already in the array based on name
+      const newImages = files.filter(
+        (file) =>
+          !updatedIssues[issueIndex].incidentImages.some(
+            (existingImage) => existingImage.file.name === file.name
+          )
+      );
+
+      // Add only the new images, including preview URLs
+      const newImageObjects = newImages.map((file) => ({
+        file,
+        preview: URL.createObjectURL(file), // Generate preview URL
+      }));
+
+      updatedIssues[issueIndex].incidentImages = [
+        ...updatedIssues[issueIndex].incidentImages,
+        ...newImageObjects,
+      ];
+
+      return updatedIssues;
+    });
+  };
+
+  const handleImageDelete = (issueIndex, imageIndex) => {
+    setFlaggedIssues((prevIssues) => {
+      return prevIssues.map((issue, i) => {
+        // Check if this is the correct issue
+        if (i === issueIndex) {
+          return {
+            ...issue, // Spread to maintain immutability
+            incidentImages:
+              issue.incidentImages?.filter((_, idx) => idx !== imageIndex) ||
+              [],
+          };
+        }
+        return issue;
+      });
+    });
+  };
+
+  const handleUploadToFirebase = async (index) => {
+    const issue = flaggedIssues[index];
+
+    // Check if issue and incidentImages exist
+    if (!issue?.incidentImages || issue.incidentImages.length === 0) {
+      toast.error("Please select at least one image to upload for this issue.");
+      return;
+    }
+
+    try {
+      setUploading(true);
+      const storage = getStorage();
+      const uploadedImageUrls = [];
+
+      for (const image of issue.incidentImages) {
+        const imageRef = ref(storage, `issues/${rowId}/${index}/${image.name}`);
+        await uploadBytes(imageRef, image.file);
+        const downloadURL = await getDownloadURL(imageRef);
+        uploadedImageUrls.push(downloadURL);
+      }
+
+      // Update Firestore with image URLs for the specific issue
+      const docRef = doc(db, "issues", rowId);
+      const updatedIssues = [...flaggedIssues];
+      updatedIssues[index].incidentImages = uploadedImageUrls;
+
+      await updateDoc(docRef, {
+        flaggedIssues: updatedIssues,
+      });
+
+      toast.success("Images uploaded successfully.");
+    } catch (error) {
+      console.error("Error uploading images:", error);
+      toast.error("Failed to upload images.");
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const handleMarkAsDone = (index) => {
     const updatedIssues = [...flaggedIssues];
@@ -111,10 +229,27 @@ const AssignTaskModal = ({
       return;
     }
 
-    if (!isAllDone || !isAllCommentsDone) {
-      toast.error("Please resolve all issues!.");
+    // If the user is Supervisor or Admin, check if all issues are resolved
+    if (
+      (userRole === "supervisor" || userRole === "admin") &&
+      (!isAllDone || !isAllCommentsDone)
+    ) {
+      toast.error("Please resolve all issues!");
       return;
     }
+
+    // Check if all flagged issues have at least 1 image
+    const allIssuesHaveImages = flaggedIssues.every(
+      (issue) => issue.incidentImages && issue.incidentImages.length > 0
+    );
+
+    // Determine status based on userRole and whether all issues have images
+    const status =
+      userRole === "inspector"
+        ? "pending" // Inspectors should mark issues as "pending"
+        : allIssuesHaveImages
+        ? "resolved" // Supervisors/Admins should mark as "resolved" if all images are present
+        : "pending"; // If there are missing images, the status should be "pending"
 
     try {
       setLoading(true);
@@ -125,7 +260,7 @@ const AssignTaskModal = ({
         incidentImages: comment.incidentImages || [], // Ensure incidentImages is always an array
       }));
 
-      // Update each issue to "done"
+      // Update the issue with the determined status
       const issueRef = doc(db, "issues", rowId);
       await setDoc(issueRef, {
         assignee: inspectionDetails.assignee,
@@ -134,19 +269,23 @@ const AssignTaskModal = ({
         flaggedIssues: inspectionDetails.flaggedIssues,
         incidentComments: sanitizedComments,
         inspectionId: inspectionDetails.inspectionId,
-        status: "resolved",
+        status, // Use the dynamically determined status
         type: inspectionDetails.type,
         resolvedAt: new Date(),
       });
 
-      // Update the completed inspection to "resolved"
+      // Update the completed inspection to "resolved" or "pending"
       const inspectionRef = doc(db, "completed-inspection", inspectionId);
       await updateDoc(inspectionRef, {
-        status: "resolved",
+        status, // Use the dynamically determined status
         resolvedAt: new Date(),
       });
 
-      toast.success("All issues resolved and inspection marked as resolved.");
+      toast.success(
+        `All issues ${
+          status === "resolved" ? "resolved" : "pending"
+        } and inspection marked as ${status}.`
+      );
       setShowAssignTaskModal(false);
       await fetchInspectionDetails();
     } catch (error) {
@@ -195,17 +334,78 @@ const AssignTaskModal = ({
                         <strong>Note/Comment:</strong> {issue.note}
                       </li>
                     )}
+
+                    <div className="mt-4 flex flex-col items-center w-full">
+                      <label
+                        htmlFor={`file-upload-${index}`}
+                        className="cursor-pointer w-full"
+                      >
+                        <div className="border border-dashed border-gray-400 p-4 py-8 flex flex-col items-center">
+                          <IoCloudUpload className="h-6 w-6" />
+                          <span className="py-2">
+                            Upload up to 3 images (JPG, PNG)
+                          </span>
+                        </div>
+                      </label>
+                      <Input
+                        id={`file-upload-${index}`}
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={(e) => handleImageChange(e, index)}
+                        className="hidden"
+                      />
+
+                      <div className="flex flex-wrap mt-4 gap-4">
+                        {issue.incidentImages?.map((image, imgIndex) => (
+                          <div key={imgIndex} className="relative">
+                            {/* Render based on whether image is an object or string */}
+                            <img
+                              src={
+                                typeof image === "object"
+                                  ? image.preview
+                                  : image
+                              }
+                              alt={`Preview ${imgIndex}`}
+                              className="max-w-[150px] max-h-[80px] object-cover rounded-md"
+                            />
+
+                            {/* Delete button */}
+                            <button
+                              className="absolute top-0 right-0 bg-white text-red-600 rounded-full p-1"
+                              onClick={() =>
+                                handleImageDelete(index, imgIndex)
+                              } // Pass correct indices
+                            >
+                              <FaRegTrashAlt />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {userRole === "supervisor" || userRole === "admin" ? (
+                      <Button
+                        className={`${
+                          issue.status === "done"
+                            ? "bg-[#4CAF50] text-white"
+                            : "bg-white text-[#2196F3] border border-[#2196F3]"
+                        } text-sm`}
+                        onClick={() => handleMarkAsDone(index)}
+                      >
+                        {issue.status === "done" ? "Fixed" : "Mark as fixed"}
+                      </Button>
+                    ) : (
+                      <Button
+                        className="mt-4 bg-[#D22779] text-white"
+                        onClick={() => handleUploadToFirebase(index)}
+                        disabled={uploading}
+                      >
+                        {uploading ? "Uploading..." : "Upload Fix"}
+                      </Button>
+                    )}
+
                     {/* Mark as Done Button */}
-                    <Button
-                      className={`${
-                        issue.status === "done"
-                          ? "bg-[#4CAF50] text-white"
-                          : "bg-white text-[#2196F3] border border-[#2196F3]"
-                      } text-sm`}
-                      onClick={() => handleMarkAsDone(index)}
-                    >
-                      {issue.status === "done" ? "Fixed" : "Mark as fixed"}
-                    </Button>
                   </ul>
                 </div>
               ))}
@@ -276,35 +476,6 @@ const AssignTaskModal = ({
                     <TableCell className="font-bold">Facility Name</TableCell>
                     <TableCell>{issueFacility}</TableCell>
                   </TableRow>
-                  {/* <TableRow className="border-none">
-                      <TableCell className="font-bold">Assign to</TableCell>
-                      <TableCell>
-                        {assignees.length > 0 ? (
-                          <div className="flex items-center space-x-2">
-                            {assignees.map((email, index) => (
-                              <span key={index} className="text-gray-700">
-                                {email.name}
-                              </span>
-                            ))}
-                            <Button
-                              variant="ghost"
-                              className="text-[#D22779]"
-                              onClick={() => setShowAddAssigneeModal(true)}
-                            >
-                              +
-                            </Button>
-                          </div>
-                        ) : (
-                          <Button
-                            variant="ghost"
-                            className="text-[#D22779]"
-                            onClick={() => setShowAddAssigneeModal(true)}
-                          >
-                            Add Assignee
-                          </Button>
-                        )}
-                      </TableCell>
-                    </TableRow> */}
                   <TableRow className="border-none">
                     <TableCell className="font-bold">Due Date</TableCell>
                     <TableCell>{issueDueDate}</TableCell>
@@ -314,15 +485,29 @@ const AssignTaskModal = ({
             </div>
 
             <div className="py-4">
-              <Button
-                className={`bg-[#D22779] text-white ${
-                  !isAllDone ? "opacity-50 cursor-not-allowed" : ""
-                }`}
-                onClick={handleResolveIssue}
-                disabled={!isAllDone || !isAllCommentsDone || loading}
-              >
-                {loading ? "Submitting..." : "Resolve Issue"}
-              </Button>
+              {userRole === "supervisor" || userRole === "admin" ? (
+                <Button
+                  className={`bg-[#D22779] text-white ${
+                    !isAllDone ? "opacity-50 cursor-not-allowed" : ""
+                  }`}
+                  onClick={handleResolveIssue}
+                  disabled={!isAllDone || !isAllCommentsDone || loading}
+                >
+                  {loading ? "Submitting..." : "Resolve Issue"}
+                </Button>
+              ) : (
+                <Button
+                  className={`bg-[#D22779] text-white ${
+                    flaggedIssues.some((issue) => !issue.incidentImages)
+                      ? "opacity-50 cursor-not-allowed"
+                      : ""
+                  }`}
+                  disabled={uploading}
+                  onClick={handleResolveIssue}
+                >
+                  {uploading ? "Submitting..." : "Submit For Review"}
+                </Button>
+              )}
             </div>
           </div>
         )}
