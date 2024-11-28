@@ -25,6 +25,12 @@ const NotificationPage = () => {
   const fetchNotifications = async () => {
     const role = localStorage.getItem("userRole");
     const email = localStorage.getItem("userEmail");
+
+    if (!email) {
+      console.error("User email not found in localStorage.");
+      return;
+    }
+
     setUserRole(role);
     setUserEmail(email);
 
@@ -39,11 +45,12 @@ const NotificationPage = () => {
         read: false,
       }));
 
-      if (role === "inspector") {
+    //   if (role === "inspector") {
+        // Match notifications for the current user's email
         allNotifications = allNotifications.filter(
-          (inspection) => inspection.assignee?.name === email
+          (inspection) => inspection.assignee?.name === email // Updated to use email instead of name
         );
-      }
+    //   }
 
       setNotifications(allNotifications);
       setUnreadNotifications(
@@ -53,6 +60,11 @@ const NotificationPage = () => {
       console.error("Error fetching notifications:", error);
     }
   };
+
+  useEffect(() => {
+    fetchNotifications();
+  }, [userEmail]); // Added dependency to re-fetch when userEmail changes
+
 
   useEffect(() => {
     fetchNotifications();
@@ -133,7 +145,7 @@ const NotificationPage = () => {
                     <div
                       key={notification.id}
                       className="notification-item p-4 border-b cursor-pointer"
-                      onClick={() => handleNotificationClick(notification)}
+                    //   onClick={() => handleNotificationClick(notification)}
                     >
                       <div className="flex gap-4 items-center">
                         <div className="bg-[#FCF2F7] w-10 h-10 rounded-full flex justify-center items-center">
