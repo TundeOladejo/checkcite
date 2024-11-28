@@ -22,7 +22,8 @@ import {
   getDocs,
 } from "firebase/firestore";
 import { app } from "@/lib/firebase";
-import NotificationModal from "./modal/NotificationModal";
+// import NotificationModal from "./modal/NotificationModal";
+import NotificationPage from "./NotificationPage";
 
 const MainHeader = ({ data }) => {
   const pathname = usePathname();
@@ -117,7 +118,8 @@ const MainHeader = ({ data }) => {
         </div>
 
         <div className="border-r p-1">
-          <NotificationModal />
+          {/* <NotificationModal /> */}
+          <NotificationPage />
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
