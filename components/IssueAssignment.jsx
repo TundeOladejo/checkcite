@@ -68,7 +68,7 @@ const IssueAssignment = ({
   );
 
   return (
-    <div className="p-6">
+    <div className="p-6 border rounded-lg">
       <h2 className="text-2xl font-bold mb-4">Issue Resolution Assignment</h2>
       <p className="mb-6 text-gray-600">
         Assign dedicated team members to resolve issues for each category.
