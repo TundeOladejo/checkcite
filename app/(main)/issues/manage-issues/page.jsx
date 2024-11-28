@@ -143,16 +143,20 @@ const Page = () => {
       toast.error("Please select a facility to load data.");
       return;
     }
+
     try {
-      const escalationDoc = await getDoc(
-        doc(db, "escalations", selectedFacility.value)
-      );
+      const escalationDoc = await getDoc(doc(db, "escalations", selectedFacility.value));
 
       if (escalationDoc.exists()) {
         const data = escalationDoc.data();
+
+        // Log data for debugging and inspecting its structure
+        console.log("Escalation data:", data);
+
         setSlaTarget(data.target || slaTarget);
         setReminder(data.reminder || reminder);
         setEscalationLevels(data.escalationLevels || escalationLevels);
+
         setRowAssignees(
           (data.users || []).map((user) => ({
             category: user.category || null,
@@ -160,7 +164,27 @@ const Page = () => {
             assignees: [],
           }))
         );
-        setCategoryData(data.categoryData)
+
+        // Check if categoryData exists, if not, initialize it with a default structure
+        const categoryDataFromDb = Array.isArray(data.categoryData) ? data.categoryData : [];
+
+        console.log("Loaded categoryData:", categoryDataFromDb);
+
+        // If categoryData is empty or doesn't exist, fallback to a default empty structure
+        setCategoryData(
+          categoryDataFromDb.length > 0
+            ? categoryDataFromDb.map((item) => ({
+                selectedQuestions: item.selectedQuestions || [],
+                selectedUser: item.selectedUser || "",
+                savedEntries: item.savedEntries || [],
+              }))
+            : categories.map(() => ({
+                selectedQuestions: [],
+                selectedUser: "",
+                savedEntries: [],
+              }))
+        );
+
         toast.success("Escalation data loaded successfully!");
       } else {
         toast.info("No data found for the selected facility.");

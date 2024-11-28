@@ -60,12 +60,13 @@ const IssueAssignment = ({
   };
 
   const disabledQuestions = categoryData.flatMap((data) =>
-    data.savedEntries.flatMap((entry) => entry.questions)
+    data?.savedEntries?.flatMap((entry) => entry?.questions) || []
   );
 
   const disabledUsers = categoryData.flatMap((data) =>
-    data.savedEntries.map((entry) => entry.user)
+    data?.savedEntries?.map((entry) => entry?.user) || []
   );
+
 
   return (
     <div className="p-6 border rounded-lg">
