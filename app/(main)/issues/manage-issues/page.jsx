@@ -24,9 +24,11 @@ import {
   setDoc,
 } from "firebase/firestore";
 import { toast } from "sonner";
+import checklists from "@/components/QuestionsBank";
+import IssueAssignment from "@/components/IssueAssignment";
 
 const Page = () => {
-  const [facilities, setFacilities] = useState([]);
+  const [filteredQuestions, setFilteredQuestions] = useState([]);
   const [allAssignees, setAllAssignees] = useState([]);
 
   const [selectedFacility, setSelectedFacility] = useState({
@@ -53,6 +55,47 @@ const Page = () => {
     },
     { value: "general", label: "General" },
   ];
+
+  useEffect(() => {
+    if (categories && selectedFacility.value) {
+      // Find the checklist with the matching facility value
+      const checklist = checklists.find(
+        (item) => item.type === selectedFacility.value
+      );
+
+      if (checklist) {
+        // Map over the categories to build filtered questions for each
+        const categoryQuestions = categories.reduce((result, category) => {
+          const inspectionType = checklist.inspectionType.find(
+            (inspection) => inspection.type === category.value
+          );
+
+          console.log("inspectionType", inspectionType);
+
+          // Transform each question into an array of objects with value and label
+          result[category.value] = inspectionType
+            ? inspectionType.questions.map((question) => ({
+                category: category.value,
+                value: question,
+                label: question,
+              }))
+            : [];
+
+          return result;
+        }, {});
+
+        setFilteredQuestions(categoryQuestions);
+      }
+    }
+  }, [selectedFacility.value]);
+
+  const [categoryData, setCategoryData] = useState(
+    categories.map(() => ({
+      selectedQuestions: [],
+      selectedUser: "",
+      savedEntries: [],
+    }))
+  );
 
   const [rowAssignees, setRowAssignees] = useState(
     Array.from({ length: categories.length }, () => ({
@@ -117,6 +160,7 @@ const Page = () => {
             assignees: [],
           }))
         );
+        setCategoryData(data.categoryData)
         toast.success("Escalation data loaded successfully!");
       } else {
         toast.info("No data found for the selected facility.");
@@ -292,10 +336,8 @@ const Page = () => {
         target: slaTarget,
         reminder,
         escalationLevels,
-        users: rowAssignees.map((row) => ({
-          category: row.category,
-          selectedOption: row.selectedOption,
-        })),
+        categoryData
+
       };
 
       // Save the document in Firestore using the selectedFacility value as the document ID
@@ -359,11 +401,11 @@ const Page = () => {
         <div className="space-y-6 mt-8">
           <div
             className={`${
-              selectedFacility.label != "" ? "border rounded-lg p-4" : "hidden"
+              selectedFacility.value != "" ? "border rounded-lg p-4" : "hidden"
             }`}
           >
             <p className="text-xl font-bold capitalize">
-              {selectedFacility.label}
+              {selectedFacility.value.replace(/-/g, " ")}
             </p>
           </div>
         </div>
@@ -447,7 +489,6 @@ const Page = () => {
               </div>
             </div>
           </div>
-
           {/* Reminder section */}
           <div className="border rounded-lg">
             <div className="p-4 border-b">
@@ -527,88 +568,14 @@ const Page = () => {
               </div>
             </div>
           </div>
-
           {/* Issues Resolution Assignment */}
-          <div className="border rounded-lg">
-            <div className="p-4 border-b">
-              <h2 className="text-xl font-bold">Issue resolution assignment</h2>
-              <p className="mt-1 truncate text-sm md:text-md leading-5 text-gray-500">
-                Assign dedicated team members as default issue fixers for each
-                facility type. They will be instantly notified of flagged issues
-                in this category.
-              </p>
-            </div>
-            <div className="p-4">
-              <div className="flex flex-col space-x-4 mb-4">
-                <div className="grid grid-rows-5 gap-4">
-                  {rowAssignees.map((row, rowIndex) => (
-                    <div key={rowIndex} className="grid grid-cols-3 gap-4">
-                      <div className="col-span-1">
-                        <Select
-                          value={row.category} // Bind the current value
-                          onValueChange={(value) =>
-                            updateRowCategoryType(rowIndex, value)
-                          }
-                        >
-                          <SelectTrigger className="w-full max-w-xs">
-                            <SelectValue placeholder="Select a category" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectGroup>
-                              <SelectLabel>Categories</SelectLabel>
-                              {categories.map((type) => (
-                                <SelectItem
-                                  value={type.value}
-                                  key={type.value}
-                                  disabled={selectedCategoryType.includes(
-                                    type.value
-                                  )} // Prevent duplicate selection
-                                >
-                                  {type.label}
-                                </SelectItem>
-                              ))}
-                            </SelectGroup>
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      <div className="col-span-2">
-                        <div>
-                          <Select
-                            value={row.selectedOption}
-                            onValueChange={(value) =>
-                              updateRowSelectedOption(rowIndex, value)
-                            }
-                          >
-                            <SelectTrigger className="w-full max-w-xs">
-                              <SelectValue placeholder="" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectGroup>
-                                <SelectItem>Select an handler</SelectItem>
-                                {filteredAssignees.map((assignee, index) => (
-                                  <SelectItem
-                                    key={index}
-                                    value={assignee.value}
-                                    label={assignee.label}
-                                    disabled={selectedHandlerType.includes(
-                                      assignee.value
-                                    )}
-                                  >
-                                    {assignee.label}
-                                  </SelectItem>
-                                ))}
-                              </SelectGroup>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
+          <IssueAssignment
+            categories={categories}
+            filteredQuestions={filteredQuestions}
+            filteredAssignees={filteredAssignees}
+            categoryData={categoryData}
+            setCategoryData={setCategoryData}
+          />
 
           {/* Escalations section */}
           <div className="border rounded-lg">
