@@ -14,9 +14,30 @@ async function sendOtpToEmail(email, otp) {
   const mailOptions = {
     from: process.env.EMAIL_USERNAME,
     to: email,
-    subject: 'Your OTP Code',
-    text: `Your OTP code is ${otp}. It will expire in 10 minutes.`,
-    html: `<p>Your OTP code is <strong>${otp}</strong>. It will expire in 10 minutes.</p>`,
+    subject: 'Your OTP Code for Secure Access',
+    html: `
+        <div style="background-color: #EEEDEE; max-width: 600px; margin: 0 auto; font-family: Arial, sans-serif; color: #333;">
+          <div style="text-align: center; margin-bottom: 20px; border-bottom: 2px solid #C9B2B2;">
+            <img src="${process.env.IMAGE_URL}/check.png" width="75" height="70" alt="checkCITE's logo" style="display: block; margin: 0 auto;">
+          </div>
+
+          <div style="line-height: 1.6; font-size: 16px; padding-top: 20px">
+            <p>Hello User,</p>
+            <p>Your One-Time Password (OTP) is: <strong>${otp}</strong>. Please use this code to complete your verification process. The OTP is valid for the next 10 minutes</p>
+            <br>
+            <p>
+              Best regards,<br>
+              <strong>The CheckCITE Team</strong>
+            </p>
+          </div>
+
+          <div style="background-color: #EEEDEE; margin-top:10px; padding: 20px; display: block; color: #231F20; justify-content: center; text-align: center;">
+              <p style="display: block; margin: 0 auto; text-align: center;">You are getting this message because you have signed up on CheckCITE.
+              If you wish to unsubscribe from all future emails click here.</p>
+              <p style="display: block; margin: 0 auto; text-align: center;">20 Marina Road | LG 100221 | Lagos State, Nigeria</p>
+          </div>
+        </div>
+      `,
   };
   await transporter.sendMail(mailOptions);
 }
