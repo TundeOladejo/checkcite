@@ -10,6 +10,7 @@ import {
   addDoc,
   deleteDoc,
   updateDoc,
+  writeBatch,
 } from "firebase/firestore";
 import {
   Accordion,
@@ -27,6 +28,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import AssignTaskModal from "@/components/modal/AssignTaskModal";
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { fetchEscalations } from "@/lib/fetchEscalations";
 
 const Page = () => {
   return (
@@ -65,6 +67,7 @@ const InspectionContent = () => {
   const storage = getStorage();
   const [isConfirmationOpen, setConfirmationOpen] = useState(false);
   const [isDialogOpen, setDialogOpen] = useState(false);
+  const [escalationsData, setEscalationsData] = useState(false);
 
   useEffect(() => {
     if (!inspectionId) return;
@@ -88,6 +91,20 @@ const InspectionContent = () => {
     };
     fetchInspectionDetails();
   }, [inspectionId]);
+
+  useEffect(() => {
+    const fetchEscalationsData = async () => {
+      try {
+        const data = await fetchEscalations();
+        console.log("escalations", data);
+        setEscalationsData(data);
+      } catch (error) {
+        console.error("Error fetching pass/fail data:", error);
+      }
+    };
+
+    fetchEscalationsData();
+  }, []);
 
   useEffect(() => {
     if (inspectionDetails) {
@@ -318,44 +335,130 @@ const InspectionContent = () => {
   };
 
   const saveIssues = async () => {
-    const issueStatus = "pending";
-    const issueList = {
-      flaggedIssues,
-      facility: {
-        name: inspectionDetails.facility.name,
-        value: inspectionDetails.facility.value,
-      },
-      type: inspectionDetails.type,
-      status: issueStatus,
-      dueDate: inspectionDetails.schedule,
-      inspectionId,
-      incidentComments,
-      createdAt: new Date(),
-      assignee: inspectionDetails.assignee,
-    };
-
-    console.log("IssueList", issueList);
-
     try {
-      // Save the issue to Firestore
-      await addDoc(collection(db, "issues"), issueList);
+      // Ensure flaggedIssues is available and not empty
+      if (!Array.isArray(flaggedIssues) || flaggedIssues.length === 0) {
+        console.warn("No flagged issues to process.");
+        return;
+      }
 
-      // Optional: Notify assignees or perform additional operations
-      // Uncomment and adapt the following block if needed
-      /*
-      const notifications = assignees.map((assignee) =>
-        fetch("/api/task-mail", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ assignee: assignee.name }),
-        })
-      );
-      await Promise.all(notifications); // Send notifications concurrently
-      */
+      const usersFlaggedIssues = [];
+
+      // Filter escalations by inspection type and matching category/questions
+      const matchingEscalations = escalationsData.filter((escalation) => {
+        // Check if escalation.id matches inspectionDetails.type
+        if (escalation.id !== inspectionDetails.type) {
+          console.log(
+            `Escalation type mismatch: ${escalation.id} !== ${inspectionDetails.type}`
+          );
+          return false;
+        }
+        // Check if there are savedEntries and they match inspectionDetails.category and flaggedIssues
+        const hasMatchingEntries = escalation.categoryData.some((category) => {
+          // Step 1: Check if the category matches
+          if (category.category !== inspectionDetails.category) {
+            return false; // Return false if the categories do not match
+          }
+
+          // Step 2: Check flaggedIssues against the category's questions
+          const hasMatchingQuestions = flaggedIssues.every((issue) => {
+            const isQuestionMatched = category.savedEntries.some(
+              (entry) => entry.questions.includes(issue.question) // Check if the issue question exists in any saved entry's questions
+            );
+            return isQuestionMatched; // Return true if question is found in savedEntries
+          });
+
+          // Step 3: Return true if all flagged issues matched, false if any didn't
+          return hasMatchingQuestions;
+        });
+        return hasMatchingEntries;
+      });
+
+      // Exit if no escalations match the criteria
+      if (matchingEscalations.length === 0) {
+        console.warn("No matching escalations found.");
+        return;
+      }
+
+      const issuesToCreate = [];
+
+      // Generate issues from matching escalations
+      matchingEscalations.forEach((escalation) => {
+        escalation.categoryData.forEach((category) => {
+          category.savedEntries.forEach((entry) => {
+            // Match flagged issues to entry questions
+            const matchedIssues = flaggedIssues.filter((issue) =>
+              entry.questions.includes(issue.question)
+            );
+
+            if (matchedIssues.length > 0) {
+              // Only add flagged issues assigned to the current user
+              const userFlaggedIssues = matchedIssues
+
+              // Push the user-specific flagged issues to the usersFlaggedIssues array
+              usersFlaggedIssues.push({
+                user: entry.user,
+                flaggedIssues: userFlaggedIssues,
+              });
+
+              // Construct issue object for the assignee
+              const newIssue = {
+                facility: {
+                  name: inspectionDetails.facility.name,
+                  value: inspectionDetails.facility.value,
+                },
+                type: inspectionDetails.type,
+                status: "pending",
+                dueDate: inspectionDetails.schedule,
+                inspectionId,
+                flaggedAt: new Date(),
+                createdAt: new Date(),
+                assignee: entry.user, // Assign issue to the user specified in the entry
+                comments: incidentComments || "",
+                flaggedIssues: userFlaggedIssues,
+              };
+
+              issuesToCreate.push(newIssue);
+            }
+          });
+        });
+      });
+
+      // Save issues to the database (mock implementation below)
+      if (issuesToCreate.length > 0) {
+        // Uncomment and implement the batch save when integrating with a database
+        try {
+          const batch = writeBatch(db); // Use writeBatch instead of db.batch()
+          issuesToCreate.forEach((issue) => {
+            const newIssueRef = doc(collection(db, "issues"));
+            batch.set(newIssueRef, issue);
+          });
+          await batch.commit();
+
+          // Send notifications for each issue
+          const notificationPromises = issuesToCreate.map((issue) => {
+            return fetch("/api/task-mail", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ assignee: issue.assignee }),
+            });
+          });
+
+          await Promise.all(notificationPromises);
+
+          // Uncomment to display success message
+          // toast.success("Issues created successfully.");
+        } catch (error) {
+          console.error("Error saving issues:", error);
+        }
+      } else {
+        console.warn("No issues were generated from the flagged data.");
+      }
     } catch (error) {
       console.error("Error saving issues:", error);
+      toast.error("Failed to save issues. Please try again.");
     }
   };
 

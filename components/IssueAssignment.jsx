@@ -38,15 +38,17 @@ const IssueAssignment = ({
     );
   };
 
-  const handleSave = (categoryIndex) => {
+  const handleSave = (categoryIndex, categoryName) => {
     setCategoryData((prevData) =>
       prevData.map((item, index) =>
         index === categoryIndex
           ? {
               ...item,
+              category: categoryName,
               savedEntries: [
                 ...item.savedEntries,
                 {
+                  category: categoryName,
                   user: item.selectedUser,
                   questions: item.selectedQuestions,
                 },
@@ -167,7 +169,7 @@ const IssueAssignment = ({
 
               <button
                 className="bg-[#D22779] text-white px-4 py-2 rounded-md"
-                onClick={() => handleSave(index)}
+                onClick={() => handleSave(index, category.value)}
                 disabled={
                   !categoryData[index].selectedQuestions.length ||
                   !categoryData[index].selectedUser
