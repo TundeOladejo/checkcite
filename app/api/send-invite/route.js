@@ -42,7 +42,7 @@ export async function POST(req) {
       subject: "Invitation to Join CheckCITE",
       html: `
         <div style="background-color: #EEEDEE; max-width: 600px; margin: 0 auto; font-family: Arial, sans-serif; color: #333;">
-          <div style="text-align: center; margin-bottom: 20px; border-bottom: 2px solid #C9B2B2;">
+          <div style="text-align: center; margin-bottom: 20px;">
             <img src="${process.env.IMAGE_URL}/check.png" width="75" height="70" alt="checkCITE's logo" style="display: block; margin: 0 auto;">
           </div>
 
