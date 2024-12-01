@@ -43,20 +43,18 @@ export async function POST(req) {
             <div
                 style="background-color: #ffffff; margin-top: 20px; padding: 1px 15px; border-radius: 10px; font-size: 12px; text-align: center;">
                 <p>Coming soon!</p>
-                <div style="display: flex; justify-content: space-between; padding-bottom: 10px;">
-                    <div
-                        style="flex: 1; display: flex; font-size: 10px; background-color: black; color: white; border-radius: 10px; padding: 1px 10px; gap: 10px; align-items: center; justify-content: center; text-align: center; margin-right: 5px;">
-                        <img src="${process.env.IMAGE_URL}/appStore.png" width="32" height="29" alt="app store logo"
-                            style="display: block; margin: 0 auto;">
-                        <p>Download on the <br> <strong>App Store</strong></p>
-                    </div>
-                    <div
-                        style="flex: 1; display: flex; font-size: 10px; background-color: black; color: white; border-radius: 10px; padding: 1px 10px; gap: 10px; align-items: center; justify-content: center; text-align: center; margin-left: 5px;">
-                        <img src="${process.env.IMAGE_URL}/googlePlay.png" width="32" height="29" alt="google play logo"
-                            style="display: block; margin: 0 auto;">
-                        <p>Available on <br> <strong>Google Play</strong></p>
-                    </div>
-                </div>
+                <table style="width: 100%; padding-bottom: 10px; border-spacing: 5px;">
+                    <tr>
+                        <td style="width: 50%; font-size: 10px; background-color: black; color: white; border-radius: 10px; padding: 10px; text-align: center;">
+                            <img src="${process.env.IMAGE_URL}/appStore.png" width="32" height="29" alt="app store logo" style="display: block; margin: 0 auto;">
+                            <p>Download on the <br> <strong>App Store</strong></p>
+                        </td>
+                        <td style="width: 50%; font-size: 10px; background-color: black; color: white; border-radius: 10px; padding: 10px; text-align: center;">
+                            <img src="${process.env.IMAGE_URL}/googlePlay.png" width="32" height="29" alt="google play logo" style="display: block; margin: 0 auto;">
+                            <p>Available on <br> <strong>Google Play</strong></p>
+                        </td>
+                    </tr>
+                </table>
 
             </div>
 
@@ -69,7 +67,7 @@ export async function POST(req) {
             </div>
         </div>
     </div>
-      `
+      `,
     };
 
     await transporter.sendMail(mailOptions);
