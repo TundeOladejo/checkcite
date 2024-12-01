@@ -27,7 +27,7 @@ export async function POST(req) {
 
         <div style="max-width: 385px; margin: 0 auto; line-height: 1.6; font-size: 21px; padding-top: 20px">
             <div style="text-align: center; margin-bottom: 30px;">
-                <p style="margin: 0px;">Hi <strong>${assignee}</strong>,</p>
+                <p style="margin: 0px;">Hi <strong style="color: #231F20; text-decoration: none">${assignee.split("@")[0]}</strong>,</p>
                 <p style="margin: 0px;">You’ve got a new assignment!</p>
             </div>
 
