@@ -31,6 +31,7 @@ const MainHeader = ({ data }) => {
   const [avatarLetter, setAvatarLetter] = useState("");
   const [bgColor, setBgColor] = useState("");
   const [textColor, setTextColor] = useState("");
+  const [showOverlay, setShowOverlay] = useState(false);
   const [userRole, setUserRole] = useState("");
   const router = useRouter();
 
@@ -43,6 +44,14 @@ const MainHeader = ({ data }) => {
     setSelectedQuestionId(questionId);
     setSelectedCategory(category);
     setShowAssignTaskModal(true);
+  };
+
+  const handleMoreClick = () => {
+    setShowOverlay(true);
+  };
+
+  const handleCloseOverlay = () => {
+    setShowOverlay(false);
   };
 
   useEffect(() => {
@@ -125,7 +134,7 @@ const MainHeader = ({ data }) => {
           <DropdownMenuTrigger asChild>
             <div className="flex min-w-0 md:gap-x-4 cursor-pointer">
               <div
-                className="flex items-center justify-center h-12 w-12 rounded-full"
+                className="flex items-center justify-center h-10 w-10 rounded-full"
                 style={{ backgroundColor: bgColor, color: textColor }}
               >
                 {avatarLetter}
@@ -162,25 +171,63 @@ const MainHeader = ({ data }) => {
 
       {/* Bottom Navigation Bar for Mobile */}
       <nav className="fixed bottom-0 left-0 right-0 bg-white border-t md:hidden flex justify-between items-center p-2">
-        {data.map((item, index) => {
-          return (
-            <Link
-              key={index}
-              href={item.href}
-              className={`${
-                pathname.startsWith(item.href)
-                  ? "text-[#D22779]"
-                  : "text-gray-500 hover:text-black"
-              } flex flex-col items-center justify-center w-full capitalize font-medium transition-all`}
-            >
-              <div className="flex flex-col items-center">
-                {item.icon}
-                <span className="text-xs mt-1">{item.label}</span>
-              </div>
-            </Link>
-          );
-        })}
+        {data.slice(0, 4).map((item, index) => (
+          <Link
+            key={index}
+            href={item.href}
+            className={`${
+              pathname.startsWith(item.href)
+                ? "text-[#D22779]"
+                : "text-gray-500 hover:text-black"
+            } flex flex-col items-center justify-center w-full capitalize font-medium transition-all`}
+          >
+            <div className="flex flex-col items-center">
+              {item.icon}
+              <span className="text-xs mt-1">{item.label}</span>
+            </div>
+          </Link>
+        ))}
+        {data.length > 4 && (
+          <button
+            onClick={handleMoreClick}
+            className="flex flex-col items-center justify-center w-full text-gray-500 hover:text-black transition-all"
+          >
+            <div>•••</div>
+            <span className="text-xs mt-1">More</span>
+          </button>
+        )}
       </nav>
+
+      {showOverlay && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex flex-col justify-end z-50">
+          <div className="bg-white p-4 rounded-t-lg">
+            <button
+              onClick={handleCloseOverlay}
+              className="text-gray-500 hover:text-black transition-all mb-4 justify-end"
+            >
+              Close ✕
+            </button>
+            <div className="flex space-y-2">
+              {data.slice(4).map((item, index) => (
+                <Link
+                  key={index}
+                  href={item.href}
+                  className={`${
+                    pathname.startsWith(item.href)
+                      ? "text-[#D22779]"
+                      : "text-gray-500 hover:text-black"
+                  } flex flex-col items-center justify-center w-full capitalize font-medium transition-all`}
+                >
+                  <div className="flex flex-col items-center">
+                    {item.icon}
+                    <span className="ml-2">{item.label}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 };
