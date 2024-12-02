@@ -130,42 +130,21 @@ const Page = () => {
   );
   const [pieChartConfig, setPieChartConfig] = useState({});
   const [facilityTypes, setFacilityTypes] = useState([]);
+  const [percentageChanges, setPercentageChanges] = useState([]);
   const [selectedPeriod, setSelectedPeriod] = useState("monthly");
 
   useEffect(() => {
-    // Fetch data on component mount or when the period changes
-    const getData = async () => {
+    const fetchData = async () => {
       try {
-        const {
-          dailyAverages,
-          weeklyAverages,
-          monthlyAverages,
-          monthlyChanges,
-          facilityTypeAverages,
-        } = await fetchInspectionStats();
-
-        // Ensure facilityTypeAverages is valid
-        if (facilityTypeAverages) {
-          const mappedData = Object.entries(facilityTypeAverages).map(
-            ([key, value]) => ({
-              name: value.facilityType,
-              percentage: value.averageScore
-                ? `${value.averageScore}`
-                : "0%",
-            })
-          );
-          setFacilityTypes(mappedData);
-        } else {
-          console.warn("No facilityTypeAverages found.");
-          setFacilityTypes([]);
-        }
+        const { facilityTypeAverages, facilityTypePercentageChanges } = await fetchInspectionStats();
+        setFacilityTypes(facilityTypeAverages);
+        setPercentageChanges(facilityTypePercentageChanges);
       } catch (error) {
-        console.error("Error fetching facility performance data:", error);
+        console.error("Error fetching facility stats:", error);
       }
     };
-
-    getData();
-  }, [selectedPeriod]);
+    fetchData();
+  }, []);
 
   const handlePeriodChange = (period) => {
     setSelectedPeriod(period);
@@ -441,19 +420,19 @@ const Page = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 mt-10">
-          {facilityTypes.map((facilityType, index) => (
+          {percentageChanges.map((facilityType, index) => (
             <div
               className={`${index > 0 ? "border-l" : ""} ${
-                index === facilityTypes.length - 1 ? "border-l" : ""
+                index === percentageChanges.length - 1 ? "border-l" : ""
               }`}
               key={index}
             >
-              <p className="p-4 px-6 border-b capitalize">{facilityType.name}</p>
+              <p className="p-4 px-6 border-b capitalize">{facilityType.facilityType}</p>
               <div className="flex flex-col gap-2 pt-6 p-4">
-                <p className="font-bold text-5xl">{facilityType.percentage}</p>
+                <p className="font-bold text-5xl">{facilityType.currentAverage}</p>
                 <span>
                   <Badge className="bg-[#F0FBF4] text-[#01B348]">
-                    from 0% last month
+                  {facilityType.percentageChange}
                   </Badge>
                 </span>
               </div>
