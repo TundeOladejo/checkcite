@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/chart";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { FaCaretDown, FaCaretUp } from "react-icons/fa";
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -136,7 +137,8 @@ const Page = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const { facilityTypeAverages, facilityTypePercentageChanges } = await fetchInspectionStats();
+        const { facilityTypeAverages, facilityTypePercentageChanges } =
+          await fetchInspectionStats();
         setFacilityTypes(facilityTypeAverages);
         setPercentageChanges(facilityTypePercentageChanges);
       } catch (error) {
@@ -427,12 +429,22 @@ const Page = () => {
               }`}
               key={index}
             >
-              <p className="p-4 px-6 border-b capitalize">{facilityType.facilityType}</p>
+              <p className="p-4 px-6 border-b capitalize">
+                {facilityType.facilityType}
+              </p>
               <div className="flex flex-col gap-2 pt-6 p-4">
-                <p className="font-bold text-5xl">{facilityType.currentAverage}</p>
+                <p className="font-bold text-5xl">
+                  {facilityType.currentAverage}
+                </p>
                 <span>
-                  <Badge className="bg-[#F0FBF4] text-[#01B348]">
-                  {facilityType.percentageChange}
+                  <Badge
+                    className={`${
+                      facilityType.currentAverage > facilityType.previousAverage
+                        ? "bg-[#F0FBF4] text-[#01B348]" // Green
+                        : "bg-[#FFEBEB] text-[#FF0000]" // Red
+                    }`}
+                  >
+                    {facilityType.currentAverage > facilityType.previousAverage ? <FaCaretUp /> : <FaCaretDown />} from {facilityType.previousAverage} last month
                   </Badge>
                 </span>
               </div>

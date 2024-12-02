@@ -75,39 +75,39 @@ const Page = () => {
         const { schedule: scheduleDate, status } = inspection;
         let newStatus = status;
 
-        if (
-          scheduleDate < currentDate &&
-          !["completed", "flagged"].includes(status)
-        ) {
+        // If the schedule date is in the past and the status is not completed or flagged
+        if (scheduleDate < currentDate && status !== "completed" && status !== "flagged") {
           newStatus = "past-due";
-        } else if (
-          scheduleDate === currentDate &&
-          !["completed", "flagged"].includes(status)
-        ) {
+        }
+        // If the schedule date is today and the status is not completed or flagged
+        else if (scheduleDate === currentDate && status !== "completed" && status !== "flagged") {
           newStatus = "ongoing";
         }
 
+        // If the status is completed or flagged, don't change it
         return { ...inspection, status: newStatus };
       });
 
       setInspections(updatedInspections);
 
-      // // Sync with Firestore only for changed statuses
-      // await Promise.all(
-      //   updatedInspections.map(async (inspection) => {
-      //     if (inspection.status !== inspectionsList.find((i) => i.id === inspection.id).status) {
-      //       await updateDoc(doc(db, "inspections", inspection.id), {
-      //         status: inspection.status,
-      //       });
-      //     }
-      //   })
-      // );
+      // Sync with Firestore only for changed statuses
+      await Promise.all(
+        updatedInspections.map(async (inspection) => {
+          const originalInspection = inspectionsList.find((i) => i.id === inspection.id);
+          if (originalInspection && inspection.status !== originalInspection.status) {
+            await updateDoc(doc(db, "inspections", inspection.id), {
+              status: inspection.status,
+            });
+          }
+        })
+      );
     } catch (error) {
       console.error("Error fetching inspections:", error);
     } finally {
       setLoading(false);
     }
   };
+
 
   useEffect(() => {
     fetchInspections();
