@@ -145,7 +145,9 @@ const Page = () => {
     }
 
     try {
-      const escalationDoc = await getDoc(doc(db, "escalations", selectedFacility.value));
+      const escalationDoc = await getDoc(
+        doc(db, "escalations", selectedFacility.value)
+      );
 
       if (escalationDoc.exists()) {
         const data = escalationDoc.data();
@@ -166,7 +168,9 @@ const Page = () => {
         );
 
         // Check if categoryData exists, if not, initialize it with a default structure
-        const categoryDataFromDb = Array.isArray(data.categoryData) ? data.categoryData : [];
+        const categoryDataFromDb = Array.isArray(data.categoryData)
+          ? data.categoryData
+          : [];
 
         console.log("Loaded categoryData:", categoryDataFromDb);
 
@@ -360,8 +364,7 @@ const Page = () => {
         target: slaTarget,
         reminder,
         escalationLevels,
-        categoryData
-
+        categoryData,
       };
 
       // Save the document in Firestore using the selectedFacility value as the document ID
@@ -643,27 +646,20 @@ const Page = () => {
 
                   <div className="grid grid-cols-3 gap-4">
                     <div className="col-span-1">
-                      <Select
+                      <Input
+                        type="number"
+                        className="w-full max-w-xs"
+                        placeholder="Enter delay in days"
+                        min={1}
                         value={level.delay}
-                        onValueChange={(value) =>
-                          updateEscalationLevel(level.id, "delay", value)
+                        onChange={(e) =>
+                          updateEscalationLevel(
+                            level.id,
+                            "delay",
+                            e.target.value
+                          )
                         }
-                      >
-                        <SelectTrigger className="w-full max-w-xs">
-                          <SelectValue placeholder="Select delay" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Immediately">
-                            Immediately
-                          </SelectItem>
-                          <SelectItem value="After 3 hours">
-                            After 3 hours
-                          </SelectItem>
-                          <SelectItem value="After 6 hours">
-                            After 6 hours
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
+                      />
                     </div>
 
                     <div key={level.id} className="col-span-2">
