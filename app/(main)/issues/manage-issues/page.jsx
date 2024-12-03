@@ -91,6 +91,7 @@ const Page = () => {
 
   const [categoryData, setCategoryData] = useState(
     categories.map(() => ({
+      category: selectedFacility.value,
       selectedQuestions: [],
       selectedUser: "",
       savedEntries: [],
