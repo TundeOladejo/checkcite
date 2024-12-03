@@ -179,11 +179,14 @@ const Page = () => {
         setCategoryData(
           categoryDataFromDb.length > 0
             ? categoryDataFromDb.map((item) => ({
+              ...item,
+                category: item.category,
                 selectedQuestions: item.selectedQuestions || [],
                 selectedUser: item.selectedUser || "",
                 savedEntries: item.savedEntries || [],
               }))
             : categories.map(() => ({
+                category: "",
                 selectedQuestions: [],
                 selectedUser: "",
                 savedEntries: [],
