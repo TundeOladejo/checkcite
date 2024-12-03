@@ -79,7 +79,7 @@ export default function Layout({ params, children }) {
       }
 
       // Only show "Issues" for Vendors
-      if (userRole === "vendor") {
+      if (userRole === "handler") {
         return link.label === "Issues";
       }
 

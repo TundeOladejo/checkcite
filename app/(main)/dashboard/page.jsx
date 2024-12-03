@@ -54,6 +54,8 @@ import { fetchScores } from "@/lib/fetchScores";
 import { fetchIssuesByStatus } from "@/lib/fetchIssuesStatus";
 import { fetchIssueCounts } from "@/lib/fetchIssueCounts";
 import { fetchInspectionStats } from "@/lib/fetchInspectionStats";
+import { fetchFacilities } from "@/lib/fetchFacilities";
+// import { DateRangePicker } from "@/components/DateRangePicker";
 
 const lineChartConfig = {
   resolved: {
@@ -66,58 +68,10 @@ const lineChartConfig = {
   },
 };
 
-const facilityTypes = [
-  { name: "Branch", percentage: "0%", difference: "" },
-  { name: "Charge Station", percentage: "0%", difference: "" },
-  { name: "Swap Station", percentage: "72%", difference: "" },
-  { name: "Head Office", percentage: "0%", difference: "" },
-  { name: "Cafe One", percentage: "0%", difference: "" },
-];
-
-const itemsDropdown = [
-  {
-    value: "All Facilities",
-    label: "Facilities",
-    options: [
-      { value: "1", name: "Facility 1" },
-      { value: "2", name: "Facility 2" },
-      { value: "3", name: "Facility 3" },
-      { value: "4", name: "Facility 4" },
-      { value: "5", name: "Facility 5" },
-    ],
-  },
-  {
-    value: "Select Facility Type",
-    label: "Facility",
-    options: [
-      { value: "1", name: "Facility 1" },
-      { value: "2", name: "Facility 2" },
-      { value: "3", name: "Facility 3" },
-      { value: "4", name: "Facility 4" },
-      { value: "5", name: "Facility 5" },
-    ],
-  },
-  {
-    value: "Select Location",
-    label: "Location",
-    options: [
-      { value: "1", name: "Facility 1" },
-      { value: "2", name: "Facility 2" },
-      { value: "3", name: "Facility 3" },
-    ],
-  },
-  {
-    value: "14 Oct 2024 - 19 Oct 2024",
-    label: "Location",
-    options: [
-      { value: "1", name: "Facility 1" },
-      { value: "2", name: "Facility 2" },
-      { value: "3", name: "Facility 3" },
-    ],
-  },
-];
+let itemsDropdown = [];
 
 const Page = () => {
+  const [facilities, setFacilities] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
   const [inspections, setInspections] = useState([]);
@@ -166,6 +120,65 @@ const Page = () => {
 
     fetchIssuesByStatusData();
   }, []);
+
+  useEffect(() => {
+    const fetchFacilitiesData = async () => {
+      try {
+        const data = await fetchFacilities();
+        setFacilities(data);
+        console.log("facilities", data)
+      } catch (error) {
+        console.error("Error fetching pass/fail data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchFacilitiesData();
+  }, []);
+
+  const mappedFacilities = facilities.map(facility => ({
+    value: facility.value,
+    name: facility.name
+  }));
+
+  const seenNames = new Set();
+  const mappedLocation = facilities
+  .map(facility => ({
+    value: facility.value,
+    name: facility.location,
+  }))
+  .filter(({ name }) => {
+    if (seenNames.has(name)) {
+      return false; // Skip duplicates
+    }
+    seenNames.add(name);
+    return true; // Include unique names
+  });
+
+  itemsDropdown = [
+    {
+      value: "All Facilities",
+      label: "Facilities",
+      options: mappedFacilities,
+    },
+    {
+      value: "Select Facility Type",
+      label: "Facility",
+      options: [
+        { value: "branch", name: "Branch" },
+        { value: "charge-station", name: "Charge Station" },
+        { value: "swap-station", name: "Swap Station" },
+        { value: "head-office", name: "Head Office" },
+        { value: "cafe-one", name: "Cafe One" },
+      ],
+    },
+    {
+      value: "Select Location",
+      label: "Location",
+      options: mappedLocation,
+    },
+  ];
 
   useEffect(() => {
     const fetchIssueCountsData = async () => {
@@ -476,6 +489,10 @@ const Page = () => {
             </Select>
           </div>
         ))}
+
+        {/* <div>
+          <DateRangePicker />
+        </div> */}
 
         {/* Reset Button */}
         <div className="md:col-span-1 mt-4 md:mt-0">

@@ -77,7 +77,15 @@ const AuthenticationForm = () => {
         toast.success("Login successful", {
           description: "You’ll be redirected shortly.",
         });
-        router.push(role === "inspector" ? "/inspections" : "/dashboard");
+
+        // Role-based redirection
+        if (role === "inspector") {
+          router.push("/inspections");
+        } else if (role === "handler") {
+          router.push("/issues");
+        } else {
+          router.push("/dashboard");
+        }
       } else {
         handleOtpError(response.data.error);
       }
@@ -88,6 +96,7 @@ const AuthenticationForm = () => {
       setLoading(false);
     }
   };
+
 
   const handleOtpError = (error = "Invalid OTP. Please try again.") => {
     setOtpAttempts((prev) => prev + 1);

@@ -47,7 +47,7 @@ const Page = () => {
     { value: "admin", label: "Admin" },
     { value: "supervisor", label: "Supervisor" },
     { value: "inspector", label: "Inspector" },
-    { value: "vendor", label: "Vendor" },
+    { value: "handler", label: "Handler" },
   ];
 
   const handleInputChange = (index, field, value) => {
