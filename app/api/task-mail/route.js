@@ -12,7 +12,7 @@ const transporter = nodemailer.createTransport({
 export async function POST(req) {
   try {
     const body = await req.json();
-    const { assignee } = body;
+    const { assignee, dueDate } = body;
 
     const mailOptions = {
       from: process.env.EMAIL_USERNAME,

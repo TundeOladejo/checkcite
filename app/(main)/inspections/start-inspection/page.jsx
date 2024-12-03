@@ -432,7 +432,7 @@ const InspectionContent = () => {
               headers: {
                 "Content-Type": "application/json",
               },
-              body: JSON.stringify({ assignee: issue.assignee }),
+              body: JSON.stringify({ assignee: issue.assignee, dueDate: issue.dueDate }),
             })
           );
 
