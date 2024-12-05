@@ -91,11 +91,8 @@ const Page = () => {
 
   const [categoryData, setCategoryData] = useState(
     categories.map((category) => ({
-      category: category.value || selectedFacility.value,  // Ensure a valid value for category
-      selectedQuestions: [],
-      selectedUser: "",
+      category: category.value || selectedFacility.value,
       savedEntries: [],
-      escalations: category.escalations || [],  // Make sure escalations is always an array
     }))
   );
 
