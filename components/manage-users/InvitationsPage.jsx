@@ -19,6 +19,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { db } from "@/lib/firebase";
 import { collection, addDoc, onSnapshot } from "firebase/firestore";
+import { toast } from "sonner";
 
 // Zod schema for validation
 const invitationSchema = z.object({
@@ -80,8 +81,6 @@ const InvitationsPage = () => {
 
   // Handle form submit
   const onSubmit = async (data) => {
-    console.log("Form Submitted", data);
-
     try {
       await addDoc(collection(db, "invitations"), {
         title: data.invitationTitle,
@@ -89,8 +88,9 @@ const InvitationsPage = () => {
         created_on: new Date().toLocaleDateString(),
       });
 
-      console.log("Invitation saved successfully!");
+      toast.success("Invitation saved successfully!");
     } catch (error) {
+      toast.error("Error adding document: ", error);
       console.error("Error adding document: ", error);
     }
   };
@@ -162,7 +162,7 @@ const InvitationsPage = () => {
                   <SelectItem value="admin">Admin</SelectItem>
                   <SelectItem value="supervisor">Supervisor</SelectItem>
                   <SelectItem value="inspector">Inspector</SelectItem>
-                  <SelectItem value="vendor">Vendor</SelectItem>
+                  <SelectItem value="handler">Handler</SelectItem>
                 </SelectContent>
               </Select>
               {errors.role && (

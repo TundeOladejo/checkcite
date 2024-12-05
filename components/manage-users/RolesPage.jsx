@@ -42,7 +42,7 @@ const RolesPage = () => {
   // Function to fetch role data from Firestore
   const fetchRolesData = async () => {
     try {
-      const rolesArray = ["admin", "supervisor", "inspector", "vendor"];
+      const rolesArray = ["admin", "supervisor", "inspector", "handler"];
       const rolesData = [];
 
       for (const role of rolesArray) {
