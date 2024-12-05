@@ -46,6 +46,7 @@ const InspectionContent = () => {
 
   const [inspectionDetails, setInspectionDetails] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [btnLoading, setBtnLoading] = useState(false);
   const [error, setError] = useState(null);
   const [answers, setAnswers] = useState({});
   const [notes, setNotes] = useState({});
@@ -216,6 +217,9 @@ const InspectionContent = () => {
       toast.error("No images to upload.");
       return;
     }
+
+    setBtnLoading(true);
+
     try {
       const uploadedUrls = [];
       for (const imagePreview of images[questionId]) {
@@ -233,6 +237,8 @@ const InspectionContent = () => {
     } catch (error) {
       console.error("Error uploading images:", error);
       toast.error("Failed to upload images.");
+    } finally {
+      setBtnLoading(false);
     }
   };
 
@@ -299,8 +305,6 @@ const InspectionContent = () => {
         completedAt: new Date(),
         status: flaggedIssues.length > 0 ? "flagged" : "completed",
       };
-
-      console.log("checklistData", checklistData)
 
       // Optimistically update local inspectionDetails state
       setInspectionDetails((prev) => ({
@@ -413,8 +417,6 @@ const InspectionContent = () => {
         });
       });
 
-      console.log("issuesToCreate", issuesToCreate)
-
       // Step 3: Save issues to the database
       if (issuesToCreate.length > 0) {
         try {
@@ -432,7 +434,10 @@ const InspectionContent = () => {
               headers: {
                 "Content-Type": "application/json",
               },
-              body: JSON.stringify({ assignee: issue.assignee, dueDate: issue.dueDate }),
+              body: JSON.stringify({
+                assignee: issue.assignee,
+                dueDate: issue.dueDate,
+              }),
             })
           );
 
@@ -567,6 +572,7 @@ const InspectionContent = () => {
   const closeConfirmation = () => setConfirmationOpen(false);
 
   const handleSubmit = async () => {
+    setBtnLoading(true);
     if (isInspectionComplete()) {
       try {
         saveInspectionChecklist();
@@ -574,6 +580,7 @@ const InspectionContent = () => {
         console.error("Error submitting inspection checklist:", error);
         toast.error("Failed to submit inspection. Please try again later");
       } finally {
+        setBtnLoading(false);
         inspectionDetails;
         router.push("/inspections");
       }
@@ -754,15 +761,23 @@ const InspectionContent = () => {
                                         )}
                                       </div>
                                     )}
+
                                   <Button
                                     className="mt-4 bg-[#D22779] text-white"
                                     onClick={() => uploadImages(question.id)}
                                     disabled={
                                       !images[question.id] ||
-                                      images[question.id].length === 0
+                                      images[question.id].length === 0 || btnLoading
                                     }
                                   >
-                                    Upload Images
+                                    {btnLoading ? (
+                                      <span className="relative flex h-4 w-4 mr-2">
+                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-50 opacity-75"></span>
+                                        <span className="relative inline-flex rounded-full h-4 w-4 bg-slate-200"></span>
+                                      </span>
+                                    ) : (
+                                      "Upload Images"
+                                    )}
                                   </Button>
                                 </div>
                               </TabsContent>
@@ -813,26 +828,24 @@ const InspectionContent = () => {
                                     })
                                   }
                                 />
+
+                                <div className="flex">
+                                  <div className="flex w-full justify-end">
+                                    <Button
+                                      className="mt-4 bg-[#D22779] text-white"
+                                      onClick={() => saveNote(question.id)}
+                                      disabled={
+                                        !notes[question.id] &&
+                                        !images[question.id]
+                                      }
+                                    >
+                                      Save
+                                    </Button>
+                                  </div>
+                                </div>
                               </TabsContent>
                             </Tabs>
                           </>
-                        )}
-
-                        {(answers[question.id] === "No" ||
-                          answers[question.id] === "Bad") && (
-                          <div className="flex">
-                            <div className="flex w-full justify-end">
-                              <Button
-                                className="mt-4 bg-[#D22779] text-white"
-                                onClick={() => saveNote(question.id)}
-                                disabled={
-                                  !notes[question.id] && !images[question.id]
-                                }
-                              >
-                                Save
-                              </Button>
-                            </div>
-                          </div>
                         )}
                       </div>
                     ))}
@@ -959,6 +972,8 @@ const InspectionContent = () => {
         isDialogOpen={isConfirmationOpen}
         onConfirm={handleSubmit}
         onCancel={closeConfirmation}
+        disabled={btnLoading}
+        btnLoading={btnLoading}
       />
     </section>
   );

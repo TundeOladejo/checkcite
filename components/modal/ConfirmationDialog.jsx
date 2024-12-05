@@ -7,9 +7,7 @@ import {
   DialogContent,
 } from "@/components/ui/dialog";
 
-const ConfirmationDialog = ({ isDialogOpen, onConfirm, onCancel }) => {
-  const [isLoading, setIsLoading] = useState(false);
-
+const ConfirmationDialog = ({ isDialogOpen,disabled, onConfirm, btnLoading, onCancel }) => {
   return (
     <Dialog open={isDialogOpen} onClose={onCancel}>
       <DialogTitle className="hidden">Confirm Submission</DialogTitle>
@@ -22,15 +20,15 @@ const ConfirmationDialog = ({ isDialogOpen, onConfirm, onCancel }) => {
         <div className="flex justify-end gap-4 mt-4">
           <Button
             onClick={onCancel}
-            disabled={isLoading} // Disable button while loading
+            disabled={btnLoading}
             size="xl"
             className="bg-white border border-[#D22779] text-[#D22779]"
           >
             Cancel
           </Button>
 
-          <Button className="bg-[#D22779]" size="xl" disabled={isLoading} onClick={onConfirm}>
-            {isLoading ? (
+          <Button className="bg-[#D22779]" size="xl" disabled={disabled} onClick={onConfirm}>
+            {btnLoading ? (
               <span className="relative flex h-4 w-4 mr-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-50 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-4 w-4 bg-slate-200"></span>
