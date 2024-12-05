@@ -90,11 +90,12 @@ const Page = () => {
   }, [selectedFacility.value]);
 
   const [categoryData, setCategoryData] = useState(
-    categories.map(() => ({
-      category: selectedFacility.value,
+    categories.map((category) => ({
+      category: category.value || selectedFacility.value,  // Ensure a valid value for category
       selectedQuestions: [],
       selectedUser: "",
       savedEntries: [],
+      escalations: category.escalations || [],  // Make sure escalations is always an array
     }))
   );
 
@@ -105,21 +106,6 @@ const Page = () => {
       selectedOption: "",
     }))
   );
-
-  const [escalationLevels, setEscalationLevels] = useState([
-    { id: 1, delay: "Immediately", user: "" },
-    { id: 2, delay: "After 3 hours", user: "" },
-    { id: 3, delay: "After 6 hours", user: "" },
-  ]);
-
-  const addEscalationLevel = () => {
-    const newLevel = {
-      id: escalationLevels.length + 1,
-      delay: "",
-      user: "",
-    };
-    setEscalationLevels([...escalationLevels, newLevel]);
-  };
 
   const [slaTarget, setSlaTarget] = useState({
     taskViewDays: "00",
@@ -158,7 +144,7 @@ const Page = () => {
 
         setSlaTarget(data.target || slaTarget);
         setReminder(data.reminder || reminder);
-        setEscalationLevels(data.escalationLevels || escalationLevels);
+        // setEscalationLevels(data.escalationLevels || escalationLevels);
 
         setRowAssignees(
           (data.users || []).map((user) => ({
@@ -204,31 +190,6 @@ const Page = () => {
   };
 
   useEffect(() => {
-    const fetchAssignees = async () => {
-      try {
-        const q = query(
-          collection(db, "invites"),
-          where("role", "!=", "vendor")
-        );
-
-        const querySnapshot = await getDocs(q);
-        const assigneesData = querySnapshot.docs.map((doc) => ({
-          value: doc.id,
-          label: doc.data().name || doc.data().email,
-          facilities: doc.data().facilities || [],
-        }));
-
-        setAllAssignees(assigneesData);
-      } catch (error) {
-        console.error("Error fetching assignees:", error);
-      }
-    };
-
-    fetchAssignees();
-  }, []);
-
-  // Call loadEscalations whenever selectedFacility changes
-  useEffect(() => {
     if (selectedFacility.value) {
       loadEscalations();
     }
@@ -241,14 +202,13 @@ const Page = () => {
   const handleReminderChange = (field, value) => {
     setReminder((prev) => ({ ...prev, [field]: value }));
   };
-  const rolesHierarchy = ["inspector", "supervisor", "admin"];
 
   useEffect(() => {
     const getAssignees = async () => {
       try {
         const q = query(
           collection(db, "invites"),
-          where("role", "!=", "vendor")
+          where("role", "==", "handler")
         );
         const facilitySnapshot = await getDocs(collection(db, "facilities"));
         const facilityData = facilitySnapshot.docs.reduce((acc, doc) => {
@@ -284,7 +244,8 @@ const Page = () => {
   }, []);
 
   const filteredAssignees = useMemo(() => {
-    if (!selectedFacility.value) return []; // Default to an empty list if no facility is selected
+    if (!selectedFacility.value) return [];
+    console.log("allAssignees", allAssignees)
     return allAssignees.filter((assignee) =>
       assignee.facilities.some(
         (facility) => facility.type === selectedFacility.value
@@ -292,67 +253,10 @@ const Page = () => {
     );
   }, [selectedFacility, allAssignees]);
 
-  const updateRowCategoryType = (index, category) => {
-    setRowAssignees((prev) => {
-      const updated = [...prev];
-      updated[index] = {
-        ...updated[index],
-        category,
-      };
-      return updated;
-    });
-  };
-
-  const updateRowSelectedOption = (rowIndex, value) => {
-    setRowAssignees((prev) => {
-      const updated = [...prev];
-      updated[rowIndex].selectedOption = value; // Update the selected option
-      return updated;
-    });
-  };
-
-  const selectedCategoryType = rowAssignees
-    .map((row) => row.category)
-    .filter((type) => type !== null);
-
-  const selectedHandlerType = rowAssignees
-    .map((row) => row.selectedOption)
-    .filter((type) => type !== null);
-
-  const removeEscalationLevel = (id) => {
-    const updatedLevels = escalationLevels.filter((level) => level.id !== id);
-    const reassignedLevels = updatedLevels.map((level, idx) => ({
-      ...level,
-      id: idx + 1,
-    }));
-    setEscalationLevels(reassignedLevels);
-  };
-
-  const updateEscalationLevel = (id, field, value) => {
-    setEscalationLevels(
-      escalationLevels.map((level) =>
-        level.id === id ? { ...level, [field]: value } : level
-      )
-    );
-  };
-
-  const getAvailableRoles = (levelId) => {
-    if (levelId === 1) return rolesHierarchy;
-    if (levelId === 2) return rolesHierarchy.slice(1);
-    if (levelId >= 3) return rolesHierarchy.slice(2);
-  };
-
   const handleFacilityChange = (value) => {
     setSelectedFacility({
       value: value,
       label: facilityTypes[value] || "",
-    });
-  };
-
-  const handleAssigneeChange = (value) => {
-    setSelectedAssignee({
-      value: value,
-      label: allAssignees[value] || "",
     });
   };
 
@@ -367,7 +271,6 @@ const Page = () => {
         category: selectedFacility,
         target: slaTarget,
         reminder,
-        escalationLevels,
         categoryData,
       };
 
@@ -387,8 +290,9 @@ const Page = () => {
   return (
     <section>
       <div className="container">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
           <div className="md:col-span-2">
+            <Label className="text-lg font-bold">Facility Type</Label>
             <Select
               value={selectedFacility.value}
               onValueChange={handleFacilityChange}
@@ -441,7 +345,8 @@ const Page = () => {
           </div>
         </div>
 
-        <div className="space-y-6 mt-8">
+        {selectedFacility.value && (
+          <div className="space-y-6 mt-8">
           {/* SLA target section */}
           <div className="border rounded-lg">
             <div className="p-4 border-b">
@@ -607,98 +512,8 @@ const Page = () => {
             categoryData={categoryData}
             setCategoryData={setCategoryData}
           />
-
-          {/* Escalations section */}
-          <div className="border rounded-lg">
-            <div className="p-4 border-b">
-              <h2 className="text-xl font-bold">Escalations</h2>
-              <p className="mt-1 truncate text-sm md:text-md leading-5 text-gray-500">
-                Configure what happens when SLA is violated
-              </p>
-            </div>
-            <div className="p-4">
-              <div className="border rounded-md p-4 mb-8">
-                <p className="font-bold mb-2">Guideline</p>
-                <ol className="text-sm mb-4 flex flex-col gap-2">
-                  <li>
-                    If an admin is selected on level 1, every user in subsequent
-                    levels must also be an admin.
-                  </li>
-                  <li>
-                    If a supervisor is selected on level 1, every user in
-                    subsequent levels can only be supervisors and above.
-                  </li>
-                </ol>
-              </div>
-
-              {escalationLevels.map((level) => (
-                <div key={level.id} className="flex flex-col space-x-4 mb-4">
-                  <div className="flex justify-between items-center">
-                    <Label className={level.id > 1 ? "" : "mb-4"}>
-                      Level {level.id}
-                    </Label>
-                    {level.id > 1 && (
-                      <Button
-                        variant="ghost"
-                        className="text-[#D22779]"
-                        onClick={() => removeEscalationLevel(level.id)}
-                      >
-                        Remove
-                      </Button>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-4">
-                    <div className="col-span-1">
-                      <Input
-                        type="number"
-                        className="w-full max-w-xs"
-                        placeholder="Enter delay in days"
-                        min={1}
-                        value={level.delay}
-                        onChange={(e) =>
-                          updateEscalationLevel(
-                            level.id,
-                            "delay",
-                            e.target.value
-                          )
-                        }
-                      />
-                    </div>
-
-                    <div key={level.id} className="col-span-2">
-                      <Select
-                        onValueChange={(value) =>
-                          updateEscalationLevel(level.id, "user", value)
-                        }
-                        value={level.user}
-                      >
-                        <SelectTrigger className="w-full max-w-xs">
-                          <SelectValue placeholder="Select role for escalation level" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {getAvailableRoles(level.id).map((role) => (
-                            <SelectItem key={role} value={role}>
-                              {role.charAt(0).toUpperCase() + role.slice(1)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                </div>
-              ))}
-              <Button
-                variant={"outline"}
-                className="mt-4 border-[#D22779]"
-                size="xl"
-                onClick={addEscalationLevel}
-              >
-                + Add Escalation Level
-              </Button>
-            </div>
-          </div>
         </div>
+        )}
       </div>
     </section>
   );
