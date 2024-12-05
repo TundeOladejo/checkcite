@@ -532,12 +532,11 @@ const Page = () => {
                       innerRadius={30}
                       dataKey="value"
                       nameKey="label"
-                      paddingAngle={5} // Adjust this value to increase/decrease spacing
+                      paddingAngle={5}
                       label
                     />
                     <Legend />
                   </PieChart>
-                  <ChartLegend content={<ChartLegendContent />} />
                 </ChartContainer>
               </CardContent>
             </Card>

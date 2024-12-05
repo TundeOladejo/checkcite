@@ -51,12 +51,9 @@ export default function Layout({ params, children }) {
   const pathname = usePathname();
   const [userRole, setUserRole] = useState("");
   const [userEmail, setUserEmail] = useState("");
-
-  // State to manage filtered nav links
   const [filteredNavLinks, setFilteredNavLinks] = useState(navLinks);
 
   useEffect(() => {
-    // Fetch userRole from localStorage
     const storedUserRole = localStorage.getItem("userRole");
     const storedUserEmail = localStorage.getItem("userEmail");
 
@@ -66,50 +63,27 @@ export default function Layout({ params, children }) {
 
     if (storedUserRole) {
       setUserRole(storedUserRole);
-      updateNavLinks(storedUserRole); // Update nav links based on user role
+
+      // Directly update nav links based on stored role
+      const filteredLinks = navLinks.filter((link) => {
+        if (storedUserRole === "admin") return true;
+        if (storedUserRole === "handler") return link.label === "Issues";
+        if (
+          (link.label === "Facilities" || link.label === "Locations") &&
+          storedUserRole !== "admin"
+        )
+          return false;
+        if (
+          (link.label === "Users" || link.label === "Dashboard") &&
+          storedUserRole === "inspector"
+        )
+          return false;
+        return true;
+      });
+
+      setFilteredNavLinks(filteredLinks);
     }
   }, []);
-
-  // Function to filter nav links based on user role
-  const updateNavLinks = (userRole) => {
-    const filteredLinks = navLinks.filter((link) => {
-      // Display all links for Admins
-      if (userRole === "admin") {
-        return true; // Include all links
-      }
-
-      // Only show "Issues" for Vendors
-      if (userRole === "handler") {
-        return link.label === "Issues";
-      }
-
-      // Only Admins should see "Facilities" and "Locations"
-      if (
-        (link.label === "Facilities" || link.label === "Locations") &&
-        userRole !== "admin"
-      ) {
-        return false;
-      }
-
-      // Hide "Users" and "Dashboard" for Inspectors
-      if (
-        (link.label === "Users" || link.label === "Dashboard") &&
-        userRole === "inspector"
-      ) {
-        return false;
-      }
-
-      return true; // Default: show the link
-    });
-
-    setFilteredNavLinks(filteredLinks); // Update state with filtered links
-  };
-
-  useEffect(() => {
-    updateNavLinks(userRole);
-  }, [userRole]);
-
-
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
@@ -125,11 +99,12 @@ export default function Layout({ params, children }) {
   }, []);
 
   // useNotification(userEmail);
+  if (!filteredNavLinks.length) return null;
 
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
       <div className="hidden border-r bg-white md:block">
-        <div className="flex h-full max-h-screen flex-col gap-2">
+        <div className="flex h-full flex-col gap-2">
           <div className="flex h-14 items-center border-b py-4 px-4 lg:h-[60px] lg:px-6">
             <Link href="/" className="flex items-center gap-2 font-semibold">
               <Image
@@ -140,9 +115,11 @@ export default function Layout({ params, children }) {
               />
             </Link>
           </div>
-          <div className="flex-1">
+          <div className="flex flex-col">
+            <p className="p-6 font-semibold text-[#AAB1B8] text-sm">
+              Main Menu
+            </p>
             <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
-              <p className="p-6 font-semibold text-[#AAB1B8]">Main Menu</p>
               <div className="grid gap-4">
                 {filteredNavLinks.map((item, index) => (
                   <Link
@@ -152,7 +129,7 @@ export default function Layout({ params, children }) {
                       pathname.startsWith(item.href)
                         ? "text-[#D22779] bg-[#FCF2F7] rounded-lg font-bold border border-[#D22779]"
                         : "hover:bg-slate-100 hover:rounded"
-                    } py-4 px-6 flex items-center gap-4 capitalize font-normal transition-all`}
+                    } py-4 px-6 flex items-center gap-4 capitalize font-normal transition-all hoverable-link`}
                   >
                     {item.icon}
                     {item.label}
