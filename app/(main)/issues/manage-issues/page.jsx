@@ -91,7 +91,9 @@ const Page = () => {
 
   const [categoryData, setCategoryData] = useState(
     categories.map((category) => ({
-      category: category.value || selectedFacility.value,
+      category: category.value || selectedFacility.value,  // Ensure a valid value for category
+      selectedQuestions: [],
+      selectedUser: "",
       savedEntries: [],
     }))
   );
