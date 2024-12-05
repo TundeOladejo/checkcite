@@ -1,6 +1,3 @@
-import Image from "next/image";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import PageHeader from "@/components/landing-page/PageHeader";
 import HeroSection from "@/components/landing-page/HeroSection";
 import OurServices from "@/components/landing-page/OurServices";

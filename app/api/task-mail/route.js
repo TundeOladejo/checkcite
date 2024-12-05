@@ -60,7 +60,7 @@ export async function POST(req) {
             <div
                 style="margin-top:10px; padding: 20px; display: block; color: #231F20; justify-content: center; text-align: center; font-size: 11px;">
                 <p>You are getting this message because you
-                    have signed up on CheckCITE. If you wish to unsubscribe from all future emails click here.</p>
+                    have signed up on CheckCITE.</p>
                 <p>20 Marina Road | LG 100221 | Lagos State,
                     Nigeria</p>
             </div>

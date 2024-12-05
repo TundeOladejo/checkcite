@@ -245,9 +245,10 @@ const AssignTaskModal = ({
 
     // Determine status based on userRole and whether all issues have images
     const status =
-      userRole === "inspector"
-        ? "pending" // Inspectors should mark issues as "pending"
-        : allIssuesHaveImages
+      userRole === "handler"
+        ? "pending" // Handlers should mark issues as "pending"
+        : (allIssuesHaveImages && userRole === "supervisor") ||
+          userRole === "admin"
         ? "resolved" // Supervisors/Admins should mark as "resolved" if all images are present
         : "pending"; // If there are missing images, the status should be "pending"
 
@@ -336,49 +337,80 @@ const AssignTaskModal = ({
                     )}
 
                     <div className="mt-4 flex flex-col items-center w-full">
-                      <label
-                        htmlFor={`file-upload-${index}`}
-                        className="cursor-pointer w-full"
-                      >
-                        <div className="border border-dashed border-gray-400 p-4 py-8 flex flex-col items-center">
-                          <IoCloudUpload className="h-6 w-6" />
-                          <span className="py-2">
-                            Upload up to 3 images (JPG, PNG)
-                          </span>
-                        </div>
-                      </label>
-                      <Input
-                        id={`file-upload-${index}`}
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        onChange={(e) => handleImageChange(e, index)}
-                        className="hidden"
-                      />
+                      {userRole === "supervisor" ||
+                      userRole === "admin" ? null : (
+                        <>
+                          <label
+                            htmlFor={`file-upload-${index}`}
+                            className="cursor-pointer w-full"
+                          >
+                            <div className="border border-dashed border-gray-400 p-4 py-8 flex flex-col items-center">
+                              <IoCloudUpload className="h-6 w-6" />
+                              <span className="py-2">
+                                Upload up to 3 images (JPG, PNG)
+                              </span>
+                            </div>
+                          </label>
+                          <Input
+                            id={`file-upload-${index}`}
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            onChange={(e) => handleImageChange(e, index)}
+                            className="hidden"
+                          />
+                        </>
+                      )}
 
                       <div className="flex flex-wrap mt-4 gap-4">
                         {issue.incidentImages?.map((image, imgIndex) => (
                           <div key={imgIndex} className="relative">
-                            {/* Render based on whether image is an object or string */}
-                            <img
-                              src={
-                                typeof image === "object"
-                                  ? image.preview
-                                  : image
-                              }
-                              alt={`Preview ${imgIndex}`}
-                              className="max-w-[150px] max-h-[80px] object-cover rounded-md"
-                            />
+                            {/* Wrap the image with a clickable link if the user role is supervisor or admin */}
+                            {userRole === "supervisor" ||
+                            userRole === "admin" ? (
+                              <a
+                                href={
+                                  typeof image === "object"
+                                    ? image.preview
+                                    : image
+                                }
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                <img
+                                  src={
+                                    typeof image === "object"
+                                      ? image.preview
+                                      : image
+                                  }
+                                  alt={`Preview ${imgIndex}`}
+                                  className="max-w-[150px] max-h-[80px] object-cover rounded-md"
+                                />
+                              </a>
+                            ) : (
+                              <img
+                                src={
+                                  typeof image === "object"
+                                    ? image.preview
+                                    : image
+                                }
+                                alt={`Preview ${imgIndex}`}
+                                className="max-w-[150px] max-h-[80px] object-cover rounded-md"
+                              />
+                            )}
 
                             {/* Delete button */}
-                            <button
-                              className="absolute top-0 right-0 bg-white text-red-600 rounded-full p-1"
-                              onClick={() =>
-                                handleImageDelete(index, imgIndex)
-                              } // Pass correct indices
-                            >
-                              <FaRegTrashAlt />
-                            </button>
+                            {userRole === "supervisor" ||
+                            userRole === "admin" ? null : (
+                              <button
+                                className="absolute top-0 right-0 bg-white text-red-600 rounded-full p-1"
+                                onClick={() =>
+                                  handleImageDelete(index, imgIndex)
+                                } // Pass correct indices
+                              >
+                                <FaRegTrashAlt />
+                              </button>
+                            )}
                           </div>
                         ))}
                       </div>
@@ -404,8 +436,6 @@ const AssignTaskModal = ({
                         {uploading ? "Uploading..." : "Upload Fix"}
                       </Button>
                     )}
-
-                    {/* Mark as Done Button */}
                   </ul>
                 </div>
               ))}

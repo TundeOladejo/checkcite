@@ -1,17 +1,22 @@
-import Image from "next/image";
+import { IoIosCreate } from "react-icons/io";
+import { IoPersonAdd } from "react-icons/io5";
+import { TbReportAnalytics } from "react-icons/tb";
 
 const services = [
   {
+    icon: <IoIosCreate className="h-12 w-12" />,
     title: "Create inspections",
     description:
       "Initiate a new inspection for any facility in just a few clicks. Customisable checklists make the setup fast and efficient.",
   },
   {
+    icon: <IoPersonAdd className="h-12 w-12" />,
     title: "Assign users",
     description:
       "Nominate inspectors to carry out tasks. You can track assignments and monitor progress every step of the way.",
   },
   {
+    icon: <TbReportAnalytics className="h-12 w-12" />,
     title: "Get reports",
     description:
       "Once the inspection is completed, receive detailed reports with performance scores, issue tracking, and actionable insights.",
@@ -36,14 +41,8 @@ const OurServices = () => {
                   : ""
               } flex w-full text-white max-w-md flex-col items-start justify-between px-6`}
             >
-              <div className="relative flex items-center gap-x-4">
-                <Image
-                  alt="image"
-                  src={service.imageUrl}
-                  width={48}
-                  height={48}
-                  className="h-10 w-10 rounded-full bg-gray-50"
-                />
+              <div className="relative flex items-center gap-x-4 text-white">
+                {service.icon}
               </div>
               <div className="group relative">
                 <h3 className="mt-5 text-lg/6 font-semibold">
