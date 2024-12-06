@@ -9,8 +9,6 @@ import {
   } from "firebase/firestore";
 
 const monitorIssues = async () => {
-    console.log('Monitor Issues: Started processing pending issues.');
-
     try {
       // Fetch all pending issues
       const q = query(
@@ -79,8 +77,11 @@ const monitorIssues = async () => {
 
           console.log(`Monitor Issues: Calculated send email date: ${new Date(sendEmailDate)}.`);
 
-          if (Date.now() >= sendEmailDate) {
-            console.log('Monitor Issues: Ready to send email for flagged issue.');
+        //   if (Date.now() >= sendEmailDate) {
+
+        //   }
+
+        console.log('Monitor Issues: Ready to send email for flagged issue.');
 
             const escalationIndex = flaggedIssue.escalationIndex || 0;
             const userToNotify = matchingEntry.escalations[escalationIndex]?.user;
@@ -110,7 +111,6 @@ const monitorIssues = async () => {
               flaggedIssue.escalationIndex = escalationIndex + 1;
               console.log(`Monitor Issues: Updated escalation index to ${escalationIndex + 1}.`);
             }
-          }
         }
 
         // Update the flaggedIssues array in Firestore
