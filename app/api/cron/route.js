@@ -19,7 +19,7 @@ const monitorIssues = async () => {
     // Process issues
     for (const issueDoc of issuesSnapshot.docs) {
       const issueData = issueDoc.data();
-      const { flaggedIssues = [], type } = issueData;
+      const { flaggedIssues = [], type, dueDate } = issueData;
       const escalationData = escalations[type];
 
       if (!escalationData) continue;
@@ -38,7 +38,7 @@ const monitorIssues = async () => {
         if (!matchingEntry) continue;
 
         const delay = Number(matchingEntry.escalations[0].delay) * 24 * 60 * 60 * 1000;
-        const sendEmailDate = new Date(flaggedIssue.dueDate).getTime() + delay;
+        const sendEmailDate = new Date(dueDate).getTime() + delay;
 
         if (Date.now() >= sendEmailDate) {
           const escalationIndex = flaggedIssue.escalationIndex || 0;
