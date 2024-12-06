@@ -38,6 +38,7 @@
     "next": "14.2.14",
     "next-themes": "^0.3.0",
     "nigeria-states-lga-select": "^1.0.9",
+    "node-cron": "^3.0.3",
     "nodemailer": "^6.9.15",
     "react": "^18.3.1",
     "react-day-picker": "^8.10.1",
