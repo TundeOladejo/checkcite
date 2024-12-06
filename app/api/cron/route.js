@@ -77,10 +77,6 @@ const monitorIssues = async () => {
 
           console.log(`Monitor Issues: Calculated send email date: ${new Date(sendEmailDate)}.`);
 
-        //   if (Date.now() >= sendEmailDate) {
-
-        //   }
-
         console.log('Monitor Issues: Ready to send email for flagged issue.');
 
             const escalationIndex = flaggedIssue.escalationIndex || 0;
