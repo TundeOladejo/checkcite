@@ -30,6 +30,7 @@ import IssueAssignment from "@/components/IssueAssignment";
 const Page = () => {
   const [filteredQuestions, setFilteredQuestions] = useState([]);
   const [allAssignees, setAllAssignees] = useState([]);
+  const [allHandlers, setAllHandlers] = useState([]);
 
   const [selectedFacility, setSelectedFacility] = useState({
     value: "",
@@ -203,11 +204,49 @@ const Page = () => {
   };
 
   useEffect(() => {
-    const getAssignees = async () => {
+    const getHandlers = async () => {
       try {
         const q = query(
           collection(db, "invites"),
           where("role", "==", "handler")
+        );
+        const facilitySnapshot = await getDocs(collection(db, "facilities"));
+        const facilityData = facilitySnapshot.docs.reduce((acc, doc) => {
+          acc[doc.id] = { type: doc.data().type };
+          return acc;
+        }, {});
+
+        const querySnapshot = await getDocs(q);
+        const handlersData = querySnapshot.docs.map((doc) => {
+          const facilitiesWithTypes = (doc.data().facilities || []).map(
+            (facilityId) => ({
+              id: facilityId.name,
+              type: facilityData[facilityId.value]?.type || "Unknown",
+            })
+          );
+
+          return {
+            value: doc.id,
+            label: doc.data().name || doc.data().email,
+            facilities: facilitiesWithTypes,
+          };
+        });
+
+        setAllHandlers(handlersData);
+      } catch (error) {
+        console.error("Error fetching assignees:", error);
+      }
+    };
+
+    getHandlers();
+  }, []);
+
+  useEffect(() => {
+    const getAssignees = async () => {
+      try {
+        const q = query(
+          collection(db, "invites"),
+          where("role", "!=", "handler")
         );
         const facilitySnapshot = await getDocs(collection(db, "facilities"));
         const facilityData = facilitySnapshot.docs.reduce((acc, doc) => {
@@ -244,13 +283,21 @@ const Page = () => {
 
   const filteredAssignees = useMemo(() => {
     if (!selectedFacility.value) return [];
-    console.log("allAssignees", allAssignees)
     return allAssignees.filter((assignee) =>
       assignee.facilities.some(
         (facility) => facility.type === selectedFacility.value
       )
     );
   }, [selectedFacility, allAssignees]);
+
+  const filteredHandlers = useMemo(() => {
+    if (!selectedFacility.value) return [];
+    return allHandlers.filter((assignee) =>
+      assignee.facilities.some(
+        (facility) => facility.type === selectedFacility.value
+      )
+    );
+  }, [selectedFacility, allHandlers]);
 
   const handleFacilityChange = (value) => {
     setSelectedFacility({
@@ -508,6 +555,7 @@ const Page = () => {
             categories={categories}
             filteredQuestions={filteredQuestions}
             filteredAssignees={filteredAssignees}
+            filteredHandlers={filteredHandlers}
             categoryData={categoryData}
             setCategoryData={setCategoryData}
           />

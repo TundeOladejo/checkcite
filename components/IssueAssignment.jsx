@@ -26,12 +26,13 @@ import { Button } from "@/components/ui/button";
 const IssueAssignment = ({
   categories,
   filteredQuestions,
+  filteredHandlers,
   filteredAssignees,
   categoryData,
   setCategoryData,
 }) => {
   const [escalationLevels, setEscalationLevels] = useState([
-    { id: 1, delay: "" , user: "" },
+    { id: 1, delay: "", user: "" },
     { id: 2, delay: "", user: "" },
     { id: 3, delay: "", user: "" },
   ]);
@@ -41,7 +42,7 @@ const IssueAssignment = ({
   const addEscalationLevel = () => {
     const newLevel = {
       id: escalationLevels.length + 1,
-      delay: 0,
+      delay: "",
       user: "",
     };
     setEscalationLevels([...escalationLevels, newLevel]);
@@ -90,7 +91,7 @@ const IssueAssignment = ({
 
   const isSaveDisabled = (index) => {
     const { selectedQuestions, selectedUser } = categoryData[index];
-    if (!selectedQuestions.length || !selectedUser ) return true;
+    if (!selectedQuestions.length || !selectedUser) return true;
   };
 
   const handleSave = (categoryIndex, categoryName) => {
@@ -119,8 +120,12 @@ const IssueAssignment = ({
     (data) => data?.savedEntries?.flatMap((entry) => entry?.questions) || []
   );
 
-  const disabledUsers = categoryData.flatMap(
+  const disabledHandlers = categoryData.flatMap(
     (data) => data?.savedEntries?.map((entry) => entry?.user) || []
+  );
+
+  const disabledUsers = categoryData.flatMap(
+    (data) => data?.savedEntries?.map((entry) => entry?.escalations) || []
   );
 
   return (
@@ -137,7 +142,7 @@ const IssueAssignment = ({
             </AccordionTrigger>
             <AccordionContent className="p-4">
               <div className="mb-4">
-                <label className="block font-medium text-sm mb-1">
+                <label className="block font-bold text-sm mb-1">
                   Select Questions:
                 </label>
                 <Popover>
@@ -232,20 +237,20 @@ const IssueAssignment = ({
               </div>
 
               <div className="mb-4">
-                <label className="block font-medium text-sm mb-1">
-                  Select User:
+                <label className="block font-bold text-sm mb-1">
+                  Select Handler:
                 </label>
                 <select
                   className="w-full h-12 px-3 py-2 border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-0 focus:border-[#D22779]"
                   value={categoryData[index].selectedUser || ""}
                   onChange={(e) => handleUserChange(index, e.target.value)}
                 >
-                  <option value="">Select a User</option>
-                  {filteredAssignees.map((u) => (
+                  <option value="">Select an handler</option>
+                  {filteredHandlers.map((u) => (
                     <option
                       key={u.value}
                       value={u.label}
-                      disabled={disabledUsers.includes(u.label)}
+                      disabled={disabledHandlers.includes(u.label)}
                     >
                       {u.label}
                     </option>
@@ -321,9 +326,13 @@ const IssueAssignment = ({
                             <SelectValue placeholder="Select role for escalation level" />
                           </SelectTrigger>
                           <SelectContent>
-                            {getAvailableRoles(level.id).map((role) => (
-                              <SelectItem key={role} value={role}>
-                                {role.charAt(0).toUpperCase() + role.slice(1)}
+                            {filteredAssignees.map((u) => (
+                              <SelectItem
+                                key={u.value}
+                                value={u.label}
+                                disabled={disabledUsers.includes(u.label)}
+                              >
+                                {u.label}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -426,13 +435,18 @@ const IssueAssignment = ({
                           key={escIdx}
                           className="border rounded-md p-2 mt-2"
                         >
-                          <p>
-                            <span className="font-semibold">
-                              Level {escalation.id}:{" "}
-                            </span>
-                            Delay - {escalation.delay}, Role -{" "}
-                            {escalation.user || "Not Assigned"}
-                          </p>
+                          <div>
+                            <p className="font-semibold mb-2 text-[#D22779]">
+                              <span className="font-semibold">Level</span>{" "}
+                              {escalation.id}{" "}
+                            </p>
+                            <p>
+                              <span className="font-semibold">Delay</span> -{" "}
+                              {escalation.delay} day(s),{" "}
+                              <span className="font-semibold">Role</span> -{" "}
+                              {escalation.user || "Not Assigned"}
+                            </p>
+                          </div>
                         </div>
                       ))}
                     </div>
