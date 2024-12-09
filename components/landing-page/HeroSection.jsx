@@ -8,12 +8,10 @@ const HeroSection = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center md:pb-14">
         <div>
           <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-gray-900 leading-snug capitalize max-w-lg">
-            Sample heading text for the hero section will look like this
+            Simplify Facility Management with CheckCITE: Smarter Inspections, Seamless Operations, Better Results
           </h1>
           <p className="mt-6 text-lg md:text-xl leading-relaxed max-w-lg text-gray-600">
-            Cumque molestiae dolores officiis. Exercitationem unde error quo
-            voluptatem. Illo ut aut officia. Amet praesentium iure ex eveniet
-            minima assumenda.
+          From customized inspection checklists to real-time reporting and analytics, CheckCITE provides the tools you need to maintain high standards and make informed decisions.
           </p>
           <div className="mt-4 md:mt-10 flex gap-x-6">
             <Button
