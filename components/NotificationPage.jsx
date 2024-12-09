@@ -22,6 +22,7 @@ const NotificationPage = () => {
   const [notifications, setNotifications] = useState([]);
   const [unreadNotifications, setUnreadNotifications] = useState([]);
 
+  // Fetch notifications from inspections and issues collections
   const fetchNotifications = async () => {
     const role = localStorage.getItem("userRole");
     const email = localStorage.getItem("userEmail");
@@ -35,22 +36,33 @@ const NotificationPage = () => {
     setUserEmail(email);
 
     try {
+      // Fetch inspections
       const inspectionsRef = collection(db, "inspections");
       const inspectionsSnapshot = await getDocs(inspectionsRef);
-
-      let allNotifications = inspectionsSnapshot.docs.map((doc) => ({
+      const inspectionNotifications = inspectionsSnapshot.docs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
         type: "inspection",
-        read: false,
+        read: doc.data().read || false,
       }));
 
-    //   if (role === "inspector") {
-        // Match notifications for the current user's email
-        allNotifications = allNotifications.filter(
-          (inspection) => inspection.assignee?.name === email // Updated to use email instead of name
-        );
-    //   }
+      // Fetch issues
+      const issuesRef = collection(db, "issues");
+      const issuesSnapshot = await getDocs(issuesRef);
+      const issuesNotifications = issuesSnapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+        type: "issues",
+        read: doc.data().read || false,
+      }));
+
+      // Combine both notifications
+      let allNotifications = [...inspectionNotifications, ...issuesNotifications];
+
+      // Filter notifications assigned to the current user
+      allNotifications = allNotifications.filter(
+        (notification) => notification.assignee?.email === email
+      );
 
       setNotifications(allNotifications);
       setUnreadNotifications(
@@ -63,18 +75,14 @@ const NotificationPage = () => {
 
   useEffect(() => {
     fetchNotifications();
-  }, [userEmail]); // Added dependency to re-fetch when userEmail changes
-
-
-  useEffect(() => {
-    fetchNotifications();
-  }, []);
+  }, [userEmail]);
 
   const markAllAsRead = async () => {
     const unreadIds = unreadNotifications.map((notification) => notification.id);
 
     const promises = unreadIds.map(async (id) => {
-      const notificationRef = doc(db, "inspections", id);
+      const collectionName = notifications.find((n) => n.id === id)?.type;
+      const notificationRef = doc(db, collectionName, id);
       await updateDoc(notificationRef, { read: true });
     });
 
@@ -95,6 +103,10 @@ const NotificationPage = () => {
       title: "inspection",
       count: notifications.filter((n) => n.type === "inspection").length,
     },
+    {
+      title: "issues",
+      count: notifications.filter((n) => n.type === "issues").length,
+    },
   ];
 
   return (
@@ -112,7 +124,7 @@ const NotificationPage = () => {
           )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-96 max-h-96 overflow-y-auto">
+      <DropdownMenuContent className="w-full max-h-96 overflow-y-auto">
         <div>
           <Tabs defaultValue={tabItems[0].title} className="w-full pt-4">
             <div className="flex px-4 justify-between items-center pb-2">
@@ -124,7 +136,7 @@ const NotificationPage = () => {
                 Mark all as read
               </span>
             </div>
-            <TabsList className="grid w-full grid-cols-3 gap-4 border-b px-4">
+            <TabsList className="grid w-full grid-cols-4 gap-4 border-b px-4">
               {tabItems.map((item, index) => (
                 <TabsTrigger
                   value={item.title}
@@ -145,7 +157,6 @@ const NotificationPage = () => {
                     <div
                       key={notification.id}
                       className="notification-item p-4 border-b cursor-pointer"
-                    //   onClick={() => handleNotificationClick(notification)}
                     >
                       <div className="flex gap-4 items-center">
                         <div className="bg-[#FCF2F7] w-10 h-10 rounded-full flex justify-center items-center">
