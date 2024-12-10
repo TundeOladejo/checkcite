@@ -42,7 +42,7 @@ const NotificationPage = () => {
       let inspectionNotifications = inspectionsSnapshot.docs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
-        type: "inspection",
+        type: "inspections",
         read: doc.data().read || false,
       }));
 
@@ -66,7 +66,6 @@ const NotificationPage = () => {
 
       // Combine both notifications
       let allNotifications = [...inspectionNotifications, ...issuesNotifications];
-      console.log("allNotifications", allNotifications)
 
       setNotifications(allNotifications);
       setUnreadNotifications(
@@ -104,8 +103,8 @@ const NotificationPage = () => {
     { title: "all", count: notifications.length },
     { title: "unread", count: unreadNotifications.length },
     {
-      title: "inspection",
-      count: notifications.filter((n) => n.type === "inspection").length,
+      title: "inspections",
+      count: notifications.filter((n) => n.type === "inspections").length,
     },
     {
       title: "issues",
