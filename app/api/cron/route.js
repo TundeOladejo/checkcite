@@ -7,6 +7,6 @@ export const GET = async () => {
     await monitorIssues();
     return NextResponse.json({ ok: true });
   } catch (error) {
-    return new Response("Error executing cron job.", { status: 500 });
+    return new Response("Error executing cron job", { status: 500 });
   }
 };
