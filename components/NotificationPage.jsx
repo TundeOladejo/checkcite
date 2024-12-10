@@ -39,7 +39,7 @@ const NotificationPage = () => {
       // Fetch inspections
       const inspectionsRef = collection(db, "inspections");
       const inspectionsSnapshot = await getDocs(inspectionsRef);
-      const inspectionNotifications = inspectionsSnapshot.docs.map((doc) => ({
+      let inspectionNotifications = inspectionsSnapshot.docs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
         type: "inspection",
@@ -49,20 +49,24 @@ const NotificationPage = () => {
       // Fetch issues
       const issuesRef = collection(db, "issues");
       const issuesSnapshot = await getDocs(issuesRef);
-      const issuesNotifications = issuesSnapshot.docs.map((doc) => ({
+      let issuesNotifications = issuesSnapshot.docs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
         type: "issues",
         read: doc.data().read || false,
       }));
 
+      inspectionNotifications = inspectionNotifications.filter(
+        (notification) => notification.assignee.name === email
+      );
+
+      issuesNotifications = issuesNotifications.filter(
+        (notification) => notification.assignee === email
+      );
+
       // Combine both notifications
       let allNotifications = [...inspectionNotifications, ...issuesNotifications];
-
-      // Filter notifications assigned to the current user
-      allNotifications = allNotifications.filter(
-        (notification) => notification.assignee?.email === email
-      );
+      console.log("allNotifications", allNotifications)
 
       setNotifications(allNotifications);
       setUnreadNotifications(
@@ -171,9 +175,9 @@ const NotificationPage = () => {
                           </p>
                           <p>
                             <span>
-                              {formatTimeDifference(
+                              {/* {formatTimeDifference(
                                 notification.createdAt.seconds
-                              )}
+                              )} */}
                             </span>
                           </p>
                         </div>
