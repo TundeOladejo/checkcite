@@ -100,7 +100,15 @@ const IssueAssignment = ({
 
   const isSaveDisabled = (index) => {
     const { selectedQuestions, selectedUser } = categoryData[index];
-    if (!selectedQuestions.length || !selectedUser) return true;
+    const areEscalationLevelsComplete = escalationLevels.every(
+      (level) => level.delay.trim() && level.user.length > 0
+    );
+
+    return (
+      !selectedQuestions.length ||
+      !selectedUser ||
+      !areEscalationLevelsComplete
+    );
   };
 
   const checkUnassignedQuestions = () => {
