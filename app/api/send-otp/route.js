@@ -3,7 +3,9 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/firebaseAdmin"; // Import the Firestore instance from the Firebase Admin SDK
 
 const transporter = nodemailer.createTransport({
-  service: "gmail",
+  host: "das104.truehost.cloud",
+  port: 465,
+  secure: true,
   auth: {
     user: process.env.EMAIL_USERNAME,
     pass: process.env.EMAIL_PASSWORD,
