@@ -29,7 +29,9 @@ export async function POST(req) {
 
     // Send the invitation email with the password
     const transporter = nodemailer.createTransport({
-      service: "gmail",
+      host: "das104.truehost.cloud",
+      port: 465,
+      secure: true,
       auth: {
         user: process.env.EMAIL_USERNAME,
         pass: process.env.EMAIL_PASSWORD,

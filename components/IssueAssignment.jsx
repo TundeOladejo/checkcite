@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Accordion,
   AccordionItem,
@@ -13,12 +13,12 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue,
-} from "@/components/ui/select";
+  Command,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -30,20 +30,29 @@ const IssueAssignment = ({
   filteredAssignees,
   categoryData,
   setCategoryData,
+  facility,
+  setFacility,
+  facilityType,
 }) => {
   const [escalationLevels, setEscalationLevels] = useState([
-    { id: 1, delay: "", user: "" },
-    { id: 2, delay: "", user: "" },
-    { id: 3, delay: "", user: "" },
+    { id: 1, delay: "", user: [] },
+    { id: 2, delay: "", user: [] },
+    { id: 3, delay: "", user: [] },
   ]);
+  const [warnings, setWarnings] = useState([]);
 
   const rolesHierarchy = ["inspector", "supervisor", "admin"];
+
+  useEffect(() => {
+    // Call checkUnassignedQuestions when categories or categoryData change
+    checkUnassignedQuestions();
+  }, [categories, categoryData]);
 
   const addEscalationLevel = () => {
     const newLevel = {
       id: escalationLevels.length + 1,
       delay: "",
-      user: "",
+      user: [],
     };
     setEscalationLevels([...escalationLevels, newLevel]);
   };
@@ -94,6 +103,26 @@ const IssueAssignment = ({
     if (!selectedQuestions.length || !selectedUser) return true;
   };
 
+  const checkUnassignedQuestions = () => {
+    const newWarnings = [];
+    categories.forEach((category, index) => {
+      const totalQuestions = filteredQuestions[category.value]?.length || 0;
+      const assignedQuestions = categoryData[index]?.savedEntries?.reduce(
+        (acc, entry) => acc + (entry.questions?.length || 0),
+        0
+      );
+      const unassignedQuestions = totalQuestions - assignedQuestions;
+
+      if (unassignedQuestions > 0) {
+        newWarnings.push(
+          `There are ${unassignedQuestions} unassigned questions in ${category.value}`
+        );
+      }
+    });
+
+    setWarnings(newWarnings); // Update state with the new warnings
+  };
+
   const handleSave = (categoryIndex, categoryName) => {
     setCategoryData((prevData) =>
       prevData.map((item, index) =>
@@ -110,10 +139,13 @@ const IssueAssignment = ({
                   escalations: escalationLevels,
                 },
               ],
+              selectedQuestions: [],
+              selectedUser: "",
             }
           : item
       )
     );
+    checkUnassignedQuestions();
   };
 
   const disabledQuestions = categoryData.flatMap(
@@ -134,6 +166,16 @@ const IssueAssignment = ({
       <p className="mb-6 text-gray-600">
         Assign dedicated team members to resolve issues for each category.
       </p>
+
+        {/* Display warnings as a paragraph at the top */}
+        {warnings.length > 0 && (
+        <div className="mb-6 flex flex-col gap-1">
+          {warnings.map((warning, idx) => (
+            <p key={idx} className="px-4 py-2 rounded-lg border text-sm text-[#D22727] bg-[#FCF2F7] border-[#F9E5E5]">{warning} </p>
+          ))}
+        </div>
+      )}
+
       <Accordion type="single" collapsible>
         {categories.map((category, index) => (
           <AccordionItem key={index} value={category.value}>
@@ -316,27 +358,70 @@ const IssueAssignment = ({
                       </div>
 
                       <div key={level.id} className="col-span-2">
-                        <Select
-                          onValueChange={(value) =>
-                            updateEscalationLevel(level.id, "user", value)
-                          }
-                          value={level.user}
-                        >
-                          <SelectTrigger className="w-full max-w-xs">
-                            <SelectValue placeholder="Select role for escalation level" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {filteredAssignees.map((u) => (
-                              <SelectItem
-                                key={u.value}
-                                value={u.label}
-                                disabled={disabledUsers.includes(u.label)}
-                              >
-                                {u.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <Popover>
+                          <PopoverTrigger className="w-full flex max-w-xs px-4 py-3 text-left border rounded-md focus:outline-none">
+                            {level.user?.length ? (
+                              <>
+                                {level.user[0]}{" "}
+                                {level.user.length > 1 &&
+                                  `, +${level.user.length - 1}`}
+                              </>
+                            ) : (
+                              "Select users for escalation level"
+                            )}
+                          </PopoverTrigger>
+                          <PopoverContent className="w-full max-w-xs p-2 bg-white border rounded-md shadow-lg">
+                            <Command>
+                              <CommandInput
+                                placeholder="Search users"
+                                className="w-full px-2 border rounded-md focus:outline-none my-1"
+                              />
+                              <CommandList className="mt-1">
+                                {filteredAssignees.map((u) => (
+                                  <CommandItem
+                                    key={u.value}
+                                    onSelect={() => {
+                                      const currentSelections =
+                                        level.user || [];
+                                      if (currentSelections.includes(u.label)) {
+                                        // Remove the user if already selected
+                                        updateEscalationLevel(
+                                          level.id,
+                                          "user",
+                                          currentSelections.filter(
+                                            (user) => user !== u.label
+                                          )
+                                        );
+                                      } else {
+                                        // Add the user if fewer than 3 are selected
+                                        if (currentSelections.length < 3) {
+                                          updateEscalationLevel(
+                                            level.id,
+                                            "user",
+                                            [...currentSelections, u.label]
+                                          );
+                                        } else {
+                                          toast.warning(
+                                            "You can select a maximum of three users."
+                                          );
+                                        }
+                                      }
+                                    }}
+                                  >
+                                    <div className="flex items-center space-x-2">
+                                      <input
+                                        type="checkbox"
+                                        checked={level.user?.includes(u.label)}
+                                        readOnly
+                                      />
+                                      <span>{u.label}</span>
+                                    </div>
+                                  </CommandItem>
+                                ))}
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
                       </div>
                     </div>
                   </div>
@@ -359,100 +444,110 @@ const IssueAssignment = ({
                 Save
               </Button>
 
-              <div className="my-4">
-                <h4 className="text-lg font-semibold">Overview</h4>
-                {categoryData[index].savedEntries.map((entry, idx) => (
-                  <div key={idx} className="border rounded-md p-2 mt-2">
-                    <p className="flex justify-end">
-                      <button
-                        className="mt-2 text-red-500 hover:underline text-sm"
-                        onClick={() => {
-                          setCategoryData((prevData) =>
-                            prevData.map((item, i) =>
-                              i === index
-                                ? {
-                                    ...item,
-                                    savedEntries: item.savedEntries.filter(
-                                      (_, entryIdx) => entryIdx !== idx
-                                    ),
-                                  }
-                                : item
-                            )
-                          );
-                        }}
-                      >
-                        Remove Entry
-                      </button>
-                    </p>
-                    <div className="flex flex-col gap-1 mb-4">
-                      <p className="font-bold">Handler </p>
-                      <p className="text-sm">{entry.user}</p>
-                    </div>
-
-                    <div className="text-sm">
-                      <p className="font-bold mb-2">Assigned Questions</p>
-                      {entry.questions.map((question, qIdx) => (
-                        <span
-                          key={qIdx}
-                          className="inline-flex items-center border rounded px-2 py-1 mr-1 mb-1 bg-gray-100"
+              {facilityType === facility ? <div className="my-4">
+                  <h4 className="text-lg font-semibold">Overview</h4>
+                  {categoryData[index].savedEntries.map((entry, idx) => (
+                    <div key={idx} className="border rounded-md p-2 mt-2">
+                      <p className="flex justify-end">
+                        <button
+                          className="mt-2 text-red-500 hover:underline text-sm"
+                          onClick={() => {
+                            setCategoryData((prevData) =>
+                              prevData.map((item, i) =>
+                                i === index
+                                  ? {
+                                      ...item,
+                                      savedEntries: item.savedEntries.filter(
+                                        (_, entryIdx) => entryIdx !== idx
+                                      ),
+                                    }
+                                  : item
+                              )
+                            );
+                          }}
                         >
-                          {question}
-                          <button
-                            className="ml-2 text-red-500 hover:underline text-xs"
-                            onClick={() => {
-                              setCategoryData((prevData) =>
-                                prevData.map((item, i) =>
-                                  i === index
-                                    ? {
-                                        ...item,
-                                        savedEntries: item.savedEntries.map(
-                                          (e, entryIdx) =>
-                                            entryIdx === idx
-                                              ? {
-                                                  ...e,
-                                                  questions: e.questions.filter(
-                                                    (q) => q !== question
-                                                  ),
-                                                }
-                                              : e
-                                        ),
-                                      }
-                                    : item
-                                )
-                              );
-                            }}
+                          Remove Entry
+                        </button>
+                      </p>
+                      <div className="flex flex-col gap-1 mb-4">
+                        <p className="font-bold">Handler </p>
+                        <p className="text-sm">{entry.user}</p>
+                      </div>
+
+                      <div className="text-sm">
+                        <p className="font-bold mb-2">Assigned Questions</p>
+                        {entry.questions.map((question, qIdx) => (
+                          <span
+                            key={qIdx}
+                            className="inline-flex items-center border rounded px-2 py-1 mr-1 mb-1 bg-gray-100"
                           >
-                            ✕
-                          </button>
-                        </span>
-                      ))}
-                    </div>
+                            {question}
+                            <button
+                              className="ml-2 text-red-500 hover:underline text-xs"
+                              onClick={() => {
+                                setCategoryData((prevData) =>
+                                  prevData.map((item, i) =>
+                                    i === index
+                                      ? {
+                                          ...item,
+                                          savedEntries: item.savedEntries.map(
+                                            (e, entryIdx) =>
+                                              entryIdx === idx
+                                                ? {
+                                                    ...e,
+                                                    questions:
+                                                      e.questions.filter(
+                                                        (q) => q !== question
+                                                      ),
+                                                  }
+                                                : e
+                                          ),
+                                        }
+                                      : item
+                                  )
+                                );
+                              }}
+                            >
+                              ✕
+                            </button>
+                          </span>
+                        ))}
+                      </div>
 
-                    <div className="text-sm mt-4">
-                      <p className="font-bold mb-2">Escalation Levels</p>
-                      {entry.escalations?.map((escalation, escIdx) => (
-                        <div
-                          key={escIdx}
-                          className="border rounded-md p-2 mt-2"
-                        >
-                          <div>
-                            <p className="font-semibold mb-2 text-[#D22779]">
-                              <span className="font-semibold">Level</span>{" "}
-                              {escalation.id}{" "}
-                            </p>
-                            <p>
-                              <span className="font-semibold">Delay</span> -{" "}
-                              {escalation.delay} day(s),{" "}
-                              <span className="font-semibold">Role</span> -{" "}
-                              {escalation.user || "Not Assigned"}
-                            </p>
+                      <div className="text-sm mt-4">
+                        <p className="font-bold mb-2">Escalation Levels</p>
+                        {entry.escalations?.map((escalation, escIdx) => (
+                          <div
+                            key={escIdx}
+                            className="border rounded-md p-2 mt-2"
+                          >
+                            <div>
+                              <p className="font-semibold mb-2 text-[#D22779]">
+                                <span className="font-semibold">Level</span>{" "}
+                                {escalation.id}{" "}
+                              </p>
+                              <p>
+                                <span className="font-semibold">Delay</span> -{" "}
+                                {escalation.delay} day(s),{" "}
+                                <span className="font-semibold">Role</span> -{" "}
+                                {Array.isArray(escalation.user) &&
+                                escalation.user.length > 0
+                                  ? escalation.user.map((user, userIdx) => (
+                                      <span key={userIdx}>
+                                        {user}
+                                        {userIdx < escalation.user.length - 1 &&
+                                          ", "}
+                                      </span>
+                                    ))
+                                  : "Not Assigned"}
+                              </p>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div> : null}
             </AccordionContent>
           </AccordionItem>
         ))}

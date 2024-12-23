@@ -99,6 +99,8 @@ const Page = () => {
     }))
   );
 
+  const [facility, setFacility] = useState()
+
   const [rowAssignees, setRowAssignees] = useState(
     Array.from({ length: categories.length }, () => ({
       category: null,
@@ -158,6 +160,9 @@ const Page = () => {
         const categoryDataFromDb = Array.isArray(data.categoryData)
           ? data.categoryData
           : [];
+
+        const facilityFromDb = data.facility.value
+        setFacility(facilityFromDb)
 
         console.log("Loaded categoryData:", categoryDataFromDb);
 
@@ -302,9 +307,44 @@ const Page = () => {
   const handleFacilityChange = (value) => {
     setSelectedFacility({
       value: value,
-      label: facilityTypes[value] || "",
+      label: facilityTypes.find((type) => type.value === value)?.label || "",
+    });
+
+    // Clear the filtered questions and category data on facility change
+    setFilteredQuestions([]);
+    setCategoryData(
+      categories.map(() => ({
+        category: "",
+        selectedQuestions: [],
+        selectedUser: "",
+        savedEntries: [],
+      }))
+    );
+    setRowAssignees(
+      Array.from({ length: categories.length }, () => ({
+        category: null,
+        assignees: [],
+        selectedOption: "",
+      }))
+    );
+    setSlaTarget({
+      taskViewDays: "00",
+      taskViewHours: "00",
+      taskViewMinutes: "00",
+      resolutionDays: "00",
+      resolutionHours: "00",
+      resolutionMinutes: "00",
+    });
+    setReminder({
+      taskViewDays: "00",
+      taskViewHours: "00",
+      taskViewMinutes: "00",
+      resolutionDays: "00",
+      resolutionHours: "00",
+      resolutionMinutes: "00",
     });
   };
+
 
   const saveEscalations = async () => {
     try {
@@ -314,7 +354,7 @@ const Page = () => {
       }
 
       const escalationData = {
-        category: selectedFacility,
+        facility: selectedFacility,
         target: slaTarget,
         reminder,
         categoryData,
@@ -558,6 +598,9 @@ const Page = () => {
             filteredHandlers={filteredHandlers}
             categoryData={categoryData}
             setCategoryData={setCategoryData}
+            facility={facility}
+            setFacility={setFacility}
+            facilityType={selectedFacility.value}
           />
         </div>
         )}
