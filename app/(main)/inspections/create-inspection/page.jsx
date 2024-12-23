@@ -173,14 +173,6 @@ const CreateInspection = () => {
               category: createdData.category
             }));
             const updatedProgress = {};
-            // Object.entries(inspectionDetails.entries || {}).forEach(
-            //   ([category, categoryQuestions]) => {
-            //     updatedProgress[category] = {
-            //       answered: categoryQuestions.length,
-            //       total: categoryQuestions.length,
-            //     };
-            //   }
-            // );
             setProgress(updatedProgress);
           }
         } catch (err) {

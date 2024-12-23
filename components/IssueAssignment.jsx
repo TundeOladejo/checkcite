@@ -112,10 +112,11 @@ const IssueAssignment = ({
         0
       );
       const unassignedQuestions = totalQuestions - assignedQuestions;
+      const categoryValue = category.value.replace(/-/g, " ")
 
       if (unassignedQuestions > 0) {
         newWarnings.push(
-          `There are ${unassignedQuestions} unassigned questions in ${category.value}`
+          `There are ${unassignedQuestions} unassigned questions in ${categoryValue.toUpperCase()}`
         );
       }
     });
