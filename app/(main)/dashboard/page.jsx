@@ -466,7 +466,7 @@ const Page = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-4 items-center">
+      {/* <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-4 items-center">
         {itemsDropdown.map((item, index) => (
           <div className="" key={index}>
             <Select
@@ -490,11 +490,10 @@ const Page = () => {
           </div>
         ))}
 
-        {/* <div>
+        <div>
           <DateRangePicker />
-        </div> */}
+        </div>
 
-        {/* Reset Button */}
         <div className="md:col-span-1 mt-4 md:mt-0">
           <button
             className="bg-red-500 text-white font-bold py-2 px-4 rounded w-full"
@@ -503,7 +502,7 @@ const Page = () => {
             Reset
           </button>
         </div>
-      </div>
+      </div> */}
 
       <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mt-4">
         <div className="col-span-2 border rounded-lg">
