@@ -2,47 +2,41 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { LuClipboardCheck } from "react-icons/lu";
-import { HiOutlinePresentationChartBar } from "react-icons/hi2";
-import { HiOutlineOfficeBuilding } from "react-icons/hi";
-import { RiInformation2Fill } from "react-icons/ri";
-import { PiMapPinArea } from "react-icons/pi";
-import { SlPeople } from "react-icons/sl";
-
 import MainHeader from "@/components/MainHeader";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import CustomIcons from "@/components/CustomIcons";
 // import { useNotification } from "../../lib/useNotification";
 
 const navLinks = [
   {
     label: "Dashboard",
-    icon: <HiOutlinePresentationChartBar className="h-6 w-6" />,
+    icon: <CustomIcons name="dashboard" />,
     href: "/dashboard",
   },
   {
     label: "Inspections",
-    icon: <LuClipboardCheck className="h-6 w-6" />,
+    icon: <CustomIcons name="inspections" />,
     href: "/inspections",
   },
   {
     label: "Facilities",
-    icon: <HiOutlineOfficeBuilding className="h-6 w-6" />,
+    icon: <CustomIcons name="facilityIcon" />,
     href: "/facilities",
   },
   {
     label: "Locations",
-    icon: <PiMapPinArea className="h-6 w-6" />,
+    icon: <CustomIcons name="locationIcon" />,
     href: "/locations",
   },
   {
     label: "Issues",
-    icon: <RiInformation2Fill className="h-6 w-6" />,
+    icon: <CustomIcons name="issues"/>,
     href: "/issues",
   },
   {
     label: "Users",
-    icon: <SlPeople className="h-6 w-6" />,
+    icon: <CustomIcons name="usersIcon" />,
     href: "/users",
   },
 ];
@@ -129,10 +123,10 @@ export default function Layout({ params, children }) {
                       pathname.startsWith(item.href)
                         ? "text-[#D22779] bg-[#FCF2F7] rounded-lg font-bold border border-[#D22779]"
                         : "hover:bg-slate-100 hover:rounded"
-                    } py-4 px-6 flex items-center gap-4 capitalize font-normal transition-all hoverable-link`}
+                    } py-4 px-6 flex items-center gap-4 capitalize font-normal transition-all hoverable-link text-[#4E5D6C]`}
                   >
                     {item.icon}
-                    {item.label}
+                    <span className="text-[#333333]">{item.label}</span>
                   </Link>
                 ))}
               </div>

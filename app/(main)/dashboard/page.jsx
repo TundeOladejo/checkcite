@@ -55,6 +55,7 @@ import { fetchIssuesByStatus } from "@/lib/fetchIssuesStatus";
 import { fetchIssueCounts } from "@/lib/fetchIssueCounts";
 import { fetchInspectionStats } from "@/lib/fetchInspectionStats";
 import { fetchFacilities } from "@/lib/fetchFacilities";
+import CustomIcons from "@/components/CustomIcons";
 // import { DateRangePicker } from "@/components/DateRangePicker";
 
 const lineChartConfig = {
@@ -382,11 +383,11 @@ const Page = () => {
               <Button
                 asChild
                 variant="outline"
-                className="border-[#D22779] text-[#D22779]"
+                className="border-[#D22779] text-[#D22779] rounded-lg"
                 size="xl"
               >
-                <span>
-                  <IoAdd className="h-5 w-5" /> Export Data
+                <span className="flex gap-2">
+                  <CustomIcons name="download" /> <span>Export Data</span>
                 </span>
               </Button>
             </div>

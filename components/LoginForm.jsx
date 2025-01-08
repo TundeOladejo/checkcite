@@ -8,6 +8,7 @@ import Image from "next/image";
 import { z } from "zod";
 import { toast } from "sonner";
 import { sendOtp } from "../lib/otp";
+import CustomIcons from "./CustomIcons";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -157,7 +158,7 @@ const LoginForm = () => {
                         onClick={() => setShowPassword((prev) => !prev)}
                         className="absolute inset-y-0 right-3 flex items-center text-sm text-black hover:underline"
                       >
-                        {showPassword ? <FiEyeOff /> : <FiEye />}
+                        {showPassword ? <CustomIcons name="eyeClose" size={24} /> : <CustomIcons name="eyeOpen" size={24} /> }
                       </button>
                     </div>
                   </FormControl>

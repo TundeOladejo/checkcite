@@ -15,6 +15,7 @@ import { db } from "@/lib/firebase";
 import { doc, getDocs, collection, updateDoc } from "firebase/firestore";
 import { formatTimeDifference } from "@/utils/formatTime";
 import { BsFillPhoneFill } from "react-icons/bs";
+import CustomIcons from "./CustomIcons";
 
 const NotificationPage = () => {
   const [userRole, setUserRole] = useState("");
@@ -121,10 +122,7 @@ const NotificationPage = () => {
           className="flex ml-auto h-8 w-8 border-none bg-transparent rounded-none p-1 shadow-none relative"
           aria-label="Toggle notifications"
         >
-          <Bell className="h-5 w-5 bg-none text-white md:text-black" />
-          {unreadNotifications.length > 0 && (
-            <span className="absolute top-0 right-0 h-2 w-2 bg-slate-100 md:bg-red-500 rounded-full" />
-          )}
+          {unreadNotifications.length > 0 ? <CustomIcons name="bellNotification" size={24} /> : <CustomIcons name="bell" size={18} />}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-full max-h-96 overflow-y-auto">

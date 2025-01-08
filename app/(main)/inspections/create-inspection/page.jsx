@@ -580,7 +580,7 @@ const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
   return (
     <section className="overflow-y-auto">
       <div className="flex flex-col gap-4 md:flex-row justify-between">
-        <div className="border-b md:border-b-0 min-w-0 flex gap-4 items-center justify-between">
+        <div className="border-b pb-6 md:pb-0 md:border-b-0 min-w-0 flex gap-4 items-center justify-between">
           <div className="md:hidden">
             <Button variant="outline" size="icon" onClick={() => router.back()}>
               <FiArrowLeft className="h-4 w-4" />
