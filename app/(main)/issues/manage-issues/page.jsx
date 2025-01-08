@@ -43,6 +43,7 @@ const Page = () => {
     { value: "swap-station", label: "Swap Station" },
     { value: "head-office", label: "Head Office" },
     { value: "cafe-one", label: "Cafe One" },
+    { value: "swap-shed", label: "Swap Shed" },
   ];
 
   const categories = [
