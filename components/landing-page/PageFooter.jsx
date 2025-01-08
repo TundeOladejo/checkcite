@@ -6,7 +6,7 @@ import { FaXTwitter } from "react-icons/fa6";
 
 const PageFooter = () => {
   return (
-    <footer className="container bg-white bg-opacity-60 py-4 px-2 md:px-8 mx-auto flex items-center justify-between border-t">
+    <footer className="container bg-white bg-opacity-60 py-4 px-4 md:px-8 mx-auto flex items-center justify-between border-t">
       <div>
         <Link href="/">
           <Image

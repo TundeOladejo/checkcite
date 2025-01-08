@@ -50,7 +50,7 @@ const qualities = [
 
 const UniqueProcess = () => {
   return (
-    <section className="container w-full mx-auto py-24 px-2 md:px-8">
+    <section className="container w-full mx-auto py-24 px-4 md:px-8">
       <div className="mx-auto max-w-2xl lg:max-w-7xl">
         <p className="mx-auto mt-2 w-full text-balance text-center text-4xl font-semibold tracking-tight text-gray-950 sm:text-5xl max-w-lg">
           Explore what makes checkCITE efficient

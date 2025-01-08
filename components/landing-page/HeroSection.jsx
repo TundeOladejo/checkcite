@@ -4,7 +4,7 @@ import Image from "next/image";
 
 const HeroSection = () => {
   return (
-    <div className="container w-full mx-auto mt-24 pt-12 md:mb-10 md:py-24 px-2 md:px-8 md:bg-no-repeat md:bg-right md:bg-[url('/checkHeroBg.svg')]">
+    <div className="container w-full mx-auto mt-24 pt-12 md:mb-10 md:py-24 px-4 md:px-8 md:bg-no-repeat md:bg-right md:bg-[url('/checkHeroBg.svg')]">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center md:pb-14">
         <div>
           <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-gray-900 leading-snug capitalize max-w-lg">Smarter Inspections, Seamless Operations, Better Results

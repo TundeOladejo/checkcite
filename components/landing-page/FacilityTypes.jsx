@@ -49,7 +49,7 @@ const FacilityTypes = () => {
   };
 
   return (
-    <section className="container w-full mx-auto py-24 px-2 md:px-8 bg-[#333333]">
+    <section className="container w-full mx-auto py-24 px-4 md:px-8 bg-[#333333]">
       <p className="mx-auto mt-2 pb-8 w-full text-balance text-center text-4xl font-semibold tracking-tight text-white sm:text-5xl max-w-lg">
         Built to support a range of facility types
       </p>

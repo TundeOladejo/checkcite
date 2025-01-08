@@ -27,7 +27,7 @@ const services = [
 
 const StepsSection = () => {
   return (
-    <div className="bg-white px-2 mb:px-8 py-4">
+    <div className="bg-white px-4 mb:px-8 py-4">
       <div className="mx-auto max-w-5xl lg:px-8 py-8 md:pt-16">
         <p className="mx-auto mt-2 pb-16 w-full text-balance text-center text-4xl font-semibold tracking-tight sm:text-5xl max-w-lg">
           Using checkCITE is as easy as 1-2-3

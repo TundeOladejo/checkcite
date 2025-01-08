@@ -25,7 +25,7 @@ const services = [
 
 const OurServices = () => {
   return (
-    <section className="container bg-white px-2 md:px-8 py-4">
+    <section className="container bg-white px-4 md:px-8 py-4">
       <div className="mx-auto max-w-5xl px-6 md:px-8 py-8 md:py-16 bg-[#D22779] rounded-[64px]">
         <div className="mx-auto grid grid-cols-1 gap-x-8 gap-y-8 md:gap-y-16 md:mx-0 md:max-w-none md:grid-cols-3">
           {services.map((service, index) => (

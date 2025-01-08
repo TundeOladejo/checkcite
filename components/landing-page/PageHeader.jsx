@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 const PageHeader = ({ showNav }) => {
   return (
     <header className="fixed top-0 w-full z-50 backdrop-blur-md">
-      <div className="container bg-white bg-opacity-60 py-4 px-2 md:px-8 mx-auto flex items-center justify-between">
+      <div className="container bg-white bg-opacity-60 py-4 px-4 md:px-8 mx-auto flex items-center justify-between">
         <div>
           <Link href="/">
             <Image
