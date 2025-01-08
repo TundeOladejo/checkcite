@@ -173,10 +173,10 @@ const EditDataModal = ({
                       <PopoverTrigger asChild>
                         <Button
                           variant="outline"
-                          className="w-full h-12 justify-start text-sm"
+                          className="w-full h-auto justify-start text-sm"
                         >
                           {selectedOptions.length > 0 ? (
-                            <div className="flex gap-1">
+                            <div className="flex flex-wrap gap-1">
                               {selectedOptions.slice(0, 2).map((value) => (
                                 <span
                                   key={value}
