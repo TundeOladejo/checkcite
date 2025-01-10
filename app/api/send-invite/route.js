@@ -8,7 +8,7 @@ const auth = admin.auth();
 export async function POST(req) {
   try {
     const body = await req.json();
-    const { email, role, facilities } = body;
+    const { email, role, facilities, organizationId } = body;
 
     const password = generatePassword();
 
@@ -24,6 +24,7 @@ export async function POST(req) {
       role: role,
       facilities: facilities,
       userId: userRecord.uid,
+      organizationId: organizationId,
       createdAt: new Date(),
     });
 
@@ -145,3 +146,4 @@ function generatePassword() {
   }
   return password;
 }
+

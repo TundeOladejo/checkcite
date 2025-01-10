@@ -20,7 +20,16 @@ import TableComponent from "@/components/TableComponent";
 import AddDataModal from "@/components/modal/AddDataModal";
 import AddDataConfigs from "@/components/input-configs/AddDataConfigs";
 import { db } from "@/lib/firebase";
-import { collection, addDoc, getDocs, doc, deleteDoc, updateDoc } from "firebase/firestore";
+import {
+  collection,
+  addDoc,
+  getDocs,
+  doc,
+  deleteDoc,
+  updateDoc,
+} from "firebase/firestore";
+import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
+import { fetchFacilities } from "@/lib/fetchFacilities";
 
 const tableConfigs = {
   facilities: [
@@ -53,22 +62,14 @@ const Page = () => {
   const filterByOptions = [
     { value: "active", label: "Active" },
     { value: "inactive", label: "Inactive" },
-    { value: "maintenance", label: "Maintenance" }
+    { value: "maintenance", label: "Maintenance" },
   ];
-
-  const fetchFacilities = async () => {
-    const querySnapshot = await getDocs(collection(db, "facilities"));
-    const fetchedFacilities = querySnapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    }));
-    setFacilities(fetchedFacilities);
-  };
 
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
-      await fetchFacilities();
+      const fetchedFacilities = await fetchFacilities();
+      setFacilities(fetchedFacilities);
       setLoading(false);
     };
     fetchData();
@@ -78,26 +79,35 @@ const Page = () => {
   const handleTypeChange = (type) => setSelectedType(type);
 
   const filteredData = {
-    facilities: facilities.filter(
-      (facility) =>
-        facility.facilityName
-          .toLowerCase()
-          .includes(searchTerm.toLowerCase()) ||
-        facility.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        facility.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        facility.status.toLowerCase().includes(searchTerm.toLowerCase())
-    )
-    .filter((facility) => !selectedType || facility.status === selectedType)
+    facilities: facilities
+      .filter(
+        (facility) =>
+          facility.facilityName
+            .toLowerCase()
+            .includes(searchTerm.toLowerCase()) ||
+          facility.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          facility.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          facility.status.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+      .filter((facility) => !selectedType || facility.status === selectedType),
   };
 
   const handleAddFacility = async (facilityData) => {
-    await addDoc(collection(db, "facilities"), facilityData);
-    fetchFacilities();
+    const organizationId = await fetchOrganizationId();
+    const facilityWithOrgId = { ...facilityData, organizationId };
+    try {
+      await addDoc(collection(db, "facilities"), facilityWithOrgId);
+      toast.success("Record added successfully.");
+      await fetchFacilities();
+    } catch(error) {
+      console.error(error);
+      toast.error("Failed to add facility. Please try again.");
+    }
   };
 
   const handleUpdate = async (updatedData) => {
     if (!updatedData || !updatedData.id) return;
-    const facilityRef = doc(db, 'facilities', updatedData.id);
+    const facilityRef = doc(db, "facilities", updatedData.id);
     try {
       // Update the document with the data from formData
       await updateDoc(facilityRef, updatedData);
@@ -107,7 +117,7 @@ const Page = () => {
       console.error("Error updating document:", error);
       toast.error("Failed to update facility. Please try again.");
     }
-  }
+  };
 
   const handleDelete = async (row) => {
     const docRef = doc(db, "facilities", row.id); // Get the document reference using the row ID
@@ -205,12 +215,7 @@ const Page = () => {
             handleDelete={handleDelete}
             hasAction={true}
             emptyStatusIcon={
-              <Image
-                src="/noFacility.svg"
-                alt="Image"
-                width={56}
-                height={64}
-              />
+              <Image src="/noFacility.svg" alt="Image" width={56} height={64} />
             }
             emptyStatusTitle="You haven’t added facilities"
             emptyStatusDescription="All facilities you add can be seen and managed here."

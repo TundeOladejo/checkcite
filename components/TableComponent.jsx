@@ -333,7 +333,7 @@ export default function TableComponent({
                             {item.key === "id" ||
                             item.key === "schedule" ||
                             item.key === "dueDate" ||
-                            item.key === "score" || item.key === "role_name" || item.key === "users_num" || item.key === "created_on"
+                            item.key === "score" || item.key === "role_name" || item.key === "users_num" || item.key === "created_on" || item.key === "organizationName"
                               ? row[item.key]
                               : row[item.key].replace(/-/g, " ")}
                           </span>

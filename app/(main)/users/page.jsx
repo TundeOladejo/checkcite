@@ -22,6 +22,7 @@ import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
 import { db } from "@/lib/firebase";
 import { collection, getDocs, doc, deleteDoc, updateDoc } from "firebase/firestore";
 import { toast } from "sonner";
+import { fetchUsers } from "@/lib/fetchUsers";
 
 const tableConfigs = {
   users: [
@@ -48,6 +49,7 @@ const Page = () => {
   const [users, setUsers] = useState([]);
   const [userRole, setUserRole] = useState("");
   const { adminUserConfigs } = ActivityConfigs();
+  const [userOrganizationId, setOrganizationId] = useState("");
 
   useEffect(() => {
     const role = localStorage.getItem("userRole");
@@ -55,20 +57,30 @@ const Page = () => {
 
     const fetchData = async () => {
       setLoading(true);
-      await fetchUsers();
+      const usersData = await fetchUsers();
+      setUsers(usersData);
       setLoading(false);
     };
+
     fetchData();
   }, []);
 
-  const fetchUsers = async () => {
-    const querySnapshot = await getDocs(collection(db, "invites"));
-    const fetchedUsers = querySnapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    }));
-    setUsers(fetchedUsers);
-  };
+  // const fetchUsers = async () => {
+  //   try {
+  //     const orgId = await fetchOrganizationId()
+  //     const querySnapshot = await getDocs(collection(db, "invites"));
+  //     const fetchedUsers = querySnapshot.docs
+  //       .map((doc) => ({
+  //         id: doc.id,
+  //         ...doc.data(),
+  //       }))
+  //       .filter((user) => user.organizationId === orgId);
+  //     setUsers(fetchedUsers);
+  //   } catch (error) {
+  //     console.error("Error fetching users:", error);
+  //     toast.error("Failed to load users.");
+  //   }
+  // };
 
   const handleUpdate = async (updatedData) => {
     if (!updatedData || !updatedData.id) return;

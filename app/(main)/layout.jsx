@@ -39,6 +39,11 @@ const navLinks = [
     icon: <CustomIcons name="usersIcon" />,
     href: "/users",
   },
+  {
+    label: "Organizations",
+    icon: <CustomIcons name="usersIcon" />,
+    href: "/organizations",
+  },
 ];
 
 export default function Layout({ params, children }) {
@@ -58,21 +63,24 @@ export default function Layout({ params, children }) {
     if (storedUserRole) {
       setUserRole(storedUserRole);
 
-      // Directly update nav links based on stored role
       const filteredLinks = navLinks.filter((link) => {
-        if (storedUserRole === "admin") return true;
-        if (storedUserRole === "handler") return link.label === "Issues";
-        if (
-          (link.label === "Facilities" || link.label === "Locations") &&
-          storedUserRole !== "admin"
-        )
-          return false;
-        if (
-          (link.label === "Users" || link.label === "Dashboard") &&
-          storedUserRole === "inspector"
-        )
-          return false;
-        return true;
+        if (storedUserRole === "super_admin") {
+          // Super admin can only view Dashboard and Organizations
+          return link.label === "Dashboard" || link.label === "Organizations";
+        }
+        if (storedUserRole === "admin") {
+          // Admin has access to all except Organizations
+          return link.label !== "Organizations";
+        }
+        if (storedUserRole === "handler") {
+          // Handler only has access to Issues
+          return link.label === "Issues";
+        }
+        if (storedUserRole === "inspector") {
+          // Inspector access restrictions
+          return link.label !== "Users" && link.label !== "Dashboard";
+        }
+        return false; // Default deny access if role is unrecognized
       });
 
       setFilteredNavLinks(filteredLinks);

@@ -11,7 +11,11 @@ const AddDataConfigs = () => {
       try {
         // Fetch locations
         const fetchedLocations = await fetchLocations();
-        setLocations(fetchedLocations);
+        const locationsData = fetchedLocations.map(doc => ({
+          value: doc.id,
+          name: doc.address,
+        }));
+        setLocations(locationsData);
 
         // Get states and convert to array format
         const states = getStates();

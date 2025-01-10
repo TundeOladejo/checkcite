@@ -139,6 +139,18 @@ const Page = () => {
           // Generate a random password for the user
           const password = Math.random().toString(36).slice(-8);
 
+          // Retrieve the organizationId from localStorage
+          const data = localStorage.getItem("userData")
+          const userData = JSON.parse(data);
+          const organizationId = userData.organizationId;
+          if (!organizationId) {
+            toast.warning("Organization ID not found")
+            return NextResponse.json(
+              { error: "Organization ID not found" },
+              { status: 400 }
+            );
+          }
+
           // Send email using API route
           await fetch('/api/send-invite', {
             method: 'POST',
@@ -150,6 +162,7 @@ const Page = () => {
               password: password,
               role: invite.role,
               facilities: facilityDetails,
+              organizationId: organizationId
             }),
           });
         }

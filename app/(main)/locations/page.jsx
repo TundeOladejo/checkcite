@@ -21,6 +21,8 @@ import AddDataConfigs from "@/components/input-configs/AddDataConfigs";
 import { db } from "@/lib/firebase";
 import { collection, addDoc, getDocs, doc, deleteDoc, updateDoc } from "firebase/firestore";
 import { toast } from "sonner";
+import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
+import { fetchLocations } from "@/lib/fetchLocations";
 
 const tableConfigs = {
   locations: [
@@ -56,20 +58,11 @@ const Page = () => {
     // { value: "state", label: "State" },
   ];
 
-  // Fetch locations from Firestore
-  const fetchLocations = async () => {
-    const querySnapshot = await getDocs(collection(db, "locations"));
-    const fetchedLocations = querySnapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    }));
-    setLocations(fetchedLocations);
-  };
-
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
-      await fetchLocations();
+      const fetchedLocations = await fetchLocations();
+      setLocations(fetchedLocations);
       setLoading(false);
     };
     fetchData();
@@ -90,15 +83,18 @@ const Page = () => {
   const handleAddLocation = async (locationData) => {
     try {
       setIsSubmitting(true); // Set submitting state to true
+      const organizationId = await fetchOrganizationId(); // Fetch the organizationId
+      const locationWithOrgId = { ...locationData, organizationId }; // Include organizationId in location data
+
       if (isEditMode && selectedLocation) {
         // Edit existing location
-        const docRef = doc(db, "locations", selectedLocation.id); // Use selectedLocation.id instead of row.id
-        await updateDoc(docRef, locationData);
+        const docRef = doc(db, "locations", selectedLocation.id); // Use selectedLocation.id
+        await updateDoc(docRef, locationWithOrgId);
         setIsEditMode(false);
         setSelectedLocation(null);
       } else {
-        // Add new location
-        await addDoc(collection(db, "locations"), locationData);
+        // Add new location with organizationId
+        await addDoc(collection(db, "locations"), locationWithOrgId);
       }
       await fetchLocations(); // Refresh locations after adding/updating
     } catch (error) {
