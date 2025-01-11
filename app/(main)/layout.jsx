@@ -64,7 +64,7 @@ export default function Layout({ params, children }) {
       setUserRole(storedUserRole);
 
       const filteredLinks = navLinks.filter((link) => {
-        if (storedUserRole === "super_admin") {
+        if (storedUserRole === "super-admin") {
           // Super admin can only view Dashboard and Organizations
           return link.label === "Dashboard" || link.label === "Organizations";
         }
