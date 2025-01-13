@@ -100,7 +100,7 @@ const Page = () => {
     }))
   );
 
-  const [facility, setFacility] = useState()
+  const [facility, setFacility] = useState('')
 
   const [rowAssignees, setRowAssignees] = useState(
     Array.from({ length: categories.length }, () => ({
