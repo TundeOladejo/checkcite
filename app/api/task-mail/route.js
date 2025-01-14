@@ -25,23 +25,8 @@ export async function POST(req) {
     const start = startDate.toISOString().replace(/-|:|\.\d+/g, "");
     const end = endDate.toISOString().replace(/-|:|\.\d+/g, "");
 
-    const icsContent = `BEGIN:VCALENDAR
-                        VERSION:2.0
-                        CALSCALE:GREGORIAN
-                        BEGIN:VEVENT
-                        DTSTART:${start}
-                        DTEND:${end}
-                        SUMMARY:${eventName}
-                        DESCRIPTION:${eventDescription}
-                        STATUS:CONFIRMED
-                        SEQUENCE:0
-                        BEGIN:VALARM
-                        TRIGGER:-PT15M
-                        DESCRIPTION:Reminder
-                        ACTION:DISPLAY
-                        END:VALARM
-                        END:VEVENT
-                        END:VCALENDAR`;
+    const icsContent = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nCALSCALE:GREGORIAN\r\nBEGIN:VEVENT\r\nDTSTART:${start}\r\nDTEND:${end}\r\nSUMMARY:${eventName}\r\nDESCRIPTION:${eventDescription}\r\nSTATUS:CONFIRMED\r\nSEQUENCE:0\r\nBEGIN:VALARM\r\nTRIGGER:-PT15M\r\nDESCRIPTION:Reminder\r\nACTION:DISPLAY\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR`;
+
 
       const calendarAttachment = {
         filename: "reminder.ics",
@@ -78,10 +63,10 @@ export async function POST(req) {
                 <p>A new issue has been assigned to you.</p>
                 <p><strong>Due date: ${dueDate}</strong></p>
                 <hr>
-                <p><a href="cid:reminder.ics" download="reminder.ics" style="color: #D32879; text-decoration: none;">Add to Calendar</a></p>
+                <p><a href="data:text/calendar;base64,${Buffer.from(icsContent).toString('base64')}" download="reminder.ics">Add to Calendar</a></p>
                 <p>
                   <button style="background-color: #D32879; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">
-                    <a href="cid:reminder.ics" download="reminder.ics" style="color: white; text-decoration: none;">Add to Calendar</a>
+                    <a href="data:text/calendar;base64,${Buffer.from(icsContent).toString('base64')}" download="reminder.ics">Add to Calendar</a>
                   </button>
                 </p>
                 <p>Please log in to your portal to view the details.</p>
