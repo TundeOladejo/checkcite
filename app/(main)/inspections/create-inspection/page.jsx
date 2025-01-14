@@ -537,6 +537,7 @@ const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
         body: JSON.stringify({
           assignee: inspectionData.assignee.name,
           dueDate: inspectionData.schedule,
+          serialNumber: serialNumber
         }),
       });
 

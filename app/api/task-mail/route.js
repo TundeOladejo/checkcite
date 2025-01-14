@@ -28,11 +28,11 @@ export async function POST(req) {
     const icsContent = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nCALSCALE:GREGORIAN\r\nBEGIN:VEVENT\r\nDTSTART:${start}\r\nDTEND:${end}\r\nSUMMARY:${eventName}\r\nDESCRIPTION:${eventDescription}\r\nSTATUS:CONFIRMED\r\nSEQUENCE:0\r\nBEGIN:VALARM\r\nTRIGGER:-PT15M\r\nDESCRIPTION:Reminder\r\nACTION:DISPLAY\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR`;
 
 
-      const calendarAttachment = {
-        filename: "reminder.ics",
-        content: icsContent,
-        contentType: "text/calendar",
-      };
+    const calendarAttachment = {
+      filename: "reminder.ics",
+      content: icsContent,
+      contentType: "text/calendar",
+    };
 
     const mailOptions = {
       from: process.env.EMAIL_USERNAME,
