@@ -24,6 +24,7 @@ import {
   deleteDoc,
   doc
 } from "firebase/firestore";
+import { toast } from "sonner";
 
 const Page = () => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -109,12 +110,22 @@ const Page = () => {
   const handleDelete = async (row) => {
     try {
       const docRef = doc(db, "inspections", row.id);
-      await deleteDoc(docRef); // Delete the document from Firestore
-      await fetchInspectionsData(); // Refresh the list after deletion
+
+      // Delete the document from Firestore
+      await deleteDoc(docRef);
+
+      // Update the local state to remove the deleted inspection
+      setInspections((prevInspections) =>
+        prevInspections.filter((inspection) => inspection.id !== row.id)
+      );
+
+      toast.success("Record deleted successfully.");
     } catch (error) {
       console.error("Error deleting inspection:", error);
+      toast.error("Failed to delete inspection. Please try again.");
     }
   };
+
 
   const tableConfigs = {
     inspections: [

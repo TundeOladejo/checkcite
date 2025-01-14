@@ -92,13 +92,19 @@ const Page = () => {
         await updateDoc(docRef, locationWithOrgId);
         setIsEditMode(false);
         setSelectedLocation(null);
+        toast.success("Record updated successfully.");
       } else {
         // Add new location with organizationId
-        await addDoc(collection(db, "locations"), locationWithOrgId);
+        const docRef = await addDoc(collection(db, "locations"), locationWithOrgId);
+        const newLocation = { id: docRef.id, ...locationWithOrgId }; // Adding the new ID from Firestore
+
+        // Update local state with the new location
+        setLocations((prevLocations) => [...prevLocations, newLocation]);
+        toast.success("Record added successfully.");
       }
-      await fetchLocations(); // Refresh locations after adding/updating
     } catch (error) {
       console.error("Error adding/updating location:", error);
+      toast.error("There was an error adding/updating the location");
     } finally {
       setIsSubmitting(false); // Reset submitting state
     }
@@ -111,25 +117,35 @@ const Page = () => {
 
   const handleUpdate = async (updatedData) => {
     if (!updatedData || !updatedData.id) return;
+
     const locationRef = doc(db, 'locations', updatedData.id);
     try {
       setIsSubmitting(true);
-      // Update the document with the data from formData
+      // Update the document in Firestore
       await updateDoc(locationRef, updatedData);
+
+      // Update the local state immediately
+      setLocations((prevLocations) =>
+        prevLocations.map((location) =>
+          location.id === updatedData.id ? { ...location, ...updatedData } : location
+        )
+      );
       toast.success("Record updated successfully.");
-      await fetchLocations();
     } catch (error) {
       console.error("Error updating document:", error);
       toast.error("There was an error updating the record.");
     } finally {
       setIsSubmitting(false); // Reset submitting state
     }
-  }
+  };
 
   const handleDelete = async (row) => {
     const docRef = doc(db, "locations", row.id); // Get the document reference using the row ID
     await deleteDoc(docRef); // Delete the document from Firestore
-    fetchLocations(); // Refresh the locations after deletion
+    toast.success("Record deleted successfully.");
+
+    // Instead of fetching the data again, remove the deleted location from the state
+    setLocations((prevLocations) => prevLocations.filter((location) => location.id !== row.id));
   };
 
   return (

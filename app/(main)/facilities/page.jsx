@@ -95,12 +95,20 @@ const Page = () => {
   const handleAddFacility = async (facilityData) => {
     const organizationId = await fetchOrganizationId();
     const facilityWithOrgId = { ...facilityData, organizationId };
+
     try {
-      await addDoc(collection(db, "facilities"), facilityWithOrgId);
+      // Add the new facility to Firestore
+      const docRef = await addDoc(collection(db, "facilities"), facilityWithOrgId);
+
+      // Create a new facility object with the docRef ID
+      const newFacility = { ...facilityWithOrgId, id: docRef.id };
+
+      // Update the local state to include the new facility
+      setFacilities((prevFacilities) => [newFacility, ...prevFacilities]);
+
       toast.success("Record added successfully.");
-      await fetchFacilities();
-    } catch(error) {
-      console.error(error);
+    } catch (error) {
+      console.error("Error adding facility:", error);
       toast.error("Failed to add facility. Please try again.");
     }
   };
@@ -109,21 +117,40 @@ const Page = () => {
     if (!updatedData || !updatedData.id) return;
     const facilityRef = doc(db, "facilities", updatedData.id);
     try {
-      // Update the document with the data from formData
+      // Update the document with the data from updatedData
       await updateDoc(facilityRef, updatedData);
+
+      // Update the local state immediately after Firestore update
+      setFacilities((prevFacilities) =>
+        prevFacilities.map((facility) =>
+          facility.id === updatedData.id ? { ...facility, ...updatedData } : facility
+        )
+      );
       toast.success("Record updated successfully.");
-      await fetchFacilities();
     } catch (error) {
       console.error("Error updating document:", error);
       toast.error("Failed to update facility. Please try again.");
     }
   };
 
+
   const handleDelete = async (row) => {
     const docRef = doc(db, "facilities", row.id); // Get the document reference using the row ID
-    await deleteDoc(docRef); // Delete the document from Firestore
-    fetchFacilities(); // Refresh the facilities after deletion
+    try {
+      // Delete the document from Firestore
+      await deleteDoc(docRef);
+
+      // Update the local state by removing the deleted facility
+      setFacilities((prevFacilities) =>
+        prevFacilities.filter((facility) => facility.id !== row.id)
+      );
+      toast.success("Record deleted successfully.");
+    } catch (error) {
+      console.error("Error deleting document:", error);
+      toast.error("Failed to delete facility. Please try again.");
+    }
   };
+
 
   return (
     <section className="grid gap-6">
