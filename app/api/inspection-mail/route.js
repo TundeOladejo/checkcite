@@ -62,10 +62,10 @@ export async function POST(req) {
                 <p>A new inspection task has been assigned to you.</p>
                 <p><strong>Due date: ${dueDate}</strong></p>
                 <hr>
-                <p><a href="data:text/calendar;base64,${Buffer.from(icsContent).toString('base64')}" download="reminder.ics">Add to Calendar</a></p>
+                <p><a style="color: #D32879;" href="data:text/calendar;base64,${Buffer.from(icsContent).toString('base64')}" download="reminder.ics">Add to Calendar</a></p>
                 <p>
                   <button style="background-color: #D32879; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">
-                    <a href="data:text/calendar;base64,${Buffer.from(icsContent).toString('base64')}" download="reminder.ics">Add to Calendar</a>
+                    <a style="color: white;" href="data:text/calendar;base64,${Buffer.from(icsContent).toString('base64')}" download="reminder.ics">Add to Calendar</a>
                   </button>
                 </p>
                 <p>Please log in to your dashboard to view the details and start the inspection.</p>
