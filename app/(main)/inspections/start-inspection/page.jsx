@@ -384,14 +384,11 @@ const InspectionContent = () => {
       const usersFlaggedIssues = [];
       const issuesToCreate = [];
       const serialNumber = await getNextIssueSerialNumber();
-      console.log("serialNumber", serialNumber)
       const organizationId = await fetchOrganizationId();
 
       // Step 1: Filter matching escalations
       const matchingEscalations = escalationsData.filter((escalation) => {
         if (escalation.id !== inspectionDetails.type) return false;
-
-        console.log("inspectionDetails.type", inspectionDetails.type)
 
         return escalation.categoryData.some((category) => {
           if (category.category !== inspectionDetails.category) return false;
@@ -405,6 +402,7 @@ const InspectionContent = () => {
       });
 
       if (matchingEscalations.length === 0) {
+        toast.warning("No matching escalations found.")
         console.warn("No matching escalations found.");
         return;
       }
@@ -431,29 +429,27 @@ const InspectionContent = () => {
             );
 
             if (matchedIssues.length > 0) {
-              entry.user.forEach((user) => {
-                usersFlaggedIssues.push({
-                  user: user,
-                  flaggedIssues: matchedIssues,
-                });
+              usersFlaggedIssues.push({
+                user: entry.user,
+                flaggedIssues: matchedIssues,
+              });
 
-                issuesToCreate.push({
-                  facility: {
-                    name: inspectionDetails.facility.name,
-                    value: inspectionDetails.facility.value,
-                  },
-                  type: inspectionDetails.type,
-                  status: "pending",
-                  serialNumber: serialNumber,
-                  dueDate: dueDate.toISOString(),
-                  inspectionId,
-                  flaggedAt: new Date(),
-                  createdAt: new Date(),
-                  assignee: user,
-                  comments: incidentComments || "",
-                  flaggedIssues: matchedIssues,
-                  organizationId: organizationId,
-                });
+              issuesToCreate.push({
+                facility: {
+                  name: inspectionDetails.facility.name,
+                  value: inspectionDetails.facility.value,
+                },
+                type: inspectionDetails.type,
+                status: "pending",
+                serialNumber: serialNumber,
+                dueDate: dueDate.toISOString(),
+                inspectionId,
+                flaggedAt: new Date(),
+                createdAt: new Date(),
+                assignee: entry.user,
+                comments: incidentComments || "",
+                flaggedIssues: matchedIssues,
+                organizationId: organizationId,
               });
             }
           });
@@ -493,6 +489,7 @@ const InspectionContent = () => {
           toast.error("Failed to save issues. Please try again.");
         }
       } else {
+        toast.warning("No issues were generated from the flagged data.")
         console.warn("No issues were generated from the flagged data.");
       }
     } catch (error) {

@@ -16,6 +16,39 @@ export async function POST(req) {
     const body = await req.json();
     const { assignee, dueDate } = body;
 
+    const eventName = "New Inspection Task";
+    const eventDescription = "New task assigned for fixing.";
+    const startDate = new Date(dueDate); // Convert dueDate to a Date object
+    const endDate = new Date(startDate.getTime() + 60 * 60 * 1000); // 1-hour duration
+
+    // Format dates to iCalendar format
+    const start = startDate.toISOString().replace(/-|:|\.\d+/g, "");
+    const end = endDate.toISOString().replace(/-|:|\.\d+/g, "");
+
+    const icsContent = `BEGIN:VCALENDAR
+                        VERSION:2.0
+                        CALSCALE:GREGORIAN
+                        BEGIN:VEVENT
+                        DTSTART:${start}
+                        DTEND:${end}
+                        SUMMARY:${eventName}
+                        DESCRIPTION:${eventDescription}
+                        STATUS:CONFIRMED
+                        SEQUENCE:0
+                        BEGIN:VALARM
+                        TRIGGER:-PT15M
+                        DESCRIPTION:Reminder
+                        ACTION:DISPLAY
+                        END:VALARM
+                        END:VEVENT
+                        END:VCALENDAR`;
+
+      const calendarAttachment = {
+        filename: "reminder.ics",
+        content: icsContent,
+        contentType: "text/calendar",
+      };
+
     const mailOptions = {
       from: process.env.EMAIL_USERNAME,
       to: assignee,
@@ -24,21 +57,33 @@ export async function POST(req) {
             <div
         style="background-color: #FDE8F0; max-width: 600px; margin: 0 auto; font-family: Switzer, sans-serif; color: #231F20; padding-top: 40px">
         <div style="text-align: center; margin-bottom: 20px;">
-            <img src="${process.env.IMAGE_URL}/checkMail.png" width="70" height="75" alt="checkCITE's logo" style="display: block; margin: 0 auto;">
+            <img src="${
+              process.env.IMAGE_URL
+            }/checkMail.png" width="70" height="75" alt="checkCITE's logo" style="display: block; margin: 0 auto;">
         </div>
 
         <div style="max-width: 385px; margin: 0 auto; line-height: 1.6; font-size: 21px; padding-top: 20px">
             <div style="text-align: center; margin-bottom: 30px;">
-                <p style="margin: 0px;">Hi <strong style="color: #231F20; text-decoration: none; text-transform: capitalize">${assignee.split("@")[0]}</strong>,</p>
+                <p style="margin: 0px;">Hi <strong style="color: #231F20; text-decoration: none; text-transform: capitalize">${
+                  assignee.split("@")[0]
+                }</strong>,</p>
                 <p style="margin: 0px;">You’ve got a new task!</p>
             </div>
 
             <div
                 style="background-color: #ffffff; margin-top: 20px; padding: 15px; border-radius: 10px; font-size: 12px; text-align: center;">
-                <img src="${process.env.IMAGE_URL}/task.png" width="70" height="75" alt="task illustration" style="display: block; margin: 0 auto;">
+                <img src="${
+                  process.env.IMAGE_URL
+                }/task.png" width="70" height="75" alt="task illustration" style="display: block; margin: 0 auto;">
                 <p>A new issue has been assigned to you.</p>
                 <p><strong>Due date: ${dueDate}</strong></p>
                 <hr>
+                <p><a href="cid:reminder.ics" download="reminder.ics" style="color: #D32879; text-decoration: none;">Add to Calendar</a></p>
+                <p>
+                  <button style="background-color: #D32879; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">
+                    <a href="cid:reminder.ics" download="reminder.ics" style="color: white; text-decoration: none;">Add to Calendar</a>
+                  </button>
+                </p>
                 <p>Please log in to your portal to view the details.</p>
             </div>
 
@@ -48,11 +93,15 @@ export async function POST(req) {
                 <table style="width: 100%; padding-bottom: 10px; border-spacing: 5px;">
                     <tr>
                         <td style="width: 50%; font-size: 10px; background-color: black; color: white; border-radius: 10px; padding: 10px; text-align: center;">
-                            <img src="${process.env.IMAGE_URL}/appStore.png" width="32" height="29" alt="app store logo" style="display: block; margin: 0 auto;">
+                            <img src="${
+                              process.env.IMAGE_URL
+                            }/appStore.png" width="32" height="29" alt="app store logo" style="display: block; margin: 0 auto;">
                             <p>Download on the <br> <strong>App Store</strong></p>
                         </td>
                         <td style="width: 50%; font-size: 10px; background-color: black; color: white; border-radius: 10px; padding: 10px; text-align: center;">
-                            <img src="${process.env.IMAGE_URL}/googlePlay.png" width="32" height="29" alt="google play logo" style="display: block; margin: 0 auto;">
+                            <img src="${
+                              process.env.IMAGE_URL
+                            }/googlePlay.png" width="32" height="29" alt="google play logo" style="display: block; margin: 0 auto;">
                             <p>Available on <br> <strong>Google Play</strong></p>
                         </td>
                     </tr>
@@ -69,6 +118,7 @@ export async function POST(req) {
         </div>
     </div>
           `,
+          attachments: [calendarAttachment],
     };
 
     await transporter.sendMail(mailOptions);

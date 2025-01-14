@@ -23,7 +23,7 @@ import { collection, getDocs, updateDoc, doc } from "firebase/firestore";
 
 const tableConfigs = {
   issues: [
-    { key: "id", label: "Issue ID" },
+    { key: "serialNumber", label: "Issue ID" },
     { key: "facility", label: "Facility" },
     { key: "dueDate", label: "Due Date" },
     { key: "status", label: "Status" },
@@ -32,7 +32,7 @@ const tableConfigs = {
 
 const tableModalConfigs = {
   issuesFields: {
-    id: "id",
+    id: "serialNumber",
     dataFields: [
       { label: "Email", key: "assignees" },
       { label: "Due Date", key: "dueDate" },

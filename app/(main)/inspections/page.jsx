@@ -51,14 +51,6 @@ const Page = () => {
 
     try {
       let inspectionsList = await fetchInspections();
-      // const inspectionsCollection = collection(db, "inspections");
-      // const inspectionsQuery = query(inspectionsCollection, orderBy("schedule", "asc"));
-      // const inspectionsSnapshot = await getDocs(inspectionsQuery);
-      // let inspectionsList = inspectionsSnapshot.docs.map((doc) => ({
-      //   id: doc.id,
-      //   ...doc.data(),
-      // }));
-
       // Filter inspections if the user is an inspector
       if (role === "inspector") {
         inspectionsList = inspectionsList.filter(
