@@ -76,9 +76,13 @@ export default function Layout({ params, children }) {
           // Handler only has access to Issues
           return link.label === "Issues";
         }
+        if (storedUserRole === "supervisor") {
+          // Inspector access restrictions
+          return link.label !== "Organizations" && link.label !== "Locations" && link.label !== "Facilities";
+        }
         if (storedUserRole === "inspector") {
           // Inspector access restrictions
-          return link.label !== "Users" && link.label !== "Dashboard";
+          return link.label === "Inspections" || link.label === "Issues";
         }
         return false; // Default deny access if role is unrecognized
       });

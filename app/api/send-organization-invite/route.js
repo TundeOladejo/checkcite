@@ -76,9 +76,9 @@ export async function POST(req) {
                           email.split("@")[0]
                         }</strong>,
                 </p>
-                <p style="margin: 0px; font-size: 16px;">You’ve been added to CheckCITE as a <strong>${
+                <p style="margin: 0px; font-size: 16px;">You’ve been added to CheckCITE as a/an <strong>${
                   body.role
-                }</strong>. Accept your invitation to unlock access and begin collaborating!</p>
+                }</strong> for ${organizationName} . Accept your invitation to unlock access and begin collaborating!</p>
             </div>
 
             <div

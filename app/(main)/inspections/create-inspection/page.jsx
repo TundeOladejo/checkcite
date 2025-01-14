@@ -34,9 +34,12 @@ import {
   getDocs,
   setDoc,
   updateDoc,
+  orderBy,
+  limit
 } from "firebase/firestore";
 import { toast } from "sonner";
 import checklists from "@/components/QuestionsBank";
+import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 
 const formFields = [
   {
@@ -188,7 +191,13 @@ const CreateInspection = () => {
   useEffect(() => {
     const getFacilities = async () => {
       try {
-        const facilityData = await fetchFacilities();
+        const facilitiesData = await fetchFacilities();
+        const facilityData = facilitiesData.map(doc => ({
+          value: doc.id,
+          name: doc.facilityName,
+          type: doc.type,
+          location: doc.location
+        }));
         setFacilities(facilityData);
       } catch (error) {
         console.error("Error fetching facilities:", error);
@@ -421,25 +430,28 @@ const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
     return "queued";
   };
 
-  const getNextSerialNumber = async () => {
-    const counterRef = doc(
-      collection(db, "metadata"),
-      "inspectionSerialCounter"
-    );
-    const counterSnapshot = await getDoc(counterRef);
+  const getNextInspectionSerialNumber = async () => {
+    try {
+      const inspectionQuery = query(
+        collection(db, "inspections"),
+        orderBy("serialNumber", "desc"),
+        limit(1)
+      );
+      const snapshot = await getDocs(inspectionQuery);
 
-    let nextSerial = 1;
-    if (counterSnapshot.exists()) {
-      nextSerial = counterSnapshot.data().lastSerial + 1;
+      if (!snapshot.empty) {
+        const lastSerialNumber = snapshot.docs[0].data().serialNumber;
+        const numericPart = parseInt(lastSerialNumber.split('-')[1], 10);
+        const nextNumber = numericPart + 1;
+        return `INS-${String(nextNumber).padStart(3, '0')}`;
+      }
+
+      // Start from INS-001 if there are no documents
+      return "INS-001";
+    } catch (error) {
+      console.error("Error fetching serial number:", error);
+      throw new Error("Failed to generate serial number.");
     }
-
-    // Format as INS-001, INS-002, etc.
-    const formattedSerial = `INS-${String(nextSerial).padStart(3, "0")}`;
-
-    // Update the counter in Firestore
-    await setDoc(counterRef, { lastSerial: nextSerial });
-
-    return formattedSerial;
   };
 
   const handleSubmit = async (event) => {
@@ -454,26 +466,22 @@ const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
         (assignee) => assignee.value === formValues.assignee
       );
 
-      // Get current date for createdAt
+      const organizationId = await fetchOrganizationId();
       const createdAt = new Date();
-
-      // Determine the status based on the schedule and createdAt dates
       const status = determineStatus(formValues.schedule, createdAt);
-      // const serialNumber = await getNextSerialNumber();
+      const serialNumber = await getNextInspectionSerialNumber();  // Fetch next serial number
 
-      // Append filtered questions to the relevant entry type in entries
       const updatedEntries = {
         ...entries,
         ...(formValues.category === "full-audit"
           ? Object.keys(entries).reduce((acc, type) => {
-              // For each type in entries, filter questions of that type and map them
               acc[type] = [
                 ...(entries[type] || []),
                 ...filteredQuestions
-                  .filter((questionSet) => questionSet.type === type) // Filter by matching type
-                  .flatMap((questionSet) => questionSet.questions) // Flatten questions
+                  .filter((questionSet) => questionSet.type === type)
+                  .flatMap((questionSet) => questionSet.questions)
                   .map((question) => ({
-                    id: doc(collection(db, "inspections")).id, // Generate unique Firestore ID
+                    id: doc(collection(db, "inspections")).id,
                     question,
                     answerType: "Yes No",
                     type,
@@ -485,23 +493,22 @@ const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
               [formValues.category]: [
                 ...(entries[formValues.category] || []),
                 ...filteredQuestions.map((question) => ({
-                  id: doc(collection(db, "inspections")).id, // Generate unique Firestore ID
+                  id: doc(collection(db, "inspections")).id,
                   question,
                   answerType: "Yes No",
-                  type: formValues.category, // Use category type for non-full-audit
+                  type: formValues.category,
                 }))
               ]
             }
         )
       };
 
-      // Create the inspection data object
       const inspectionData = {
         facility: {
           name: selectedFacility ? selectedFacility.name : "",
           value: formValues.facility,
         },
-        type: type,
+        type: formValues.type,
         assignee: {
           id: formValues.assignee,
           name: selectedAssignee ? selectedAssignee.label : "",
@@ -510,19 +517,18 @@ const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
         category: formValues.category,
         status,
         createdAt,
+        serialNumber,  // Add the serial number to the data
         entries: updatedEntries,
+        organizationId: organizationId,
       };
 
-      // Add the inspection to Firestore
-
       if (createdDocExists) {
-        // Update existing inspection
-        const inspectionRef = doc(db, "inspections", inspectionId); // Get the document reference
-        await updateDoc(inspectionRef, inspectionData); // Update the document
+        const inspectionRef = doc(db, "inspections", inspectionId);
+        await updateDoc(inspectionRef, inspectionData);
       } else {
-        // Create a new inspection
         await addDoc(collection(db, "inspections"), inspectionData);
       }
+
       await fetch("/api/inspection-mail", {
         method: "POST",
         headers: {

@@ -6,11 +6,15 @@ import {
   doc,
   collection,
   getDoc,
+  getDocs,
   setDoc,
   addDoc,
   deleteDoc,
   updateDoc,
   writeBatch,
+  limit,
+  query,
+  orderBy
 } from "firebase/firestore";
 import {
   Accordion,
@@ -29,6 +33,7 @@ import { toast } from "sonner";
 import AssignTaskModal from "@/components/modal/AssignTaskModal";
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { fetchEscalations } from "@/lib/fetchEscalations";
+import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 
 const Page = () => {
   return (
@@ -57,6 +62,7 @@ const InspectionContent = () => {
   const [progress, setProgress] = useState({});
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [assignedEmails, setAssignedEmails] = useState({});
+  const [serialNumber, setSerialNumber] = useState("");
   const [category, setCategory] = useState("");
   const [comment, setComment] = useState("");
   const [incidentComments, setIncidentComments] = useState([]);
@@ -173,6 +179,30 @@ const InspectionContent = () => {
     });
   };
 
+  const getNextIssueSerialNumber = async () => {
+    try {
+      const issueQuery = query(
+        collection(db, "issues"),
+        orderBy("serialNumber", "desc"),
+        limit(1)
+      );
+      const snapshot = await getDocs(issueQuery);
+
+      if (!snapshot.empty) {
+        const lastSerialNumber = snapshot.docs[0].data().serialNumber;
+        const numericPart = parseInt(lastSerialNumber.split('-')[1], 10);
+        const nextNumber = numericPart + 1;
+        return `ESC-${String(nextNumber).padStart(3, '0')}`;
+      }
+
+      // Start from INS-001 if there are no documents
+      return "ESC-001";
+    } catch (error) {
+      console.error("Error fetching serial number:", error);
+      throw new Error("Failed to generate serial number.");
+    }
+  };
+
   const handleIncidentImageChange = (event) => {
     const files = event.target.files;
     if (files && files.length > 0) {
@@ -280,6 +310,7 @@ const InspectionContent = () => {
     try {
       const completedDocRef = doc(db, "completed-inspection", inspectionId);
       const inspectionDocRef = doc(db, "inspections", inspectionId);
+      const organizationId = await fetchOrganizationId();
 
       // Update answers with the provided checklist item
       const updatedAnswers = updatedChecklistItem
@@ -302,8 +333,11 @@ const InspectionContent = () => {
         category,
         comment,
         incidentComments,
+        serialNumber,
+        type: inspectionDetails.type,
         completedAt: new Date(),
         status: flaggedIssues.length > 0 ? "flagged" : "completed",
+        organizationId: organizationId
       };
 
       // Optimistically update local inspectionDetails state
@@ -349,10 +383,15 @@ const InspectionContent = () => {
 
       const usersFlaggedIssues = [];
       const issuesToCreate = [];
+      const serialNumber = await getNextIssueSerialNumber();
+      console.log("serialNumber", serialNumber)
+      const organizationId = await fetchOrganizationId();
 
       // Step 1: Filter matching escalations
       const matchingEscalations = escalationsData.filter((escalation) => {
         if (escalation.id !== inspectionDetails.type) return false;
+
+        console.log("inspectionDetails.type", inspectionDetails.type)
 
         return escalation.categoryData.some((category) => {
           if (category.category !== inspectionDetails.category) return false;
@@ -392,29 +431,34 @@ const InspectionContent = () => {
             );
 
             if (matchedIssues.length > 0) {
-              usersFlaggedIssues.push({
-                user: entry.user,
-                flaggedIssues: matchedIssues,
-              });
+              entry.user.forEach((user) => {
+                usersFlaggedIssues.push({
+                  user: user,
+                  flaggedIssues: matchedIssues,
+                });
 
-              issuesToCreate.push({
-                facility: {
-                  name: inspectionDetails.facility.name,
-                  value: inspectionDetails.facility.value,
-                },
-                type: inspectionDetails.type,
-                status: "pending",
-                dueDate: dueDate.toISOString(),
-                inspectionId,
-                flaggedAt: new Date(),
-                createdAt: new Date(),
-                assignee: entry.user,
-                comments: incidentComments || "",
-                flaggedIssues: matchedIssues,
+                issuesToCreate.push({
+                  facility: {
+                    name: inspectionDetails.facility.name,
+                    value: inspectionDetails.facility.value,
+                  },
+                  type: inspectionDetails.type,
+                  status: "pending",
+                  serialNumber: serialNumber,
+                  dueDate: dueDate.toISOString(),
+                  inspectionId,
+                  flaggedAt: new Date(),
+                  createdAt: new Date(),
+                  assignee: user,
+                  comments: incidentComments || "",
+                  flaggedIssues: matchedIssues,
+                  organizationId: organizationId,
+                });
               });
             }
           });
         });
+
       });
 
       // Step 3: Save issues to the database

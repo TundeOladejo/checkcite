@@ -453,7 +453,7 @@ const IssueAssignment = ({
                 Save
               </Button>
 
-              {facilityType === facility ? <div className="my-4">
+              {facilityType && (<div className="my-4">
                   <h4 className="text-lg font-semibold">Overview</h4>
                   {categoryData[index].savedEntries.map((entry, idx) => (
                     <div key={idx} className="border rounded-md p-2 mt-2">
@@ -556,7 +556,7 @@ const IssueAssignment = ({
                       </div>
                     </div>
                   ))}
-                </div> : null}
+                </div>)}
             </AccordionContent>
           </AccordionItem>
         ))}

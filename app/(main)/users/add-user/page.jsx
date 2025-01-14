@@ -177,7 +177,10 @@ const Page = () => {
       }
     } else {
       console.log('Validation errors:', errors);
+      setLoading(false);
     }
+
+    setLoading(false);
   };
 
 
@@ -185,7 +188,13 @@ const Page = () => {
     const loadData = async () => {
       try {
         const fetchedFacilities = await fetchFacilities();
-        setFacilities(fetchedFacilities);
+        const facilityData = fetchedFacilities.map(doc => ({
+          value: doc.id,
+          name: doc.facilityName,
+          type: doc.type,
+          location: doc.location
+        }));
+        setFacilities(facilityData);
       } catch (error) {
         console.error("Error loading data", error);
       }

@@ -18,15 +18,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
 import { db } from "@/lib/firebase";
+import { fetchInspections } from "@/lib/fetchInspections";
 import {
-  collection,
-  getDocs,
-  query,
-  where,
   updateDoc,
   deleteDoc,
-  doc,
-  orderBy
+  doc
 } from "firebase/firestore";
 
 const Page = () => {
@@ -47,20 +43,21 @@ const Page = () => {
     { value: "completed", label: "Completed" },
   ];
 
-  const fetchInspections = async () => {
+  const fetchInspectionsData = async () => {
     const role = localStorage.getItem("userRole");
     const email = localStorage.getItem("userEmail");
     setUserRole(role);
     setUserEmail(email);
 
     try {
-      const inspectionsCollection = collection(db, "inspections");
-      const inspectionsQuery = query(inspectionsCollection, orderBy("schedule", "asc"));
-      const inspectionsSnapshot = await getDocs(inspectionsQuery);
-      let inspectionsList = inspectionsSnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      }));
+      let inspectionsList = await fetchInspections();
+      // const inspectionsCollection = collection(db, "inspections");
+      // const inspectionsQuery = query(inspectionsCollection, orderBy("schedule", "asc"));
+      // const inspectionsSnapshot = await getDocs(inspectionsQuery);
+      // let inspectionsList = inspectionsSnapshot.docs.map((doc) => ({
+      //   id: doc.id,
+      //   ...doc.data(),
+      // }));
 
       // Filter inspections if the user is an inspector
       if (role === "inspector") {
@@ -110,7 +107,7 @@ const Page = () => {
 
 
   useEffect(() => {
-    fetchInspections();
+    fetchInspectionsData();
   }, []); // Dependencies removed to avoid redundant fetch
 
 
@@ -121,7 +118,7 @@ const Page = () => {
     try {
       const docRef = doc(db, "inspections", row.id);
       await deleteDoc(docRef); // Delete the document from Firestore
-      await fetchInspections(); // Refresh the list after deletion
+      await fetchInspectionsData(); // Refresh the list after deletion
     } catch (error) {
       console.error("Error deleting inspection:", error);
     }
@@ -129,7 +126,7 @@ const Page = () => {
 
   const tableConfigs = {
     inspections: [
-      { key: "id", label: "Inspection ID" },
+      { key: "serialNumber", label: "Inspection ID" },
       { key: "category", label: "Type" },
       ...(userRole == "inspector"
         ? [{ key: "facility", label: "Facility" }]
@@ -145,7 +142,7 @@ const Page = () => {
   const tableModalConfigs = {
     inspectionsFields: {
       title: "name.name",
-      id: "id",
+      id: "serialNumber",
       dataFields: [
         { label: "Type", key: "category" },
         ...(userRole == "inspector"

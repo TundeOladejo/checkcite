@@ -16,6 +16,7 @@ import { doc, getDocs, collection, updateDoc } from "firebase/firestore";
 import { formatTimeDifference } from "@/utils/formatTime";
 import { BsFillPhoneFill } from "react-icons/bs";
 import CustomIcons from "./CustomIcons";
+import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 
 const NotificationPage = () => {
   const [userRole, setUserRole] = useState("");
@@ -38,6 +39,7 @@ const NotificationPage = () => {
 
     try {
       // Fetch inspections
+      const orgId = await fetchOrganizationId()
       const inspectionsRef = collection(db, "inspections");
       const inspectionsSnapshot = await getDocs(inspectionsRef);
       let inspectionNotifications = inspectionsSnapshot.docs.map((doc) => ({
@@ -45,7 +47,7 @@ const NotificationPage = () => {
         ...doc.data(),
         type: "inspections",
         read: doc.data().read || false,
-      }));
+      })).filter((inspection) => inspection.organizationId === orgId);
 
       // Fetch issues
       const issuesRef = collection(db, "issues");
@@ -55,7 +57,7 @@ const NotificationPage = () => {
         ...doc.data(),
         type: "issues",
         read: doc.data().read || false,
-      }));
+      })).filter((inspection) => inspection.organizationId === orgId);
 
       inspectionNotifications = inspectionNotifications.filter(
         (notification) => notification.assignee.name === email
@@ -168,7 +170,7 @@ const NotificationPage = () => {
                         <div className="flex flex-col font-normal">
                           <p>
                             You have a new task:{" "}
-                            <span className="font-bold">{notification.id}</span>
+                            <span className="font-bold">{notification.serialNumber}</span>
                           </p>
                           <p>
                             <span>
