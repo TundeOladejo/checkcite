@@ -165,7 +165,7 @@ const Page = () => {
               </Button>
             ) : (
               <div className="flex justify-between md:justify-end gap-4">
-                <Button asChild className="bg-[#D22779]" size="xl">
+                <Button id="tour1-step3" asChild className="bg-[#D22779]" size="xl">
                   <Link href="/users/add-user">
                     <IoAdd className="h-5 w-5" /> Add User
                   </Link>

@@ -272,6 +272,8 @@ const AssignTaskModal = ({
         inspectionId: inspectionDetails.inspectionId,
         status, // Use the dynamically determined status
         type: inspectionDetails.type,
+        serialNumber: inspectionDetails.serialNumber,
+        organizationId: inspectionDetails.organizationId,
         resolvedAt: new Date(),
       });
 

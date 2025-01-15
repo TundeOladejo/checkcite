@@ -56,6 +56,7 @@ import { fetchIssueCounts } from "@/lib/fetchIssueCounts";
 import { fetchInspectionStats } from "@/lib/fetchInspectionStats";
 import { fetchFacilities } from "@/lib/fetchFacilities";
 import CustomIcons from "@/components/CustomIcons";
+import { useNextStep } from 'nextstepjs';
 // import { DateRangePicker } from "@/components/DateRangePicker";
 
 const lineChartConfig = {
@@ -88,6 +89,7 @@ const Page = () => {
   const [facilityTypes, setFacilityTypes] = useState([]);
   const [percentageChanges, setPercentageChanges] = useState([]);
   const [selectedPeriod, setSelectedPeriod] = useState("monthly");
+  const { startNextStep, closeNextStep, currentTour, currentStep, setCurrentStep, isNextStepVisible } = useNextStep();
 
   useEffect(() => {
     const fetchData = async () => {
@@ -137,6 +139,10 @@ const Page = () => {
 
     fetchFacilitiesData();
   }, []);
+
+  // useEffect(() => {
+  //   startNextStep("firsttour");
+  // }, []);
 
   const mappedFacilities = facilities.map(facility => ({
     value: facility.value,

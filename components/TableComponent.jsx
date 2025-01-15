@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/dialog";
 import AssignTaskModal from "./modal/AssignTaskModal";
 import ViewIssueModal from "./modal/ViewIssueModal";
+import ReportModal from "./modal/ReportModal";
 
 // Utility function to generate a random color
 const getRandomColor = () => {
@@ -80,6 +81,7 @@ export default function TableComponent({
   userRole,
   isSingleFacility,
   isIssueTable = false,
+  isReportTable = false,
   hasPagination = true,
   isInspectionTable = false,
 }) {
@@ -88,6 +90,7 @@ export default function TableComponent({
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [viewIssueModalOpen, setViewIssueModalOpen] = useState(false);
   const [showAssignTaskModal, setShowAssignTaskModal] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null);
   const [selectedRowIssueFacility, setSelectedRowIssueFacility] =
     useState(null);
@@ -144,6 +147,13 @@ export default function TableComponent({
     setSelectedRowIssueDueDate(issueDueDate);
     setInspectionId(inspectionId);
     setShowAssignTaskModal(true);
+  };
+
+  const viewReport = (row, issueFacility, inspectionId) => {
+    setSelectedRow(row);
+    setSelectedRowIssueFacility(issueFacility);
+    setInspectionId(inspectionId);
+    setShowReportModal(true);
   };
 
   const handleEdit = (row) => {
@@ -253,6 +263,12 @@ export default function TableComponent({
                             )
                           : userRole !== "vendor" && isInspectionTable
                           ? handleViewInspection(row.id)
+                          : userRole !== "vendor" && isReportTable
+                          ? viewReport(
+                              row.id,
+                              row.facility.name,
+                              row.inspectionId
+                            )
                           : handleViewDetails(row);
                       }
                     }}
@@ -333,7 +349,13 @@ export default function TableComponent({
                             {item.key === "id" ||
                             item.key === "schedule" ||
                             item.key === "dueDate" ||
-                            item.key === "score" || item.key === "role_name" || item.key === "users_num" || item.key === "created_on" || item.key === "organizationName" || item.key === "serialNumber"
+                            item.key === "score" ||
+                            item.key === "role_name" ||
+                            item.key === "users_num" ||
+                            item.key === "created_on" ||
+                            item.key === "organizationName" ||
+                            item.key === "serialNumber" ||
+                            item.key === "reportedAt"
                               ? row[item.key]
                               : row[item.key].replace(/-/g, " ")}
                           </span>
@@ -476,6 +498,14 @@ export default function TableComponent({
         setShowAssignTaskModal={setShowAssignTaskModal}
         issueFacility={selectedRowIssueFacility}
         issueDueDate={selectedRowIssueDueDate}
+        inspectionId={inspectionId}
+      />
+
+      <ReportModal
+        rowId={selectedRow}
+        open={showReportModal}
+        setShowReportModal={setShowReportModal}
+        issueFacility={selectedRowIssueFacility}
         inspectionId={inspectionId}
       />
 

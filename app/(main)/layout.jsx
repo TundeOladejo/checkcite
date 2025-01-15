@@ -6,43 +6,55 @@ import MainHeader from "@/components/MainHeader";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import CustomIcons from "@/components/CustomIcons";
-// import { useNotification } from "../../lib/useNotification";
 
 const navLinks = [
   {
     label: "Dashboard",
     icon: <CustomIcons name="dashboard" />,
     href: "/dashboard",
+    id: ""
   },
   {
     label: "Inspections",
     icon: <CustomIcons name="inspections" />,
     href: "/inspections",
+    id: ""
   },
   {
     label: "Facilities",
     icon: <CustomIcons name="facilityIcon" />,
     href: "/facilities",
+    id: ""
   },
   {
     label: "Locations",
     icon: <CustomIcons name="locationIcon" />,
     href: "/locations",
+    id: ""
   },
   {
     label: "Issues",
     icon: <CustomIcons name="issues"/>,
     href: "/issues",
+    id: ""
+  },
+  {
+    label: "Incidents",
+    icon: <CustomIcons name="issues"/>,
+    href: "/incidents",
+    id: ""
   },
   {
     label: "Users",
     icon: <CustomIcons name="usersIcon" />,
     href: "/users",
+    id: "tour1-step2"
   },
   {
     label: "Organizations",
     icon: <CustomIcons name="usersIcon" />,
     href: "/organizations",
+    id: ""
   },
 ];
 
@@ -129,6 +141,7 @@ export default function Layout({ params, children }) {
               <div className="grid gap-4">
                 {filteredNavLinks.map((item, index) => (
                   <Link
+                  id={item.id}
                     key={index}
                     href={item.href}
                     className={`${
@@ -147,7 +160,7 @@ export default function Layout({ params, children }) {
         </div>
       </div>
       <div className="flex flex-col">
-        <MainHeader data={filteredNavLinks} />
+      <MainHeader data={filteredNavLinks} />
         <main className="container mx-auto h-[calc(100vh-60px)]">
           <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 overflow-auto h-5/6 md:h-full">
             {children}

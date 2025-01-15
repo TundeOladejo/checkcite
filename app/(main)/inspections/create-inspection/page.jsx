@@ -508,7 +508,7 @@ const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
           name: selectedFacility ? selectedFacility.name : "",
           value: formValues.facility,
         },
-        type: formValues.type,
+        type: type,
         assignee: {
           id: formValues.assignee,
           name: selectedAssignee ? selectedAssignee.label : "",

@@ -205,7 +205,7 @@ const Page = () => {
 
   return (
     <section className="overflow-y-auto">
-      <div className="flex flex-col gap-4 md:flex-row justify-between">
+      <div id="tour1-step4" className="flex flex-col gap-4 md:flex-row justify-between">
         <div className="border-b md:border-b-0 pb-5 min-w-0 flex gap-4 items-center justify-between">
           <div className="md:hidden">
             <Button variant="outline" size="icon" onClick={() => router.back()}>
