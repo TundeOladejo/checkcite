@@ -87,7 +87,7 @@ const InspectionContent = () => {
     const fetchData = async () => {
       const fetchedUsers = await fetchUsers();
       const filteredUsers = fetchedUsers.filter(
-        (user) => user.role === "admin" || user.role === "supervisor"
+        (user) => user.role === "supervisor"
       );
       const usersData = filteredUsers.map((doc) => ({
         value: doc.email,
