@@ -6,55 +6,66 @@ import MainHeader from "@/components/MainHeader";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import CustomIcons from "@/components/CustomIcons";
+import { Button } from "@/components/ui/button";
+import { CircleHelp } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useNextStep } from 'nextstepjs';
 
 const navLinks = [
   {
     label: "Dashboard",
     icon: <CustomIcons name="dashboard" />,
     href: "/dashboard",
-    id: ""
+    id: "",
   },
   {
     label: "Inspections",
     icon: <CustomIcons name="inspections" />,
     href: "/inspections",
-    id: ""
+    id: "",
   },
   {
     label: "Facilities",
     icon: <CustomIcons name="facilityIcon" />,
     href: "/facilities",
-    id: ""
+    id: "tour1-step7",
   },
   {
     label: "Locations",
     icon: <CustomIcons name="locationIcon" />,
     href: "/locations",
-    id: ""
+    id: "tour1-step5",
   },
   {
     label: "Issues",
-    icon: <CustomIcons name="issues"/>,
+    icon: <CustomIcons name="issues" />,
     href: "/issues",
-    id: ""
+    id: "tour1-step9",
   },
   {
     label: "Incidents",
-    icon: <CustomIcons name="issues"/>,
+    icon: <CustomIcons name="issues" />,
     href: "/incidents",
-    id: ""
+    id: "",
   },
   {
     label: "Users",
     icon: <CustomIcons name="usersIcon" />,
     href: "/users",
-    id: "tour1-step2"
+    id: "tour1-step2",
   },
   {
     label: "Organizations",
     icon: <CustomIcons name="usersIcon" />,
     href: "/organizations",
-    id: ""
+    id: "",
   },
 ];
 
@@ -63,6 +74,7 @@ export default function Layout({ params, children }) {
   const [userRole, setUserRole] = useState("");
   const [userEmail, setUserEmail] = useState("");
   const [filteredNavLinks, setFilteredNavLinks] = useState(navLinks);
+  const { startNextStep, closeNextStep, currentTour, currentStep, setCurrentStep, isNextStepVisible } = useNextStep();
 
   useEffect(() => {
     const storedUserRole = localStorage.getItem("userRole");
@@ -90,7 +102,11 @@ export default function Layout({ params, children }) {
         }
         if (storedUserRole === "supervisor") {
           // Inspector access restrictions
-          return link.label !== "Organizations" && link.label !== "Locations" && link.label !== "Facilities";
+          return (
+            link.label !== "Organizations" &&
+            link.label !== "Locations" &&
+            link.label !== "Facilities"
+          );
         }
         if (storedUserRole === "inspector") {
           // Inspector access restrictions
@@ -116,6 +132,10 @@ export default function Layout({ params, children }) {
     }
   }, []);
 
+  const startTour = () => {
+    startNextStep("firsttour");
+  };
+
   // useNotification(userEmail);
   if (!filteredNavLinks.length) return null;
 
@@ -137,11 +157,11 @@ export default function Layout({ params, children }) {
             <p className="p-6 font-semibold text-[#AAB1B8] text-sm">
               Main Menu
             </p>
-            <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
+            <nav className="flex flex-col justify-between px-2 text-sm font-medium lg:px-4">
               <div className="grid gap-4">
                 {filteredNavLinks.map((item, index) => (
                   <Link
-                  id={item.id}
+                    id={item.id}
                     key={index}
                     href={item.href}
                     className={`${
@@ -155,12 +175,37 @@ export default function Layout({ params, children }) {
                   </Link>
                 ))}
               </div>
+              {/* Separate the button from the main nav items */}
+              <div className="mt-8 pt-4 border-t px-6">
+                {/* <Button variant="ghost" className="w-full">
+                  <CircleHelp/> Help
+                </Button> */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="w-full">
+                      {" "}
+                      <CircleHelp /> Help
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-56">
+                    <DropdownMenuLabel>
+                      <Button
+                        variant="ghost"
+                        className="w-full"
+                        onClick={startTour}
+                      >
+                        Tour Guide
+                      </Button>
+                    </DropdownMenuLabel>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </nav>
           </div>
         </div>
       </div>
       <div className="flex flex-col">
-      <MainHeader data={filteredNavLinks} />
+        <MainHeader data={filteredNavLinks} />
         <main className="container mx-auto h-[calc(100vh-60px)]">
           <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 overflow-auto h-5/6 md:h-full">
             {children}

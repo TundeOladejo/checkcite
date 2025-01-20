@@ -378,7 +378,7 @@ const Page = () => {
     <section>
       <div className="container">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
-          <div className="md:col-span-2">
+          <div id="tour1-step11" className="md:col-span-2">
             <Label className="text-lg font-bold">Facility Type</Label>
             <Select
               value={selectedFacility.value}
@@ -407,6 +407,7 @@ const Page = () => {
           <div className="">
             <div className="flex justify-between md:justify-end gap-4">
               <Button
+              id="tour1-step12"
                 className="bg-[#D22779]"
                 size="xl"
                 onClick={saveEscalations}

@@ -169,6 +169,7 @@ const Page = () => {
               onSubmit={handleAddLocation}
               prepopulatedData={selectedLocation} // Prepopulate modal with selected data
               isSubmitting={isSubmitting} // Pass submitting state to the modal
+              triggerId={"tour1-step6"}
             />
           </div>
         </div>

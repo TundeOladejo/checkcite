@@ -31,25 +31,12 @@ import {
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { FaCaretDown, FaCaretUp } from "react-icons/fa";
-
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { IoAdd } from "react-icons/io5";
 import { Badge } from "@/components/ui/badge";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { db } from "@/lib/firebase";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, getDocs, doc, getDoc, setDoc } from "firebase/firestore";
 import { fetchScores } from "@/lib/fetchScores";
 import { fetchIssuesByStatus } from "@/lib/fetchIssuesStatus";
 import { fetchIssueCounts } from "@/lib/fetchIssueCounts";
@@ -90,6 +77,8 @@ const Page = () => {
   const [percentageChanges, setPercentageChanges] = useState([]);
   const [selectedPeriod, setSelectedPeriod] = useState("monthly");
   const { startNextStep, closeNextStep, currentTour, currentStep, setCurrentStep, isNextStepVisible } = useNextStep();
+  const [isTourCompleted, setIsTourCompleted] = useState(false);
+  const [userId, setUserId] = useState("")
 
   useEffect(() => {
     const fetchData = async () => {
@@ -103,6 +92,37 @@ const Page = () => {
       }
     };
     fetchData();
+  }, []);
+
+  useEffect(() => {
+    const initializeTour = async () => {
+      try {
+        const data = localStorage.getItem("userData");
+        const userData = JSON.parse(data);
+        const dataId = userData.userId;
+        const dataUserRole = userData.role
+        setUserId(dataId);
+
+        if (!dataId) {
+          console.warn("User ID not found in localStorage");
+          return;
+        }
+
+        const userDocRef = doc(db, "tour-guide", dataId);
+        const userDoc = await getDoc(userDocRef);
+        // if(dataUserRole === "admin") {
+          if (userDoc.exists() && userDoc.data().tourCompleted) {
+            setIsTourCompleted(true); // Tour was already completed
+          } else {
+              startNextStep("firsttour");
+          }
+        // }
+      } catch (error) {
+        console.error("Error initializing tour:", error);
+      }
+    };
+
+    initializeTour();
   }, []);
 
   const handlePeriodChange = (period) => {
@@ -139,10 +159,6 @@ const Page = () => {
 
     fetchFacilitiesData();
   }, []);
-
-  // useEffect(() => {
-  //   startNextStep("firsttour");
-  // }, []);
 
   const mappedFacilities = facilities.map(facility => ({
     value: facility.value,

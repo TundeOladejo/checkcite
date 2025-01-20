@@ -128,9 +128,9 @@ const Page = () => {
 
         <div>
           {userRole === "admin" ? <div className="flex justify-between md:justify-end gap-4">
-            <Button asChild variant="outline" size="xl">
+            <Button id="tour1-step10" asChild variant="outline" size="xl">
               <Link href="/issues/manage-issues">
-                <HiOutlineCog6Tooth className="h-6 w-6" />
+                <HiOutlineCog6Tooth className="h-6 w-6" /> Manage Issues
               </Link>
             </Button>
           </div> : null}

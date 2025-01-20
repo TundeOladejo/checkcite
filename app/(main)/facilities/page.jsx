@@ -171,6 +171,7 @@ const Page = () => {
               dialogTitle="Add a facility"
               inputs={addFacilityConfigs}
               onSubmit={handleAddFacility}
+              triggerId={"tour1-step8"}
             />
           </div>
         </div>
