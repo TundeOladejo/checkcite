@@ -149,7 +149,7 @@ const Page = () => {
   };
 
   return (
-    <section className="grid gap-6">
+    <section id="tour1-step6" className="flex flex-col gap-6 h-full">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="md:col-span-2">
           <p className="text-xl font-semibold leading-6 text-gray-900">
@@ -169,7 +169,7 @@ const Page = () => {
               onSubmit={handleAddLocation}
               prepopulatedData={selectedLocation} // Prepopulate modal with selected data
               isSubmitting={isSubmitting} // Pass submitting state to the modal
-              triggerId={"tour1-step6"}
+              triggerId={""}
             />
           </div>
         </div>

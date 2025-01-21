@@ -29,7 +29,7 @@ const navLinks = [
     label: "Inspections",
     icon: <CustomIcons name="inspections" />,
     href: "/inspections",
-    id: "",
+    id: "tour2-step2",
   },
   {
     label: "Facilities",
@@ -133,7 +133,12 @@ export default function Layout({ params, children }) {
   }, []);
 
   const startTour = () => {
-    startNextStep("firsttour");
+    if(userRole === "admin") {
+      startNextStep("firsttour");
+    }
+    if(userRole === "inspector") {
+      startNextStep("inspector");
+    }
   };
 
   // useNotification(userEmail);

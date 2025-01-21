@@ -25,6 +25,7 @@ import {
   doc
 } from "firebase/firestore";
 import { toast } from "sonner";
+import { useNextStep } from 'nextstepjs';
 
 const Page = () => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -34,6 +35,9 @@ const Page = () => {
   const [userEmail, setUserEmail] = useState("");
   const [selectedType, setSelectedType] = useState(""); // State for selected type
   const { adminUserConfigs } = ActivityConfigs();
+  const { startNextStep, closeNextStep, currentTour, currentStep, setCurrentStep, isNextStepVisible } = useNextStep();
+  const [isTourCompleted, setIsTourCompleted] = useState(false);
+  const [userId, setUserId] = useState("")
 
   const filterByOptions = [
     { value: "pending", label: "Pending" },
@@ -102,6 +106,37 @@ const Page = () => {
   useEffect(() => {
     fetchInspectionsData();
   }, []); // Dependencies removed to avoid redundant fetch
+
+  useEffect(() => {
+      const initializeTour = async () => {
+        try {
+          const data = localStorage.getItem("userData");
+          const userData = JSON.parse(data);
+          const dataId = userData.userId;
+          const dataUserRole = userData.role
+          setUserId(dataId);
+  
+          if (!dataId) {
+            console.warn("User ID not found in localStorage");
+            return;
+          }
+  
+          const userDocRef = doc(db, "tour-guide", dataId);
+          const userDoc = await getDoc(userDocRef);
+          // if(dataUserRole === "inspector") {
+            if (userDoc.exists() && userDoc.data().tourCompleted) {
+              setIsTourCompleted(true); // Tour was already completed
+            } else {
+                startNextStep("inspector");
+            }
+          // }
+        } catch (error) {
+          console.error("Error initializing tour:", error);
+        }
+      };
+  
+      initializeTour();
+    }, []);
 
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
@@ -261,7 +296,7 @@ const Page = () => {
         </div>
       </div>
 
-      <div className="grid w-full grid-cols-1 mt-4 overflow-auto">
+      <div id="tour2-step3" className="grid h-full w-full grid-cols-1 mt-4 overflow-auto">
         {loading ? (
           <Skeleton className="w-full h-[400px] rounded" />
         ) : (

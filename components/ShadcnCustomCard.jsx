@@ -39,13 +39,20 @@ const ShadcnCustomCard = ({
 
         const tourDocRef = doc(db, "tour-guide", dataId);
         const tourDoc = await getDoc(tourDocRef);
-        // if(dataUserRole === "admin") {
+        if(dataUserRole === "admin") {
           if (tourDoc.exists() && tourDoc.data().tourCompleted) {
             startNextStep("firsttour");
           } else {
             startNextStep("firsttour");
           }
-        // }
+        }
+        if(dataUserRole === "inspector") {
+          if (tourDoc.exists() && tourDoc.data().tourCompleted) {
+            startNextStep("inspector");
+          } else {
+            startNextStep("inspector");
+          }
+        }
       } catch (error) {
         console.error("Error fetching tour data:", error);
       }
@@ -97,7 +104,7 @@ const ShadcnCustomCard = ({
 
   return (
     <section>
-      <Card className="w-[350px]">
+      <Card className="min-w-sm">
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
             <p>{step.title}</p>
@@ -116,7 +123,7 @@ const ShadcnCustomCard = ({
         </CardContent>
         <CardFooter className="flex flex-col">
           {step.showControls && (
-            <div className="flex justify-between w-full">
+            <div className="flex justify-between w-full gap-4">
               <Button
                 onClick={handlePrevStep}
                 disabled={currentStep === 0}

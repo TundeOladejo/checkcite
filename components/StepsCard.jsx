@@ -12,6 +12,7 @@ import { BsPatchExclamation } from "react-icons/bs";
 import { IoSettingsSharp } from "react-icons/io5";
 import { TbPointerCheck } from "react-icons/tb";
 import { IoSave } from "react-icons/io5";
+import next from "next";
 
 const StepsCard = [
   {
@@ -54,7 +55,7 @@ const StepsCard = [
         title: "Add a new user",
         content: <p>Click on the button to add a new user</p>,
         selector: "#tour1-step3",
-        side: "left",
+        side: "bottom",
         showControls: true,
         showSkip: true,
         pointerPadding: 10,
@@ -63,16 +64,19 @@ const StepsCard = [
       {
         icon: <RiUserAddLine />,
         title: "Add your first user",
-        content: (
-          <p>
+        content: <p className="grid gap-2">
+          <span>
             To add a user, simply enter their email address, select their role,
             and assign them to the relevant facility or facilities.
-            <br />
-            <br />
+          </span>
+          <span>
             With checkCITE, you can send up to 10 email invitations
             simultaneously!
-          </p>
-        ),
+          </span>
+          <span>
+            You can click <strong>Next</strong> to skip this process.
+          </span>
+        </p>,
         selector: "#tour1-step4",
         side: "bottom",
         showControls: true,
@@ -84,9 +88,12 @@ const StepsCard = [
         icon: <IoLocation />,
         title: "Location",
         content: (
-          <p>
-            Click on <strong>Locations</strong> to manage your facility
-            locations.
+          <p className="grid gap-2">
+            <span>Click on <strong>Locations</strong> to manage your facility
+              locations.</span>
+            <span>
+              Then click <strong>Next</strong> to continue.
+            </span>
           </p>
         ),
         selector: "#tour1-step5",
@@ -119,16 +126,20 @@ const StepsCard = [
         showControls: true,
         showSkip: true,
         clickThroughOverlay: true,
-        pointerPadding: 1300, // Set a very high value for pointer padding
+        pointerPadding: 10, // Set a very high value for pointer padding
         pointerRadius: 10,
       },
       {
         icon: <FaBuilding />,
         title: "Facilities",
         content: (
-          <p>
-            The next option on the side menu is <strong>Facilities</strong>,
-            where you can manage the facilities designated for inspections.
+          <p className="grid gap-2">
+            <span>The next option on the side menu is <strong>Facilities</strong>,
+              where you can manage the facilities designated for inspections.</span>
+
+            <span>
+              Then click <strong>Next</strong> to continue.
+            </span>
           </p>
         ),
         selector: "#tour1-step7",
@@ -159,17 +170,20 @@ const StepsCard = [
         side: "left",
         showControls: true,
         showSkip: true,
-        pointerPadding: 1400,
+        pointerPadding: 10,
         pointerRadius: 10,
       },
       {
         icon: <BsPatchExclamation />,
         title: "Issues",
         content: (
-          <>
-            Next on the side menu is Issues, where all inspection-related issues
-            are logged and tracked
-          </>
+          <p className="grid gap-2">
+            <span>Next on the side menu is Issues, where all inspection-related issues
+              are logged and tracked</span>
+            <span>
+              Then click <strong>Next</strong> to continue.
+            </span>
+          </p>
         ),
         selector: "#tour1-step9",
         side: "right",
@@ -181,7 +195,12 @@ const StepsCard = [
       {
         icon: <IoSettingsSharp />,
         title: "Go to settings",
-        content: <>Click this button to manage issues and set escalations.</>,
+        content: <p className="grid gap-2">
+          <span>Click this button to manage issues and set escalations.</span>
+          <span>
+            Then click <strong>Next</strong> to continue.
+          </span>
+        </p>,
         selector: "#tour1-step10",
         side: "bottom-right",
         showControls: true,
@@ -199,8 +218,7 @@ const StepsCard = [
               escalations, start by <strong>selecting a facility type</strong>.
             </span>
             <span>
-              Then, scroll down to <strong>Issue Resolution Assignment</strong> to assign
-              handlers to specific categories and questions.
+              Then click <strong>Next</strong> to continue.
             </span>
           </p>
         ),
@@ -208,15 +226,33 @@ const StepsCard = [
         side: "bottom",
         showControls: true,
         showSkip: true,
-        pointerPadding: 500,
+        pointerPadding: 200,
+        pointerRadius: 10,
+      },
+      {
+        icon: <TbPointerCheck />,
+        title: "Assign handlers",
+        content: (
+          <p className="grid gap-2">
+            <span>Assign handlers to specific categories and questions.</span>
+            <span>
+              Once you are done, scroll back to the top then click <strong>Next</strong> to continue.
+            </span>
+          </p>
+        ),
+        selector: "#tour1-step12",
+        side: "left",
+        showControls: true,
+        showSkip: true,
+        pointerPadding: 10,
         pointerRadius: 10,
       },
       {
         icon: <IoSave />,
         title: "Save changes",
-        content: <>Make sure to save the work you have done by clicking this button.</>,
-        selector: "#tour1-step12",
-        side: "left",
+        content: <p className="grid gap-2">Make sure to save the work you have done by clicking this button.</p>,
+        selector: "#tour1-step13",
+        side: "bottom",
         showControls: true,
         showSkip: true,
         pointerPadding: 10,
@@ -236,20 +272,55 @@ const StepsCard = [
     ],
   },
   {
-    tour: "secondtour",
+    tour: "inspector",
     steps: [
       {
-        icon: <>👋👋</>,
-        title: "Second tour, Step 1",
-        content: <>Second tour, first step!</>,
-        selector: "#nextstep-step1",
+        icon: <>👋</>,
+        title: "Welcome to checkCITE tour!",
+        content: (
+          <p>
+            Click <strong>Next</strong> to proceed through each step of the
+            guide, or select <strong>Skip Tour</strong> to head directly to your
+            dashboard.
+          </p>
+        ),
         side: "top",
         showControls: true,
         showSkip: true,
         pointerPadding: 10,
         pointerRadius: 10,
-        nextRoute: "/foo",
-        prevRoute: "/bar",
+      },
+      {
+        icon: <PiUsersDuotone />,
+        title: "Inspection",
+        content: (
+          <p>
+            Here, you can add all your users, including administrators and
+            handlers.
+          </p>
+        ),
+        selector: "#tour2-step2",
+        side: "top",
+        showControls: true,
+        showSkip: true,
+        pointerPadding: 10,
+        pointerRadius: 10,
+      },
+      {
+        icon: <PiUsersDuotone />,
+        title: "Inspection",
+        content: (
+          <p className="grid gap-2">
+            <span>Here, you can view all your inspections. </span>
+            <span>A <strong>Start Inspection</strong> button will appear when an inspection is available.</span>
+          </p>
+        ),
+        selector: "#tour2-step3",
+        side: "left",
+        showControls: true,
+        showSkip: true,
+        pointerPadding: 10,
+        pointerRadius: 10,
       },
     ],
   },

@@ -165,17 +165,21 @@ const Page = () => {
               </Button>
             ) : (
               <div className="flex justify-between md:justify-end gap-4">
-                <Button id="tour1-step3" asChild className="bg-[#D22779]" size="xl">
-                  <Link href="/users/add-user">
-                    <IoAdd className="h-5 w-5" /> Add User
-                  </Link>
-                </Button>
+                <div>
+                  <Button asChild className="bg-[#D22779]" size="xl">
+                    <Link id="tour1-step3" href="/users/add-user">
+                      <IoAdd className="h-5 w-5" /> Add User
+                    </Link>
+                  </Button>
+                </div>
 
-                <Button asChild variant="outline" size="xl">
-                  <Link href="/users/manage-users">
-                    <HiOutlineCog6Tooth className="h-6 w-6" />
-                  </Link>
-                </Button>
+                <div>
+                  <Button asChild variant="outline" size="xl">
+                    <Link href="/users/manage-users">
+                      <HiOutlineCog6Tooth className="h-6 w-6" />
+                    </Link>
+                  </Button>
+                </div>
               </div>
             )}
           </div>
