@@ -322,6 +322,16 @@ const StepsCard = [
         pointerPadding: 10,
         pointerRadius: 10,
       },
+      {
+        icon: <>🎉🎉🎉</>,
+        title: "Thats it!",
+        content: <>You&apos;re all set to start using checkCITE! If you need a refresher, simply click the <strong>Tour Guide</strong> in the <strong>Help</strong> section (the “?” icon).</>,
+        side: "top",
+        pointerPadding: 10,
+        pointerRadius: 10,
+        showControls: true,
+        showSkip: false,
+      },
     ],
   },
 ];
