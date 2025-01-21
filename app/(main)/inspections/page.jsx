@@ -105,7 +105,7 @@ const Page = () => {
 
   useEffect(() => {
     fetchInspectionsData();
-  }, []); // Dependencies removed to avoid redundant fetch
+  }, []);
 
   useEffect(() => {
       const initializeTour = async () => {
@@ -123,7 +123,7 @@ const Page = () => {
           const userDocRef = doc(db, "tour-guide", dataId);
           const userDoc = await getDoc(userDocRef);
             if (userDoc.exists() && userDoc.data().tourCompleted) {
-              setIsTourCompleted(true); // Tour was already completed
+              setIsTourCompleted(true);
             } else {
                 startNextStep("inspector");
             }
