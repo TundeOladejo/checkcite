@@ -113,7 +113,6 @@ const Page = () => {
           const data = localStorage.getItem("userData");
           const userData = JSON.parse(data);
           const dataId = userData.userId;
-          const dataUserRole = userData.role
           setUserId(dataId);
   
           if (!dataId) {
@@ -123,13 +122,11 @@ const Page = () => {
   
           const userDocRef = doc(db, "tour-guide", dataId);
           const userDoc = await getDoc(userDocRef);
-          // if(dataUserRole === "inspector") {
             if (userDoc.exists() && userDoc.data().tourCompleted) {
               setIsTourCompleted(true); // Tour was already completed
             } else {
                 startNextStep("inspector");
             }
-          // }
         } catch (error) {
           console.error("Error initializing tour:", error);
         }
