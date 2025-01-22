@@ -53,7 +53,7 @@ const navLinks = [
     label: "Incidents",
     icon: <CustomIcons name="issues" />,
     href: "/incidents",
-    id: "",
+    id: "tour3-step7",
   },
   {
     label: "Users",
@@ -135,6 +135,9 @@ export default function Layout({ params, children }) {
   const startTour = () => {
     if(userRole === "admin") {
       startNextStep("firsttour");
+    }
+    if(userRole === "supervisor") {
+      startNextStep("supervisor");
     }
     if(userRole === "inspector") {
       startNextStep("inspector");

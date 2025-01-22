@@ -100,6 +100,7 @@ const Page = () => {
         const data = localStorage.getItem("userData");
         const userData = JSON.parse(data);
         const dataId = userData.userId;
+        const dataRole = userData.role
         setUserId(dataId);
 
         if (!dataId) {
@@ -109,11 +110,22 @@ const Page = () => {
 
         const userDocRef = doc(db, "tour-guide", dataId);
         const userDoc = await getDoc(userDocRef);
-          if (userDoc.exists() && userDoc.data().tourCompleted) {
-            setIsTourCompleted(true); // Tour was already completed
-          } else {
-              startNextStep("firsttour");
+        if (userDoc.exists() && userDoc.data().tourCompleted) {
+          setIsTourCompleted(true); // Tour was already completed
+        } else {
+          if (dataRole === "supervisor") {
+            startNextStep("supervisor");
           }
+          if (dataRole === "handler") {
+            startNextStep("handler");
+          }
+          if (dataRole === "inspector") {
+            startNextStep("inspector");
+          } else {
+            startNextStep("firsttour");
+          }
+
+        }
       } catch (error) {
         console.error("Error initializing tour:", error);
       }
@@ -164,17 +176,17 @@ const Page = () => {
 
   const seenNames = new Set();
   const mappedLocation = facilities
-  .map(facility => ({
-    value: facility.value,
-    name: facility.location,
-  }))
-  .filter(({ name }) => {
-    if (seenNames.has(name)) {
-      return false; // Skip duplicates
-    }
-    seenNames.add(name);
-    return true; // Include unique names
-  });
+    .map(facility => ({
+      value: facility.value,
+      name: facility.location,
+    }))
+    .filter(({ name }) => {
+      if (seenNames.has(name)) {
+        return false; // Skip duplicates
+      }
+      seenNames.add(name);
+      return true; // Include unique names
+    });
 
   itemsDropdown = [
     {
@@ -457,9 +469,8 @@ const Page = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 mt-10">
           {percentageChanges.map((facilityType, index) => (
             <div
-              className={`${index > 0 ? "border-l" : ""} ${
-                index === percentageChanges.length - 1 ? "border-l" : ""
-              }`}
+              className={`${index > 0 ? "border-l" : ""} ${index === percentageChanges.length - 1 ? "border-l" : ""
+                }`}
               key={index}
             >
               <p className="p-4 px-6 border-b capitalize">
@@ -471,11 +482,10 @@ const Page = () => {
                 </p>
                 <span>
                   <Badge
-                    className={`${
-                      facilityType.currentAverage > facilityType.previousAverage
+                    className={`${facilityType.currentAverage > facilityType.previousAverage
                         ? "bg-[#F0FBF4] text-[#01B348]" // Green
                         : "bg-[#FFEBEB] text-[#FF0000]" // Red
-                    }`}
+                      }`}
                   >
                     {facilityType.currentAverage > facilityType.previousAverage ? <FaCaretUp /> : <FaCaretDown />} from {facilityType.previousAverage} last month
                   </Badge>

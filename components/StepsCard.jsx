@@ -292,11 +292,10 @@ const StepsCard = [
       },
       {
         icon: <PiUsersDuotone />,
-        title: "Inspection",
+        title: "Inspections",
         content: (
           <p>
-            Here, you can add all your users, including administrators and
-            handlers.
+            Here, you can view all inspections assigned to you
           </p>
         ),
         selector: "#tour2-step2",
@@ -316,6 +315,163 @@ const StepsCard = [
           </p>
         ),
         selector: "#tour2-step3",
+        side: "left",
+        showControls: true,
+        showSkip: true,
+        pointerPadding: 10,
+        pointerRadius: 10,
+      },
+      {
+        icon: <>🎉🎉🎉</>,
+        title: "Thats it!",
+        content: <>You&apos;re all set to start using checkCITE! If you need a refresher, simply click the <strong>Tour Guide</strong> in the <strong>Help</strong> section (the “?” icon).</>,
+        side: "top",
+        pointerPadding: 10,
+        pointerRadius: 10,
+        showControls: true,
+        showSkip: false,
+      },
+    ],
+  },
+  {
+    tour: "supervisor",
+    steps: [
+      {
+        icon: <>👋</>,
+        title: "Welcome to checkCITE tour!",
+        content: (
+          <p>
+            Click <strong>Next</strong> to proceed through each step of the
+            guide, or select <strong>Skip Tour</strong> to head directly to your
+            dashboard.
+          </p>
+        ),
+        side: "top",
+        showControls: true,
+        showSkip: true,
+        pointerPadding: 10,
+        pointerRadius: 10,
+      },
+      {
+        icon: <PiUsersDuotone />,
+        title: "Users",
+        content: (
+          <p>
+            Here, you can add all your users, including administrators and
+            handlers.
+          </p>
+        ),
+        selector: "#tour1-step2",
+        side: "right",
+        showControls: true,
+        showSkip: true,
+        pointerPadding: 10,
+        pointerRadius: 10,
+      },
+      {
+        icon: <AiOutlineUsergroupAdd />,
+        title: "View Users",
+        content: <p> Here, you can view all your inspectors, and
+          handlers.</p>,
+        selector: "#tour3-step2",
+        side: "left",
+        showControls: true,
+        showSkip: true,
+        pointerPadding: 10,
+        pointerRadius: 10,
+      },
+      {
+        icon: <PiUsersDuotone />,
+        title: "Inspections",
+        content: (
+          <p>
+            Here, you can view all inspections. Click on the <strong>Inspections</strong> tab to view all inspections.
+          </p>
+        ),
+        selector: "#tour2-step2",
+        side: "top",
+        showControls: true,
+        showSkip: true,
+        pointerPadding: 10,
+        pointerRadius: 10,
+      },
+      {
+        icon: <PiUsersDuotone />,
+        title: "Inspection",
+        content: (
+          <p className="grid gap-2">
+            <span>Here, you can view all inspections carried out. </span>
+          </p>
+        ),
+        selector: "#tour2-step3",
+        side: "left",
+        showControls: true,
+        showSkip: true,
+        pointerPadding: 10,
+        pointerRadius: 10,
+      },
+      {
+        icon: <BsPatchExclamation />,
+        title: "Issues",
+        content: (
+          <p className="grid gap-2">
+            <span>Next on the side menu is Issues, where all inspection-related issues
+              are logged and tracked</span>
+            <span>
+              Click on the <strong>Issues</strong> tab to view issues page.
+            </span>
+          </p>
+        ),
+        selector: "#tour1-step9",
+        side: "right",
+        showControls: true,
+        showSkip: true,
+        pointerPadding: 10,
+        pointerRadius: 10,
+      },
+      {
+        icon: <PiUsersDuotone />,
+        title: "View Issues",
+        content: (
+          <p className="grid gap-2">
+            <span>Here, you can view all issues assigned to handlers. </span>
+          </p>
+        ),
+        selector: "#tour3-step6",
+        side: "left",
+        showControls: true,
+        showSkip: true,
+        pointerPadding: 10,
+        pointerRadius: 10,
+      },
+      {
+        icon: <BsPatchExclamation />,
+        title: "Incidents",
+        content: (
+          <p className="grid gap-2">
+            <span>Next on the side menu is Incidents, where all incident-related issues
+              are logged and tracked</span>
+            <span>
+              Click on the <strong>Incidents</strong> tab to view Incidents page.
+            </span>
+          </p>
+        ),
+        selector: "#tour3-step7",
+        side: "right",
+        showControls: true,
+        showSkip: true,
+        pointerPadding: 10,
+        pointerRadius: 10,
+      },
+      {
+        icon: <PiUsersDuotone />,
+        title: "View Incidents",
+        content: (
+          <p className="grid gap-2">
+            <span>Here, you can view all incidents assigned to you. </span>
+          </p>
+        ),
+        selector: "#tour3-step8",
         side: "left",
         showControls: true,
         showSkip: true,
