@@ -26,11 +26,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FiEye, FiEyeOff } from "react-icons/fi";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../lib/firebase";
+import Link from "next/link";
 
-const LoginForm = () => {
+const LoginForm = ({ forgotPasswordLink }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [loginAttempts, setLoginAttempts] = useState(0);
   const [isDialogOpen, setIsDialogOpen] = useState(false); // Dialog state
@@ -158,7 +158,7 @@ const LoginForm = () => {
                         onClick={() => setShowPassword((prev) => !prev)}
                         className="absolute inset-y-0 right-3 flex items-center text-sm text-black hover:underline"
                       >
-                        {showPassword ? <CustomIcons name="eyeClose" size={24} /> : <CustomIcons name="eyeOpen" size={24} /> }
+                        {showPassword ? <CustomIcons name="eyeClose" size={24} /> : <CustomIcons name="eyeOpen" size={24} />}
                       </button>
                     </div>
                   </FormControl>
@@ -208,6 +208,18 @@ const LoginForm = () => {
             </p>
           </DialogContent>
         </Dialog>
+
+        <div className="w-full flex justify-between gap-4 mt-2">
+          <Link href={forgotPasswordLink} className="text-[#D22779] underline text-sm italic">
+            forgot-password?
+          </Link>
+          {/* <p className="text-sm">
+            No account yet?{" "}
+            <Link href={registerLink} className="text-sky-600 underline text-sm">
+              Register
+            </Link>
+          </p> */}
+        </div>
       </div>
     </div>
   );
