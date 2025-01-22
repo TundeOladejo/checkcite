@@ -158,11 +158,12 @@ export default function Layout({ params, children }) {
               />
             </Link>
           </div>
-          <div className="flex flex-col">
+          <div className="flex flex-col h-full">
             <p className="p-6 font-semibold text-[#AAB1B8] text-sm">
               Main Menu
             </p>
-            <nav className="flex flex-col justify-between px-2 text-sm font-medium lg:px-4">
+            <nav className="px-2 text-sm font-medium lg:px-4 h-full">
+              <div className="flex flex-col justify-between h-full">
               <div className="grid gap-4">
                 {filteredNavLinks.map((item, index) => (
                   <Link
@@ -204,6 +205,7 @@ export default function Layout({ params, children }) {
                     </DropdownMenuLabel>
                   </DropdownMenuContent>
                 </DropdownMenu>
+              </div>
               </div>
             </nav>
           </div>
