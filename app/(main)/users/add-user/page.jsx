@@ -124,9 +124,9 @@ const Page = () => {
 
   const handleSubmit = async () => {
     const isValid = validateInvites();
-
+  
     setLoading(true);
-
+  
     if (isValid) {
       try {
         for (const invite of invites) {
@@ -136,52 +136,124 @@ const Page = () => {
             );
             return { name: facility?.name, value: facilityValue };
           });
+  
           // Generate a random password for the user
           const password = Math.random().toString(36).slice(-8);
-
+  
           // Retrieve the organizationId from localStorage
-          const data = localStorage.getItem("userData")
+          const data = localStorage.getItem("userData");
           const userData = JSON.parse(data);
           const organizationId = userData.organizationId;
+          const organizationName = userData.organizationName;
           if (!organizationId) {
-            toast.warning("Organization ID not found")
+            toast.warning("Organization ID not found");
             return NextResponse.json(
               { error: "Organization ID not found" },
               { status: 400 }
             );
           }
 
+          if (!organizationName) {
+            toast.warning("Organization Name not found");
+            return NextResponse.json(
+              { error: "Organization Name not found" },
+              { status: 400 }
+            );
+          }
+  
           // Send email using API route
-          await fetch('/api/send-invite', {
-            method: 'POST',
+          await fetch("/api/send-invite", {
+            method: "POST",
             headers: {
-              'Content-Type': 'application/json',
+              "Content-Type": "application/json",
             },
             body: JSON.stringify({
               email: invite.email,
               password: password,
               role: invite.role,
               facilities: facilityDetails,
-              organizationId: organizationId
+              organizationId: organizationId,
+              organizationName: organizationName,
             }),
           });
         }
-
-        toast.success('Invites saved and emails sent successfully!');
+  
+        toast.success("Invites saved and emails sent successfully!");
         setLoading(true);
         router.push("/users");
       } catch (error) {
-        toast.error('Error saving invites or sending emails:', error);
+        console.error("Error saving invites or sending emails:", error);
+        toast.error("Error saving invites or sending emails");
       } finally {
         setLoading(false);
       }
     } else {
-      console.log('Validation errors:', errors);
+      console.log("Validation errors:", errors);
       setLoading(false);
     }
-
-    setLoading(false);
   };
+
+  // const handleSubmit = async () => {
+  //   const isValid = validateInvites();
+
+  //   setLoading(true);
+
+  //   if (isValid) {
+  //     try {
+  //       for (const invite of invites) {
+  //         const facilityDetails = invite.facility.map((facilityValue) => {
+  //           const facility = facilities.find(
+  //             (opt) => opt.value === facilityValue
+  //           );
+  //           return { name: facility?.name, value: facilityValue };
+  //         });
+  //         // Generate a random password for the user
+  //         const password = Math.random().toString(36).slice(-8);
+
+  //         // Retrieve the organizationId from localStorage
+  //         const data = localStorage.getItem("userData")
+  //         const userData = JSON.parse(data);
+  //         const organizationId = userData.organizationId;
+  //         if (!organizationId) {
+  //           toast.warning("Organization ID not found")
+  //           return NextResponse.json(
+  //             { error: "Organization ID not found" },
+  //             { status: 400 }
+  //           );
+  //         }
+
+  //         // Send email using API route
+  //         await fetch('/api/send-invite', {
+  //           method: 'POST',
+  //           headers: {
+  //             'Content-Type': 'application/json',
+  //           },
+  //           body: JSON.stringify({
+  //             email: invite.email,
+  //             password: password,
+  //             role: invite.role,
+  //             facilities: facilityDetails,
+  //             organizationId: organizationId,
+  //             organizationName: organizationName
+  //           }),
+  //         });
+  //       }
+
+  //       toast.success('Invites saved and emails sent successfully!');
+  //       setLoading(true);
+  //       router.push("/users");
+  //     } catch (error) {
+  //       toast.error('Error saving invites or sending emails:', error);
+  //     } finally {
+  //       setLoading(false);
+  //     }
+  //   } else {
+  //     console.log('Validation errors:', errors);
+  //     setLoading(false);
+  //   }
+
+  //   setLoading(false);
+  // };
 
 
   useEffect(() => {

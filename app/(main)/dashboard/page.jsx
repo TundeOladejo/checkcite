@@ -343,7 +343,7 @@ const Page = () => {
 
   const tableConfigs = {
     inspections: [
-      { key: "id", label: "Inspection ID" },
+      { key: "serialNumber", label: "Inspection ID" },
       { key: "assignee", label: "Assignee" },
       { key: "facility", label: "Facility" },
       { key: "schedule", label: "Date" },
@@ -351,7 +351,7 @@ const Page = () => {
       { key: "score", label: "Score" },
     ],
     issueResolution: [
-      { key: "id", label: "Issue ID" },
+      { key: "serialNumber", label: "Issue ID" },
       { key: "facility", label: "Facility" },
       { key: "status", label: "Status" },
     ],
@@ -360,7 +360,7 @@ const Page = () => {
   const tableModalConfigs = {
     inspectionsFields: {
       title: "name.name",
-      id: "id",
+      id: "serialNumber",
       dataFields: [
         { key: "assignee", label: "Assignee" },
         { key: "facility", label: "Facility" },
@@ -370,7 +370,7 @@ const Page = () => {
     },
     inspectionsResolutionFields: {
       title: "name.name",
-      id: "id",
+      id: "serialNumber",
       dataFields: [
         { key: "facility", label: "Facility" },
         { key: "status", label: "Report Status" },

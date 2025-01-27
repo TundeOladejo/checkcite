@@ -41,6 +41,7 @@ export async function POST(req) {
       role: role,
       userId: userRecord.uid,
       organizationId: organizationId, // Store the organization ID
+      organizationName: organizationName,
       createdAt: new Date(),
     });
 
