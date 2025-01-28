@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { MdOutlineLockReset } from "react-icons/md";
+import { getFriendlyErrorMessage } from "@/lib/firebaseErrors";
 
 const ResetPasswordModal = () => {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -12,6 +13,10 @@ const ResetPasswordModal = () => {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [updating, setUpdating] = useState(false);
+
+  const isFormValid = () => {
+    return currentPassword && newPassword && confirmPassword;
+  };
 
   const handlePasswordReset = async () => {
     const auth = getAuth();
@@ -22,7 +27,6 @@ const ResetPasswordModal = () => {
       return;
     }
 
-    // Check if new password matches confirm password
     if (newPassword !== confirmPassword) {
       toast.error("Passwords do not match.");
       return;
@@ -30,11 +34,10 @@ const ResetPasswordModal = () => {
 
     try {
       setUpdating(true);
-      // Reauthenticate the user
+
       const credential = EmailAuthProvider.credential(user.email, currentPassword);
       await reauthenticateWithCredential(user, credential);
 
-      // Update the password
       await updatePassword(user, newPassword);
       toast.success("Password updated successfully!");
       setCurrentPassword("");
@@ -42,8 +45,9 @@ const ResetPasswordModal = () => {
       setConfirmPassword("");
       setIsOpen(false);
     } catch (err) {
-      toast.error(err.message);
-    }finally {
+      const friendlyMessage = getFriendlyErrorMessage(err.code); // Use the error mapping
+      toast.error(friendlyMessage);
+    } finally {
       setUpdating(false);
     }
   };
@@ -114,8 +118,8 @@ const ResetPasswordModal = () => {
               Cancel
             </Button>
             <Button
-              className={`bg-[#D22779] text-white ${updating ? "opacity-50 cursor-not-allowed" : "" }`}
-              disabled={updating}
+              className={`bg-[#D22779] text-white ${updating ? "opacity-50 cursor-not-allowed" : ""}`}
+              disabled={updating || !isFormValid()}
               onClick={handlePasswordReset}
             >
               {updating ? "Updating..." : "Update Password"}
