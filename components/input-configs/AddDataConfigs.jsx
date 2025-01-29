@@ -1,9 +1,11 @@
 import { getStates } from 'nigeria-states-lga-select';
 import { fetchLocations } from '@/lib/fetchLocations';
+import { fetchFacilityTypes } from '@/lib/fetchFacilityTypes';
 import { useEffect, useState } from 'react';
 
 const AddDataConfigs = () => {
   const [locations, setLocations] = useState([]);
+  const [facilityTypes, setFacilityTypes] = useState([]);
   const [statesArray, setStatesArray] = useState([]);
 
   useEffect(() => {
@@ -24,6 +26,14 @@ const AddDataConfigs = () => {
           value: state,
         }));
         setStatesArray(statesArrayData);
+
+        // fetch facility types
+        const fetchedTypes = await fetchFacilityTypes();
+        const typesData = fetchedTypes.map(doc => ({
+          value: doc.value,
+          label: doc.typeName,
+        }));
+        setFacilityTypes(typesData);
       } catch (error) {
         console.error("Error loading data", error);
       }
@@ -59,6 +69,17 @@ const AddDataConfigs = () => {
     },
   ];
 
+  const addFacilityTypeConfigs = [
+    {
+      type: "text",
+      id: "typeName",
+      name: "typeName",
+      label: "Facility Type Name",
+      placeholder: "Enter facility type name",
+      required: true,
+    },
+  ];
+
   const addFacilityConfigs = [
     {
       type: "text",
@@ -66,20 +87,14 @@ const AddDataConfigs = () => {
       name: "facilityName",
       label: "Facility Name",
       placeholder: "Enter facility name",
+      required: true,
     },
     {
       type: "select",
       id: "type",
       name: "type",
       label: "Type",
-      options: [
-        { value: "branch", label: "Branch" },
-        { value: "charge-station", label: "Charge Station" },
-        { value: "swap-station", label: "Swap Station" },
-        { value: "head-office", label: "Head Office" },
-        { value: "cafe-one", label: "Cafe One" },
-        { value: "swap-shed", label: "Swap Shed" },
-      ],
+      options: facilityTypes,
       required: true,
     },
     {
@@ -104,7 +119,7 @@ const AddDataConfigs = () => {
     },
   ];
 
-  return { addLocationConfigs, addFacilityConfigs };
+  return { addLocationConfigs, addFacilityConfigs, addFacilityTypeConfigs };
 };
 
 export default AddDataConfigs;

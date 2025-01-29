@@ -65,60 +65,40 @@ const Page = () => {
     fetchData();
   }, []);
 
-  // const fetchUsers = async () => {
-  //   try {
-  //     const orgId = await fetchOrganizationId()
-  //     const querySnapshot = await getDocs(collection(db, "invites"));
-  //     const fetchedUsers = querySnapshot.docs
-  //       .map((doc) => ({
-  //         id: doc.id,
-  //         ...doc.data(),
-  //       }))
-  //       .filter((user) => user.organizationId === orgId);
-  //     setUsers(fetchedUsers);
-  //   } catch (error) {
-  //     console.error("Error fetching users:", error);
-  //     toast.error("Failed to load users.");
-  //   }
-  // };
-
   const handleUpdate = async (updatedData) => {
     if (!updatedData || !updatedData.id) return;
     const inviteRef = doc(db, 'invites', updatedData.id);
     try {
+      // Update the document with the data from updatedData
       await updateDoc(inviteRef, updatedData);
+
+      // Update the local state immediately after Firestore update
+      setUsers((prevInvites) =>
+        prevInvites.map((invite) =>
+          invite.id === updatedData.id ? { ...invite, ...updatedData } : invite
+        )
+      );
       toast.success("Record updated successfully.");
-      await fetchUsers();
     } catch (error) {
       console.error("Error updating document:", error);
-      toast.error("There was an error updating the record.");
+      toast.error("Failed to update user info. Please try again.");
     }
-  }
+  };
 
   const handleDelete = async (row) => {
+    const docRef = doc(db, "invites", row.id); // Get the document reference using the row ID
     try {
-      const uid = row.userId;
+      // Delete the document from Firestore
+      await deleteDoc(docRef);
 
-      const response = await fetch("/api/delete-user", {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ uid }),
-      });
-
-      if (response.ok) {
-        const docRef = doc(db, "invites", row.id);
-        await deleteDoc(docRef);
-        fetchUsers();
-        toast.success("User deleted successfully!");
-      } else {
-        console.error("Failed to delete user");
-        toast.error("Failed to delete user");
-      }
+      // Update the local state by removing the deleted invite
+      setUsers((prevInvites) =>
+        prevInvites.filter((invite) => invite.id !== row.id)
+      );
+      toast.success("Record deleted successfully.");
     } catch (error) {
-      console.error("Error deleting user:", error);
-      toast.error("Error deleting user:", error);
+      console.error("Error deleting document:", error);
+      toast.error("Failed to delete user. Please try again.");
     }
   };
 

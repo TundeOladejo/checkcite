@@ -26,25 +26,36 @@ import {
 import { toast } from "sonner";
 import checklists from "@/components/QuestionsBank";
 import IssueAssignment from "@/components/IssueAssignment";
+import { fetchFacilityTypes } from '@/lib/fetchFacilityTypes';
 
 const Page = () => {
   const [filteredQuestions, setFilteredQuestions] = useState([]);
   const [allAssignees, setAllAssignees] = useState([]);
   const [allHandlers, setAllHandlers] = useState([]);
+  const [facilityTypes, setFacilityTypes] = useState([]);
 
   const [selectedFacility, setSelectedFacility] = useState({
     value: "",
     label: "",
   });
 
-  const facilityTypes = [
-    { value: "branch", label: "Branch" },
-    { value: "charge-station", label: "Charge Station" },
-    { value: "swap-station", label: "Swap Station" },
-    { value: "head-office", label: "Head Office" },
-    { value: "cafe-one", label: "Cafe One" },
-    { value: "swap-shed", label: "Swap Shed" },
-  ];
+  useEffect(() => {
+      const loadData = async () => {
+        try {
+          // fetch facility types
+          const fetchedTypes = await fetchFacilityTypes();
+          const typesData = fetchedTypes.map(doc => ({
+            value: doc.value,
+            label: doc.typeName,
+          }));
+          setFacilityTypes(typesData);
+        } catch (error) {
+          console.error("Error loading data", error);
+        }
+      };
+  
+      loadData();
+    }, []);
 
   const categories = [
     { value: "security", label: "Security" },
@@ -141,9 +152,6 @@ const Page = () => {
 
       if (escalationDoc.exists()) {
         const data = escalationDoc.data();
-
-        // Log data for debugging and inspecting its structure
-        console.log("Escalation data:", data);
 
         setSlaTarget(data.target || slaTarget);
         setReminder(data.reminder || reminder);
@@ -389,7 +397,7 @@ const Page = () => {
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectLabel>Facilities</SelectLabel>
+                  <SelectLabel>Facility Types</SelectLabel>
                   {facilityTypes.map((type, index) => (
                     <SelectItem
                       key={index}
