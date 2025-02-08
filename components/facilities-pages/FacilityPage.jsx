@@ -181,14 +181,14 @@ const FacilityPage = () => {
 
         <div>
           <div className="flex justify-between md:justify-end gap-4">
-            {hasFacilityType ? <AddDataModal
+          <AddDataModal
               dialogBtnTitle="Add Facility"
               dialogTitle="Add a facility"
               inputs={addFacilityConfigs}
               onSubmit={handleAddFacility}
               triggerId={"tour1-step8"}
-            /> : <span className="text-red-600">You need to add a facility type!</span> }
-            
+              isBtnDisabled={!hasFacilityType ? true : false}
+            />
           </div>
         </div>
       </div>
@@ -261,8 +261,8 @@ const FacilityPage = () => {
             emptyStatusIcon={
               <Image src="/noFacility.svg" alt="Image" width={56} height={64} />
             }
-            emptyStatusTitle="You haven’t added facilities"
-            emptyStatusDescription="All facilities you add can be seen and managed here."
+            emptyStatusTitle={hasFacilityType ? "You haven’t added facilities" : "You are yet to add a facility type. "}
+            emptyStatusDescription={hasFacilityType ? "All facilities you add can be seen and managed here." : "Head over to FACILITY TYPE tab to add a new record"}
           />
         )}
       </div>

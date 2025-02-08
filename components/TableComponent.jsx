@@ -276,7 +276,7 @@ export default function TableComponent({
                     {dataHead.map((item, index) => (
                       <TableCell
                         key={index}
-                        className={`px-4 py-4 font-medium text-sm max-w-[400px] capitalize`}
+                        className={`px-3 py-3 font-medium text-sm max-w-[400px] capitalize`}
                       >
                         {item.key === "name" ? (
                           <div className="flex items-center gap-3">

@@ -21,6 +21,7 @@ const AddDataModal = ({
   onSubmit,
   isSubmitting,
   triggerId,
+  isBtnDisabled,
   contentId
 }) => {
   const [formData, setFormData] = useState({});
@@ -117,7 +118,8 @@ const AddDataModal = ({
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button id={triggerId} asChild className="bg-[#D22779] cursor-pointer" size="xl">
+        <Button id={triggerId} asChild className={`bg-[#D22779] cursor-pointer ${
+    isBtnDisabled ? "opacity-50 cursor-not-allowed" : ""}`} size="xl" disabled={isBtnDisabled}>
           <span>
             <IoAdd className="h-5 w-5" /> {dialogBtnTitle}
           </span>
