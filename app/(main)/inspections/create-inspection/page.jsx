@@ -40,6 +40,7 @@ import {
 import { toast } from "sonner";
 import checklists from "@/components/QuestionsBank";
 import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
+import { fetchAssignees } from "@/lib/fetchAssignees";
 
 const formFields = [
   {
@@ -136,6 +137,9 @@ const CreateInspection = () => {
   const [allAssignees, setAllAssignees] = useState([]);
   const [type, setType] = useState(null);
   const [filteredQuestions, setFilteredQuestions] = useState([]);
+  const [selectedFacility, setSelectedFacility] = useState(null);
+  const [selectedAssigneeValue, setSelectedAssigneeValue] = useState(null);
+
 
   useEffect(() => {
     if (inspectionId) {
@@ -175,6 +179,10 @@ const CreateInspection = () => {
               schedule: createdData.schedule,
               category: createdData.category
             }));
+            setSelectedAssigneeValue(createdData.assignee);
+            setSelectedFacilityType(createdData.type);
+            setType(createdData.type);
+
             const updatedProgress = {};
             setProgress(updatedProgress);
           }
@@ -206,15 +214,12 @@ const CreateInspection = () => {
 
     const getAssignees = async () => {
       try {
-        const q = query(
-          collection(db, "invites"),
-          where("role", "==", "inspector")
-        );
-        const querySnapshot = await getDocs(q);
-        const assigneesData = querySnapshot.docs.map((doc) => ({
-          value: doc.id,
-          label: doc.data().name || doc.data().email,
-          facilities: doc.data().facilities || [],
+        const fetchedData = await fetchAssignees();
+
+        const assigneesData = fetchedData.map((doc) => ({
+          id: doc.id,
+          name: doc.name || doc.email,
+          facilities: doc.facilities || [],
         }));
 
         setAllAssignees(assigneesData);
@@ -341,7 +346,7 @@ const CreateInspection = () => {
     }
   };
 
-const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
+  const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
     setEntries((prevEntries) => {
       if (isFiltered) {
         // If we are deleting from filteredQuestions
@@ -463,7 +468,7 @@ const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
         (facility) => facility.value === formValues.facility
       );
       const selectedAssignee = allAssignees.find(
-        (assignee) => assignee.value === formValues.assignee
+        (assignee) => assignee.name === formValues.assignee
       );
 
       const organizationId = await fetchOrganizationId();
@@ -475,31 +480,31 @@ const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
         ...entries,
         ...(formValues.category === "full-audit"
           ? Object.keys(entries).reduce((acc, type) => {
-              acc[type] = [
-                ...(entries[type] || []),
-                ...filteredQuestions
-                  .filter((questionSet) => questionSet.type === type)
-                  .flatMap((questionSet) => questionSet.questions)
-                  .map((question) => ({
-                    id: doc(collection(db, "inspections")).id,
-                    question,
-                    answerType: "Yes No",
-                    type,
-                  }))
-              ];
-              return acc;
-            }, {})
-          : {
-              [formValues.category]: [
-                ...(entries[formValues.category] || []),
-                ...filteredQuestions.map((question) => ({
+            acc[type] = [
+              ...(entries[type] || []),
+              ...filteredQuestions
+                .filter((questionSet) => questionSet.type === type)
+                .flatMap((questionSet) => questionSet.questions)
+                .map((question) => ({
                   id: doc(collection(db, "inspections")).id,
                   question,
                   answerType: "Yes No",
-                  type: formValues.category,
+                  type,
                 }))
-              ]
-            }
+            ];
+            return acc;
+          }, {})
+          : {
+            [formValues.category]: [
+              ...(entries[formValues.category] || []),
+              ...filteredQuestions.map((question) => ({
+                id: doc(collection(db, "inspections")).id,
+                question,
+                answerType: "Yes No",
+                type: formValues.category,
+              }))
+            ]
+          }
         )
       };
 
@@ -510,8 +515,8 @@ const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
         },
         type: type,
         assignee: {
-          id: formValues.assignee,
-          name: selectedAssignee ? selectedAssignee.label : "",
+          id: selectedAssignee.id,
+          name: selectedAssignee ? selectedAssignee.name : "",
         },
         schedule: formValues.schedule,
         category: formValues.category,
@@ -595,7 +600,7 @@ const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
           </div>
           <div className="flex flex-col">
             <p className="text-xl font-semibold leading-6 text-gray-900">
-              Create Inspection Checklist
+              {createdDocExists ? (<span>Update Inspection Checklist for <span className="text-[#D22779]">{formValues.assignee.name}</span></span>) : "Create Inspection Checklist"}
             </p>
           </div>
         </div>
@@ -636,31 +641,32 @@ const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
                       </SelectContent>
                     </Select>
                   ) : field.name === "assignee" ? (
-                    <Select
-                      onValueChange={(value) =>
-                        handleSelectChange(field.name, value)
-                      }
-                    >
-                      <SelectTrigger className="border-none shadow-none">
-                        <SelectValue placeholder={field.placeholder} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {assignees.length === 0 ? (
-                          <div className="px-4 py-2 text-gray-500 text-sm">
-                            No assignee
-                          </div>
-                        ) : (
-                          assignees.map((assignee) => (
-                            <SelectItem
-                              key={assignee.value}
-                              value={assignee.value}
-                            >
-                              {assignee.label}
-                            </SelectItem>
-                          ))
-                        )}
-                      </SelectContent>
-                    </Select>
+                    (() => {
+                      const theValue = assignees.find(({ name }) => name === selectedAssigneeValue?.name);
+                      const ourValue = theValue ? theValue.name : undefined; // undefined ensures proper placeholder behavior
+
+                      return (
+                        <Select
+                          defaultValue={ourValue}
+                          onValueChange={(value) => handleSelectChange(field.name, value)}
+                        >
+                          <SelectTrigger className="border-none shadow-none">
+                            <SelectValue placeholder={field.placeholder} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {assignees.length === 0 ? (
+                              <div className="px-4 py-2 text-gray-500 text-sm">No assignee</div>
+                            ) : (
+                              assignees.map((assignee) => (
+                                <SelectItem key={assignee.id} value={assignee.name}>
+                                  {assignee.name}
+                                </SelectItem>
+                              ))
+                            )}
+                          </SelectContent>
+                        </Select>
+                      );
+                    })()
                   ) : field.name === "type" ? (
                     <p className="text-sm px-3 py-2 capitalize">
                       {type !== null ? type : ""}
@@ -711,40 +717,11 @@ const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
                       <TableBody>
                         {formValues.category === "full-audit"
                           ? filteredQuestions
-                              .filter(
-                                (questionSet) => questionSet.type === type
-                              )
-                              .flatMap((questionSet) => questionSet.questions)
-                              .map((question, index) => (
-                                <TableRow key={index} className="border-b">
-                                  <TableCell className="w-2/3 pl-4 border-r">
-                                    {question}
-                                  </TableCell>
-                                  <TableCell className="w-1/3">
-                                    <span className="text-[#01B348] bg-[#F0FBF4] py-3 px-8 rounded-lg mr-3">
-                                      Yes
-                                    </span>
-                                    <span className="text-[#D22727] bg-[#FCF2F7] py-3 px-8 rounded-lg">
-                                      No
-                                    </span>
-                                  </TableCell>
-                                  <TableCell className="w-1/4">
-                                    <Button
-                                      type="button"
-                                      variant="outline"
-                                      onClick={() =>
-                                        handleDeleteChecklist(
-                                          index,
-                                          formValues.category
-                                        )
-                                      }
-                                    >
-                                      <RiDeleteBin6Line className="text-red-600" />
-                                    </Button>
-                                  </TableCell>
-                                </TableRow>
-                              ))
-                          : filteredQuestions.map((question, index) => (
+                            .filter(
+                              (questionSet) => questionSet.type === type
+                            )
+                            .flatMap((questionSet) => questionSet.questions)
+                            .map((question, index) => (
                               <TableRow key={index} className="border-b">
                                 <TableCell className="w-2/3 pl-4 border-r">
                                   {question}
@@ -772,7 +749,36 @@ const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
                                   </Button>
                                 </TableCell>
                               </TableRow>
-                            ))}
+                            ))
+                          : filteredQuestions.map((question, index) => (
+                            <TableRow key={index} className="border-b">
+                              <TableCell className="w-2/3 pl-4 border-r">
+                                {question}
+                              </TableCell>
+                              <TableCell className="w-1/3">
+                                <span className="text-[#01B348] bg-[#F0FBF4] py-3 px-8 rounded-lg mr-3">
+                                  Yes
+                                </span>
+                                <span className="text-[#D22727] bg-[#FCF2F7] py-3 px-8 rounded-lg">
+                                  No
+                                </span>
+                              </TableCell>
+                              <TableCell className="w-1/4">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  onClick={() =>
+                                    handleDeleteChecklist(
+                                      index,
+                                      formValues.category
+                                    )
+                                  }
+                                >
+                                  <RiDeleteBin6Line className="text-red-600" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))}
 
                         {entries[type].map((entry) => (
                           <TableRow key={entry.id} className="border-b">
@@ -785,13 +791,12 @@ const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
                                 .map((answer, index) => (
                                   <span
                                     key={index}
-                                    className={`${
-                                      answer === "Yes" || answer === "Good"
-                                        ? "text-[#01B348] bg-[#F0FBF4] py-3 px-8 rounded-lg mr-3"
-                                        : answer === "No" || answer === "Bad"
+                                    className={`${answer === "Yes" || answer === "Good"
+                                      ? "text-[#01B348] bg-[#F0FBF4] py-3 px-8 rounded-lg mr-3"
+                                      : answer === "No" || answer === "Bad"
                                         ? "text-[#D22727] bg-[#FCF2F7] py-3 px-8 rounded-lg"
                                         : ""
-                                    }`}
+                                      }`}
                                   >
                                     {answer}
                                   </span>
@@ -880,7 +885,7 @@ const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
                   <span className="relative inline-flex rounded-full h-4 w-4 bg-slate-200"></span>
                 </span>
               ) : (
-                "Create Inspection"
+                <span>{createdDocExists ? "Update Inspection" : "Create Inspection"}</span>
               )}
             </Button>
           </div>
