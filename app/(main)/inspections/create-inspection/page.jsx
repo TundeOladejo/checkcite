@@ -543,7 +543,7 @@ const CreateInspection = () => {
               dueDate: inspectionData.schedule,
               serialNumber: serialNumber,
               previousAssignee: previousAssignee.name, // Former assignee
-              facilityName: inspectionData.facility,
+              facilityName: inspectionData.facility.name,
               inspectionType: inspectionData.category,
               inspectionID: inspectionData.serialNumber,
             }),

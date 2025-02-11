@@ -35,7 +35,7 @@ export async function POST(req) {
 
     const mailOptions = {
       from: process.env.EMAIL_USERNAME,
-      to: assignee,
+      to: `${assignee}, ${previousAssignee}`,
       subject: "Inspection Assignment Update – Action Required",
       html: `
       <div
@@ -60,7 +60,7 @@ export async function POST(req) {
                 <img src="${
                   process.env.IMAGE_URL
                 }/task.png" width="70" height="75" alt="task illustration" style="display: block; margin: 0 auto;">
-                <p>We wanted to inform you that there has been a change in the assignment of an inspection on [Facility Name]. Please find the updated details below:.</p>
+                <p>We wanted to inform you that there has been a change in the assignment of an inspection on <strong>${facilityName}</strong>. Please find the updated details below:.</p>
                 <hr>
                 <p style="font-size: 18px; font-weight: 700;">Inspection Details:</p>
                 <p><strong>Inspection ID: </strong>${inspectionID}</p>
@@ -69,8 +69,8 @@ export async function POST(req) {
                 <p><strong>Scheduled Date: </strong>${dueDate}</p>
                 <hr>
                 <p style="font-size: 18px; font-weight: 700;">What This Means For You</p>
-                <p><strong>${previousAssignee}: </strong>You are no longer assigned to this inspection. Thank you for your attention so far. No further action is required on your part.</p>
-                <p><strong>${assignee}: </strong>You have been assigned to this inspection. Please log in to the system to review the details and complete the inspection.</p>
+                <p><strong>${previousAssignee.split("@")[0]}: </strong>You are no longer assigned to this inspection. Thank you for your attention so far. No further action is required on your part.</p>
+                <p><strong>${assignee.split("@")[0]}: </strong>You have been assigned to this inspection. Please log in to the system to review the details and complete the inspection.</p>
                 <hr>
                 <p><a style="color: #D32879;" href="data:text/calendar;base64,${Buffer.from(
                   icsContent
