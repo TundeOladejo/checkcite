@@ -35,7 +35,7 @@ import {
   setDoc,
   updateDoc,
   orderBy,
-  limit
+  limit,
 } from "firebase/firestore";
 import { toast } from "sonner";
 import checklists from "@/components/QuestionsBank";
@@ -107,6 +107,7 @@ const CreateInspection = () => {
     schedule: "",
     category: "",
   });
+  const [previousAssignee, setPreviousAssignee] = useState(null);
   const [entries, setEntries] = useState({
     security: [],
     "equipment-&-appliances": [],
@@ -140,7 +141,6 @@ const CreateInspection = () => {
   const [selectedFacility, setSelectedFacility] = useState(null);
   const [selectedAssigneeValue, setSelectedAssigneeValue] = useState(null);
 
-
   useEffect(() => {
     if (inspectionId) {
       const fetchInspection = async () => {
@@ -169,7 +169,10 @@ const CreateInspection = () => {
           if (createdDocSnap.exists()) {
             setCreatedDocExists(true);
             const createdData = createdDocSnap.data();
-            console.log("createdData", createdData)
+            console.log("createdData", createdData);
+
+            setPreviousAssignee(createdData.assignee);
+
             // setEntries(createdData.entries || {});
             setFormValues((prevValues) => ({
               ...prevValues,
@@ -177,7 +180,7 @@ const CreateInspection = () => {
               type: createdData.type,
               assignee: createdData.assignee,
               schedule: createdData.schedule,
-              category: createdData.category
+              category: createdData.category,
             }));
             setSelectedAssigneeValue(createdData.assignee);
             setSelectedFacilityType(createdData.type);
@@ -191,7 +194,7 @@ const CreateInspection = () => {
         }
       };
 
-      fetchCreatedInspection()
+      fetchCreatedInspection();
       fetchInspection();
     }
   }, [inspectionId]);
@@ -200,11 +203,11 @@ const CreateInspection = () => {
     const getFacilities = async () => {
       try {
         const facilitiesData = await fetchFacilities();
-        const facilityData = facilitiesData.map(doc => ({
+        const facilityData = facilitiesData.map((doc) => ({
           value: doc.id,
           name: doc.facilityName,
           type: doc.type,
-          location: doc.location
+          location: doc.location,
         }));
         setFacilities(facilityData);
       } catch (error) {
@@ -260,7 +263,7 @@ const CreateInspection = () => {
       (facility) => facility.value === formValues.facility
     );
 
-    setSelectedFacilityType(selectedFacilityType)
+    setSelectedFacilityType(selectedFacilityType);
 
     // Check if selectedFacilityType is defined
     if (selectedFacilityType) {
@@ -413,7 +416,6 @@ const CreateInspection = () => {
     return areFieldsFilled && (hasEntries || hasChecklistQuestions);
   };
 
-
   const determineStatus = (scheduleDate, createdAtDate) => {
     const currentDate = new Date();
     const schedule = new Date(scheduleDate);
@@ -446,9 +448,9 @@ const CreateInspection = () => {
 
       if (!snapshot.empty) {
         const lastSerialNumber = snapshot.docs[0].data().serialNumber;
-        const numericPart = parseInt(lastSerialNumber.split('-')[1], 10);
+        const numericPart = parseInt(lastSerialNumber.split("-")[1], 10);
         const nextNumber = numericPart + 1;
-        return `INS-${String(nextNumber).padStart(3, '0')}`;
+        return `INS-${String(nextNumber).padStart(3, "0")}`;
       }
 
       // Start from INS-001 if there are no documents
@@ -474,38 +476,37 @@ const CreateInspection = () => {
       const organizationId = await fetchOrganizationId();
       const createdAt = new Date();
       const status = determineStatus(formValues.schedule, createdAt);
-      const serialNumber = await getNextInspectionSerialNumber();  // Fetch next serial number
+      const serialNumber = await getNextInspectionSerialNumber(); // Fetch next serial number
 
       const updatedEntries = {
         ...entries,
         ...(formValues.category === "full-audit"
           ? Object.keys(entries).reduce((acc, type) => {
-            acc[type] = [
-              ...(entries[type] || []),
-              ...filteredQuestions
-                .filter((questionSet) => questionSet.type === type)
-                .flatMap((questionSet) => questionSet.questions)
-                .map((question) => ({
+              acc[type] = [
+                ...(entries[type] || []),
+                ...filteredQuestions
+                  .filter((questionSet) => questionSet.type === type)
+                  .flatMap((questionSet) => questionSet.questions)
+                  .map((question) => ({
+                    id: doc(collection(db, "inspections")).id,
+                    question,
+                    answerType: "Yes No",
+                    type,
+                  })),
+              ];
+              return acc;
+            }, {})
+          : {
+              [formValues.category]: [
+                ...(entries[formValues.category] || []),
+                ...filteredQuestions.map((question) => ({
                   id: doc(collection(db, "inspections")).id,
                   question,
                   answerType: "Yes No",
-                  type,
-                }))
-            ];
-            return acc;
-          }, {})
-          : {
-            [formValues.category]: [
-              ...(entries[formValues.category] || []),
-              ...filteredQuestions.map((question) => ({
-                id: doc(collection(db, "inspections")).id,
-                question,
-                answerType: "Yes No",
-                type: formValues.category,
-              }))
-            ]
-          }
-        )
+                  type: formValues.category,
+                })),
+              ],
+            }),
       };
 
       const inspectionData = {
@@ -522,29 +523,47 @@ const CreateInspection = () => {
         category: formValues.category,
         status,
         createdAt,
-        serialNumber,  // Add the serial number to the data
+        serialNumber,
         entries: updatedEntries,
         organizationId: organizationId,
       };
 
       if (createdDocExists) {
         const inspectionRef = doc(db, "inspections", inspectionId);
+        // Check if the assignee has changed
+        if (previousAssignee && previousAssignee.name !== formValues.assignee) {
+          // Notify both the new and former assignees
+          await fetch("/api/inspection-update-mail", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              assignee: inspectionData.assignee.name, // New assignee
+              dueDate: inspectionData.schedule,
+              serialNumber: serialNumber,
+              previousAssignee: previousAssignee.name, // Former assignee
+              facilityName: inspectionData.facility,
+              inspectionType: inspectionData.category,
+              inspectionID: inspectionData.serialNumber,
+            }),
+          });
+        }
         await updateDoc(inspectionRef, inspectionData);
       } else {
+        await fetch("/api/inspection-mail", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            assignee: inspectionData.assignee.name,
+            dueDate: inspectionData.schedule,
+            serialNumber: serialNumber,
+          }),
+        });
         await addDoc(collection(db, "inspections"), inspectionData);
       }
-
-      await fetch("/api/inspection-mail", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          assignee: inspectionData.assignee.name,
-          dueDate: inspectionData.schedule,
-          serialNumber: serialNumber
-        }),
-      });
 
       toast.success("Inspection created successfully!");
       setLoading(false);
@@ -588,7 +607,6 @@ const CreateInspection = () => {
   // if (loading) return <p>Loading...</p>;
   // if (error) return <p>{error}</p>;
 
-
   return (
     <section className="overflow-y-auto">
       <div className="flex flex-col gap-4 md:flex-row justify-between">
@@ -600,7 +618,16 @@ const CreateInspection = () => {
           </div>
           <div className="flex flex-col">
             <p className="text-xl font-semibold leading-6 text-gray-900">
-              {createdDocExists ? (<span>Update Inspection Checklist for <span className="text-[#D22779]">{formValues.assignee.name}</span></span>) : "Create Inspection Checklist"}
+              {createdDocExists ? (
+                <span>
+                  Update Inspection Checklist for{" "}
+                  <span className="text-[#D22779]">
+                    {formValues.assignee.name}
+                  </span>
+                </span>
+              ) : (
+                "Create Inspection Checklist"
+              )}
             </p>
           </div>
         </div>
@@ -642,23 +669,32 @@ const CreateInspection = () => {
                     </Select>
                   ) : field.name === "assignee" ? (
                     (() => {
-                      const theValue = assignees.find(({ name }) => name === selectedAssigneeValue?.name);
+                      const theValue = assignees.find(
+                        ({ name }) => name === selectedAssigneeValue?.name
+                      );
                       const ourValue = theValue ? theValue.name : undefined; // undefined ensures proper placeholder behavior
 
                       return (
                         <Select
                           defaultValue={ourValue}
-                          onValueChange={(value) => handleSelectChange(field.name, value)}
+                          onValueChange={(value) =>
+                            handleSelectChange(field.name, value)
+                          }
                         >
                           <SelectTrigger className="border-none shadow-none">
                             <SelectValue placeholder={field.placeholder} />
                           </SelectTrigger>
                           <SelectContent>
                             {assignees.length === 0 ? (
-                              <div className="px-4 py-2 text-gray-500 text-sm">No assignee</div>
+                              <div className="px-4 py-2 text-gray-500 text-sm">
+                                No assignee
+                              </div>
                             ) : (
                               assignees.map((assignee) => (
-                                <SelectItem key={assignee.id} value={assignee.name}>
+                                <SelectItem
+                                  key={assignee.id}
+                                  value={assignee.name}
+                                >
                                   {assignee.name}
                                 </SelectItem>
                               ))
@@ -717,11 +753,40 @@ const CreateInspection = () => {
                       <TableBody>
                         {formValues.category === "full-audit"
                           ? filteredQuestions
-                            .filter(
-                              (questionSet) => questionSet.type === type
-                            )
-                            .flatMap((questionSet) => questionSet.questions)
-                            .map((question, index) => (
+                              .filter(
+                                (questionSet) => questionSet.type === type
+                              )
+                              .flatMap((questionSet) => questionSet.questions)
+                              .map((question, index) => (
+                                <TableRow key={index} className="border-b">
+                                  <TableCell className="w-2/3 pl-4 border-r">
+                                    {question}
+                                  </TableCell>
+                                  <TableCell className="w-1/3">
+                                    <span className="text-[#01B348] bg-[#F0FBF4] py-3 px-8 rounded-lg mr-3">
+                                      Yes
+                                    </span>
+                                    <span className="text-[#D22727] bg-[#FCF2F7] py-3 px-8 rounded-lg">
+                                      No
+                                    </span>
+                                  </TableCell>
+                                  <TableCell className="w-1/4">
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      onClick={() =>
+                                        handleDeleteChecklist(
+                                          index,
+                                          formValues.category
+                                        )
+                                      }
+                                    >
+                                      <RiDeleteBin6Line className="text-red-600" />
+                                    </Button>
+                                  </TableCell>
+                                </TableRow>
+                              ))
+                          : filteredQuestions.map((question, index) => (
                               <TableRow key={index} className="border-b">
                                 <TableCell className="w-2/3 pl-4 border-r">
                                   {question}
@@ -749,36 +814,7 @@ const CreateInspection = () => {
                                   </Button>
                                 </TableCell>
                               </TableRow>
-                            ))
-                          : filteredQuestions.map((question, index) => (
-                            <TableRow key={index} className="border-b">
-                              <TableCell className="w-2/3 pl-4 border-r">
-                                {question}
-                              </TableCell>
-                              <TableCell className="w-1/3">
-                                <span className="text-[#01B348] bg-[#F0FBF4] py-3 px-8 rounded-lg mr-3">
-                                  Yes
-                                </span>
-                                <span className="text-[#D22727] bg-[#FCF2F7] py-3 px-8 rounded-lg">
-                                  No
-                                </span>
-                              </TableCell>
-                              <TableCell className="w-1/4">
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  onClick={() =>
-                                    handleDeleteChecklist(
-                                      index,
-                                      formValues.category
-                                    )
-                                  }
-                                >
-                                  <RiDeleteBin6Line className="text-red-600" />
-                                </Button>
-                              </TableCell>
-                            </TableRow>
-                          ))}
+                            ))}
 
                         {entries[type].map((entry) => (
                           <TableRow key={entry.id} className="border-b">
@@ -791,12 +827,13 @@ const CreateInspection = () => {
                                 .map((answer, index) => (
                                   <span
                                     key={index}
-                                    className={`${answer === "Yes" || answer === "Good"
-                                      ? "text-[#01B348] bg-[#F0FBF4] py-3 px-8 rounded-lg mr-3"
-                                      : answer === "No" || answer === "Bad"
+                                    className={`${
+                                      answer === "Yes" || answer === "Good"
+                                        ? "text-[#01B348] bg-[#F0FBF4] py-3 px-8 rounded-lg mr-3"
+                                        : answer === "No" || answer === "Bad"
                                         ? "text-[#D22727] bg-[#FCF2F7] py-3 px-8 rounded-lg"
                                         : ""
-                                      }`}
+                                    }`}
                                   >
                                     {answer}
                                   </span>
@@ -885,7 +922,9 @@ const CreateInspection = () => {
                   <span className="relative inline-flex rounded-full h-4 w-4 bg-slate-200"></span>
                 </span>
               ) : (
-                <span>{createdDocExists ? "Update Inspection" : "Create Inspection"}</span>
+                <span>
+                  {createdDocExists ? "Update Inspection" : "Create Inspection"}
+                </span>
               )}
             </Button>
           </div>
