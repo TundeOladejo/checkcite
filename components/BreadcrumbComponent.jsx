@@ -1,3 +1,4 @@
+import React, { Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
@@ -10,6 +11,14 @@ import {
 } from "@/components/ui/breadcrumb";
 
 const BreadcrumbComponent = () => {
+  return (
+    <Suspense fallback={<p>Loading...</p>}>
+      <BreadcrumbElement />
+    </Suspense>
+  );
+};
+
+const BreadcrumbElement = () => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const pathSegments = pathname.split("/").filter((segment) => segment !== "");
