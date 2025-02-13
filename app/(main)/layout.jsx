@@ -216,7 +216,7 @@ export default function Layout({ params, children }) {
       </div>
       <div className="flex flex-col">
         <MainHeader data={filteredNavLinks} />
-        <main className="container mx-auto h-[calc(100vh-60px)]">
+        <main className="container mx-auto h-[calc(100vh-60px)] overflow-auto">
           <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 h-5/6 md:h-full">
             {children}
           </div>

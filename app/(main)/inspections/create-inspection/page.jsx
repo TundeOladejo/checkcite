@@ -187,9 +187,6 @@ const CreateInspection = () => {
             // Pre-fill filteredQuestions with saved questions from the database
             if (createdData.filteredQuestions) {
               setFilteredQuestions(createdData.filteredQuestions);
-            } else {
-              // If no saved questions, initialize with an empty array
-              setFilteredQuestions([]);
             }
 
             // Pre-fill selectedAssigneeValue
@@ -286,10 +283,12 @@ const CreateInspection = () => {
   }, []);
 
   useEffect(() => {
+    // Ensure both type and category are selected
     if (type && formValues.category && !inspectionId) {
-      // Only initialize filteredQuestions for new inspections
+  
+      // Find the checklist based on the selected type
       const checklist = checklists.find((item) => item.type === type);
-
+  
       if (checklist) {
         if (formValues.category === "full-audit") {
           setFilteredQuestions(checklist.inspectionType);
@@ -300,9 +299,13 @@ const CreateInspection = () => {
           const questions = inspectionType ? inspectionType.questions : [];
           setFilteredQuestions(questions);
         }
+      } else {
+        setFilteredQuestions([]); // Reset if no checklist is found
       }
+    } else {
+      setFilteredQuestions([]); // Reset if conditions aren't met
     }
-  }, [type, formValues.category, inspectionId]);
+  }, [type, formValues.category, inspectionId, checklists]);
 
   // setCategory
 
@@ -324,19 +327,22 @@ const CreateInspection = () => {
   }, [facilities, formValues.facility]);
 
   useEffect(() => {
-    // Clear entries when the category changes
-    setEntries({
-      security: [],
-      "equipment-&-appliances": [],
-      "buildings-&-surroundings": [],
-      "personnel-&-ambience": [],
-      "health,-safety,-&-environment": [],
-      general: [],
-    });
+    // Only clear entries and filtered questions if updating an inspection
+    if (inspectionId) {
+      // Clear entries
+      setEntries({
+        security: [],
+        "equipment-&-appliances": [],
+        "buildings-&-surroundings": [],
+        "personnel-&-ambience": [],
+        "health,-safety,-&-environment": [],
+        general: [],
+      });
   
-    // Clear filtered questions when the category changes
-    setFilteredQuestions([]);
-  }, [formValues.category]);
+      // Clear filtered questions
+      setFilteredQuestions([]);
+    }
+  }, [formValues.category, inspectionId]); // Add inspectionId to dependencies
 
   // Filter assignees based on selected facility
   useEffect(() => {
