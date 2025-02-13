@@ -323,6 +323,21 @@ const CreateInspection = () => {
     }
   }, [facilities, formValues.facility]);
 
+  useEffect(() => {
+    // Clear entries when the category changes
+    setEntries({
+      security: [],
+      "equipment-&-appliances": [],
+      "buildings-&-surroundings": [],
+      "personnel-&-ambience": [],
+      "health,-safety,-&-environment": [],
+      general: [],
+    });
+  
+    // Clear filtered questions when the category changes
+    setFilteredQuestions([]);
+  }, [formValues.category]);
+
   // Filter assignees based on selected facility
   useEffect(() => {
     const selectedFacility = formValues.facility;
