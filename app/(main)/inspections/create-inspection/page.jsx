@@ -161,6 +161,7 @@ const CreateInspection = () => {
 
   useEffect(() => {
     if (inspectionId) {
+      const docRef = doc(db, "inspections", inspectionId);
       const fetchInspection = async () => {
         setLoading(true);
         try {
@@ -213,8 +214,7 @@ const CreateInspection = () => {
       fetchInspection();
 
       // Monitor active users in real-time
-      const inspectionRef = doc(db, "inspections", inspectionId);
-      const unsubscribe = onSnapshot(inspectionRef, (doc) => {
+      const unsubscribe = onSnapshot(docRef, (doc) => {
         const data = doc.data();
         if (data.activeUsers) {
           const activeUsers = data.activeUsers || [];
