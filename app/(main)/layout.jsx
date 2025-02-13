@@ -148,7 +148,7 @@ export default function Layout({ params, children }) {
   if (!filteredNavLinks.length) return null;
 
   return (
-    <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
+    <div className="grid h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
       <div className="hidden border-r bg-white md:block">
         <div className="flex h-full flex-col gap-2">
           <div className="flex h-14 items-center border-b py-4 px-4 lg:h-[60px] lg:px-6">
@@ -166,7 +166,7 @@ export default function Layout({ params, children }) {
               Main Menu
             </p>
             <nav className="px-2 text-sm font-medium lg:px-4 h-full">
-              <div className="flex flex-col justify-between h-full">
+              <div className="flex flex-col justify-between h-full py-4">
               <div className="grid gap-4">
                 {filteredNavLinks.map((item, index) => (
                   <Link
@@ -217,7 +217,7 @@ export default function Layout({ params, children }) {
       <div className="flex flex-col">
         <MainHeader data={filteredNavLinks} />
         <main className="container mx-auto h-[calc(100vh-60px)]">
-          <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 overflow-auto h-5/6 md:h-full">
+          <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 h-5/6 md:h-full">
             {children}
           </div>
         </main>

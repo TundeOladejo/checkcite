@@ -25,16 +25,17 @@ import DatePicker from "@/components/DatePicker";
 import { fetchFacilities } from "@/lib/fetchFacilities";
 import { db } from "@/lib/firebase";
 import {
+  arrayUnion,
+  arrayRemove,
   doc,
   collection,
   query,
-  where,
   addDoc,
   getDoc,
   getDocs,
-  setDoc,
   updateDoc,
   orderBy,
+  onSnapshot,
   limit,
 } from "firebase/firestore";
 import { toast } from "sonner";
@@ -140,17 +141,66 @@ const CreateInspection = () => {
   const [filteredQuestions, setFilteredQuestions] = useState([]);
   const [selectedFacility, setSelectedFacility] = useState(null);
   const [selectedAssigneeValue, setSelectedAssigneeValue] = useState(null);
+  const [isOtherUserEditing, setIsOtherUserEditing] = useState(false);
+
+  // Add current user to activeUsers array
+  const addUserToActiveUsers = async (inspectionId, userId) => {
+    const inspectionRef = doc(db, "inspections", inspectionId);
+    await updateDoc(inspectionRef, {
+      activeUsers: arrayUnion(userId),
+    });
+  };
+
+  // Remove current user from activeUsers array
+  const removeUserFromActiveUsers = async (inspectionId, userId) => {
+    const inspectionRef = doc(db, "inspections", inspectionId);
+    await updateDoc(inspectionRef, {
+      activeUsers: arrayRemove(userId),
+    });
+  };
 
   useEffect(() => {
     if (inspectionId) {
       const fetchInspection = async () => {
         setLoading(true);
         try {
-          const docRef = doc(db, "inspections", inspectionId);
           const docSnap = await getDoc(docRef);
 
           if (docSnap.exists()) {
-            setInspectionDetails(docSnap.data());
+            const createdData = docSnap.data();
+            setInspectionDetails(createdData);
+            setCreatedDocExists(true); // Set createdDocExists to true
+
+            setPreviousAssignee(createdData.assignee);
+
+            // Pre-fill form values
+            setFormValues({
+              facility: createdData.facility?.value || "",
+              type: createdData.type || "",
+              assignee: createdData.assignee?.name || "",
+              schedule: createdData.schedule || "",
+              category: createdData.category || "",
+            });
+
+            // Pre-fill entries
+            setEntries(createdData.entries || {});
+
+            // Pre-fill filteredQuestions with saved questions from the database
+            if (createdData.filteredQuestions) {
+              setFilteredQuestions(createdData.filteredQuestions);
+            } else {
+              // If no saved questions, initialize with an empty array
+              setFilteredQuestions([]);
+            }
+
+            // Pre-fill selectedAssigneeValue
+            setSelectedAssigneeValue(createdData.assignee?.name || "");
+
+            // Pre-fill selectedFacilityType
+            setSelectedFacilityType(createdData.facility?.type || "");
+
+            // Set type based on facility
+            setType(createdData.facility?.type || "");
           } else {
             console.error("No inspection found with this ID.");
           }
@@ -160,42 +210,43 @@ const CreateInspection = () => {
           setLoading(false);
         }
       };
-
-      const fetchCreatedInspection = async () => {
-        try {
-          const createdDocRef = doc(db, "inspections", inspectionId);
-          const createdDocSnap = await getDoc(createdDocRef);
-
-          if (createdDocSnap.exists()) {
-            setCreatedDocExists(true);
-            const createdData = createdDocSnap.data();
-            console.log("createdData", createdData);
-
-            setPreviousAssignee(createdData.assignee);
-
-            // setEntries(createdData.entries || {});
-            setFormValues((prevValues) => ({
-              ...prevValues,
-              facility: createdData.facility?.value,
-              type: createdData.type,
-              assignee: createdData.assignee,
-              schedule: createdData.schedule,
-              category: createdData.category,
-            }));
-            setSelectedAssigneeValue(createdData.assignee);
-            setSelectedFacilityType(createdData.type);
-            setType(createdData.type);
-
-            const updatedProgress = {};
-            setProgress(updatedProgress);
-          }
-        } catch (err) {
-          console.error("Error fetching created inspection data:", err);
-        }
-      };
-
-      fetchCreatedInspection();
       fetchInspection();
+
+      // Monitor active users in real-time
+      const inspectionRef = doc(db, "inspections", inspectionId);
+      const unsubscribe = onSnapshot(inspectionRef, (doc) => {
+        const data = doc.data();
+        if (data.activeUsers) {
+          const activeUsers = data.activeUsers || [];
+          const currentUserId = JSON.parse(
+            localStorage.getItem("userData")
+          ).userId;
+          const otherUsers = activeUsers.filter((id) => id !== currentUserId);
+
+          if (otherUsers.length > 1) {
+            setIsOtherUserEditing(true);
+          } else {
+            setIsOtherUserEditing(false);
+          }
+        }
+      });
+
+      // Cleanup listener
+      return () => unsubscribe();
+    }
+  }, [inspectionId]);
+
+  useEffect(() => {
+    if (inspectionId) {
+      const storedUserData = JSON.parse(localStorage.getItem("userData"));
+
+      const userId = storedUserData.userId; // Replace with the actual user ID
+      addUserToActiveUsers(inspectionId, userId);
+
+      // Cleanup function to remove the user when they leave
+      return () => {
+        removeUserFromActiveUsers(inspectionId, userId);
+      };
     }
   }, [inspectionId]);
 
@@ -237,16 +288,15 @@ const CreateInspection = () => {
   }, []);
 
   useEffect(() => {
-    if (type && formValues.category) {
-      // Find the checklist with the matching type
+    if (type && formValues.category && !inspectionId) {
+      // Only initialize filteredQuestions for new inspections
       const checklist = checklists.find((item) => item.type === type);
 
       if (checklist) {
-        if (formValues.category == "full-audit") {
-          let inspectionType = checklist.inspectionType;
-          setFilteredQuestions(inspectionType);
+        if (formValues.category === "full-audit") {
+          setFilteredQuestions(checklist.inspectionType);
         } else {
-          let inspectionType = checklist.inspectionType.find(
+          const inspectionType = checklist.inspectionType.find(
             (inspection) => inspection.type === formValues.category
           );
           const questions = inspectionType ? inspectionType.questions : [];
@@ -254,7 +304,7 @@ const CreateInspection = () => {
         }
       }
     }
-  }, [type, formValues.category]);
+  }, [type, formValues.category, inspectionId]);
 
   // setCategory
 
@@ -299,11 +349,30 @@ const CreateInspection = () => {
         answerType: selectedAnswerTypes[type],
         type,
       };
+
+      // Update entries
       setEntries((prevEntries) => ({
         ...prevEntries,
         [type]: [...prevEntries[type], newEntry],
       }));
 
+      // Update filteredQuestions if necessary
+      if (formValues.category === "full-audit") {
+        setFilteredQuestions((prevQuestions) => {
+          const updatedQuestions = prevQuestions.map((questionSet) => {
+            if (questionSet.type === type) {
+              return {
+                ...questionSet,
+                questions: [...questionSet.questions, questions[type]],
+              };
+            }
+            return questionSet;
+          });
+          return updatedQuestions;
+        });
+      }
+
+      // Reset questions and answer types
       setQuestions((prevQuestions) => ({
         ...prevQuestions,
         [type]: "",
@@ -313,69 +382,36 @@ const CreateInspection = () => {
         ...prev,
         [type]: "",
       }));
-
-      // Reset all questions and selected answer types for all types
-      if (type === "buildings-&-surroundings") {
-        setQuestions((prevQuestions) => ({
-          ...prevQuestions,
-          "buildings-&-surroundings": "",
-        }));
-      } else if (type === "personnel-&-ambience") {
-        setQuestions((prevQuestions) => ({
-          ...prevQuestions,
-          "personnel-&-ambience": "",
-        }));
-      } else if (type === "health,-safety,-&-environment") {
-        setQuestions((prevQuestions) => ({
-          ...prevQuestions,
-          "health,-safety,-&-environment": "",
-        }));
-      } else if (type === "general") {
-        setQuestions((prevQuestions) => ({
-          ...prevQuestions,
-          general: "",
-        }));
-      } else if (type === "security") {
-        setQuestions((prevQuestions) => ({
-          ...prevQuestions,
-          security: "",
-        }));
-      } else if (type === "equipment-&-appliances") {
-        setQuestions((prevQuestions) => ({
-          ...prevQuestions,
-          "equipment-&-appliances": "",
-        }));
-      }
     }
   };
 
   const handleDeleteEntry = (idOrIndex, category, type, isFiltered) => {
-    setEntries((prevEntries) => {
-      if (isFiltered) {
-        // If we are deleting from filteredQuestions
-        const updatedEntries = prevEntries[type]?.map((questionSet) => {
-          if (questionSet.type === type) {
-            return {
-              ...questionSet,
-              questions: questionSet.questions.filter(
-                (_, questionIndex) => questionIndex !== idOrIndex
-              ),
-            };
-          }
-          return questionSet;
-        });
-        return {
-          ...prevEntries,
-          [type]: updatedEntries,
-        };
-      } else {
-        // If we are deleting from entries by id
-        return {
-          ...prevEntries,
-          [type]: prevEntries[type].filter((entry) => entry.id !== idOrIndex),
-        };
-      }
-    });
+    if (isFiltered) {
+      // Delete from filteredQuestions
+      setFilteredQuestions((prevQuestions) => {
+        if (formValues.category === "full-audit") {
+          return prevQuestions.map((questionSet) => {
+            if (questionSet.type === type) {
+              return {
+                ...questionSet,
+                questions: questionSet.questions.filter(
+                  (_, index) => index !== idOrIndex
+                ),
+              };
+            }
+            return questionSet;
+          });
+        } else {
+          return prevQuestions.filter((_, index) => index !== idOrIndex);
+        }
+      });
+    } else {
+      // Delete from entries
+      setEntries((prevEntries) => ({
+        ...prevEntries,
+        [type]: prevEntries[type].filter((entry) => entry.id !== idOrIndex),
+      }));
+    }
   };
 
   const handleDeleteChecklist = (index) => {
@@ -476,7 +512,7 @@ const CreateInspection = () => {
       const organizationId = await fetchOrganizationId();
       const createdAt = new Date();
       const status = determineStatus(formValues.schedule, createdAt);
-      const serialNumber = await getNextInspectionSerialNumber(); // Fetch next serial number
+      const serialNumber = await getNextInspectionSerialNumber();
 
       const updatedEntries = {
         ...entries,
@@ -526,6 +562,7 @@ const CreateInspection = () => {
         serialNumber,
         entries: updatedEntries,
         organizationId: organizationId,
+        activeUsers: [],
       };
 
       if (createdDocExists) {
@@ -550,6 +587,7 @@ const CreateInspection = () => {
           });
         }
         await updateDoc(inspectionRef, inspectionData);
+        toast.success("Inspection updated successfully!");
       } else {
         await fetch("/api/inspection-mail", {
           method: "POST",
@@ -563,13 +601,13 @@ const CreateInspection = () => {
           }),
         });
         await addDoc(collection(db, "inspections"), inspectionData);
+        toast.success("Inspection created successfully!");
       }
 
-      toast.success("Inspection created successfully!");
       setLoading(false);
       router.push("/inspections");
     } catch (error) {
-      console.error("Error creating inspection:", error);
+      console.error("Error creating/updating inspection:", error);
       setLoading(false);
     }
   };
@@ -604,9 +642,6 @@ const CreateInspection = () => {
 
   const visibleTypes = getVisibleTypes(formValues.category);
 
-  // if (loading) return <p>Loading...</p>;
-  // if (error) return <p>{error}</p>;
-
   return (
     <section className="overflow-y-auto">
       <div className="flex flex-col gap-4 md:flex-row justify-between">
@@ -621,9 +656,9 @@ const CreateInspection = () => {
               {createdDocExists ? (
                 <span>
                   Update Inspection Checklist for{" "}
-                  <span className="text-[#D22779]">
-                    {formValues.assignee.name}
-                  </span>
+                  <strong className="text-[#D22779]">
+                    {previousAssignee.name}
+                  </strong>
                 </span>
               ) : (
                 "Create Inspection Checklist"
@@ -632,6 +667,14 @@ const CreateInspection = () => {
           </div>
         </div>
       </div>
+
+      {isOtherUserEditing && (
+        <div className="bg-yellow-100 p-4 mb-4 rounded-lg">
+          <p className="text-yellow-800">
+            Warning: Another user is currently editing this inspection.
+          </p>
+        </div>
+      )}
 
       <form className="mt-8" onSubmit={handleSubmit}>
         <table className="table-auto w-full max-w-sm">
@@ -649,12 +692,13 @@ const CreateInspection = () => {
                     />
                   ) : field.name === "facility" ? (
                     <Select
+                      value={formValues.facility} // Pre-select the value
                       onValueChange={(value) =>
-                        handleSelectChange(field.name, value)
+                        handleSelectChange("facility", value)
                       }
                     >
                       <SelectTrigger className="border-none shadow-none">
-                        <SelectValue placeholder={field.placeholder} />
+                        <SelectValue placeholder="Choose a facility" />
                       </SelectTrigger>
                       <SelectContent>
                         {facilities.map((facility) => (
@@ -668,60 +712,45 @@ const CreateInspection = () => {
                       </SelectContent>
                     </Select>
                   ) : field.name === "assignee" ? (
-                    (() => {
-                      const theValue = assignees.find(
-                        ({ name }) => name === selectedAssigneeValue?.name
-                      );
-                      const ourValue = theValue ? theValue.name : undefined; // undefined ensures proper placeholder behavior
-
-                      return (
-                        <Select
-                          defaultValue={ourValue}
-                          onValueChange={(value) =>
-                            handleSelectChange(field.name, value)
-                          }
-                        >
-                          <SelectTrigger className="border-none shadow-none">
-                            <SelectValue placeholder={field.placeholder} />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {assignees.length === 0 ? (
-                              <div className="px-4 py-2 text-gray-500 text-sm">
-                                No assignee
-                              </div>
-                            ) : (
-                              assignees.map((assignee) => (
-                                <SelectItem
-                                  key={assignee.id}
-                                  value={assignee.name}
-                                >
-                                  {assignee.name}
-                                </SelectItem>
-                              ))
-                            )}
-                          </SelectContent>
-                        </Select>
-                      );
-                    })()
+                    <Select
+                      value={formValues.assignee} // Pre-select the value
+                      onValueChange={(value) =>
+                        handleSelectChange("assignee", value)
+                      }
+                    >
+                      <SelectTrigger className="border-none shadow-none">
+                        <SelectValue placeholder="Choose an assignee" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {assignees.map((assignee) => (
+                          <SelectItem key={assignee.id} value={assignee.name}>
+                            {assignee.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   ) : field.name === "type" ? (
                     <p className="text-sm px-3 py-2 capitalize">
                       {type !== null ? type : ""}
                     </p>
                   ) : (
                     <Select
+                      value={formValues.category} // Pre-select the value
                       onValueChange={(value) =>
-                        handleSelectChange(field.name, value)
+                        handleSelectChange("category", value)
                       }
                     >
                       <SelectTrigger className="border-none shadow-none">
-                        <SelectValue placeholder={field.placeholder} />
+                        <SelectValue placeholder="Select a category" />
                       </SelectTrigger>
                       <SelectContent>
-                        {field.options?.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
+                        {formFields
+                          .find((field) => field.name === "category")
+                          ?.options?.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
                       </SelectContent>
                     </Select>
                   )}
@@ -859,7 +888,7 @@ const CreateInspection = () => {
                       </TableBody>
                     </Table>
 
-                    <div className="flex gap-2 mt-4 border-y">
+                    <div className="flex gap-2 mt-4 border-y items-center">
                       <Input
                         type="text"
                         placeholder="Enter question"
@@ -873,6 +902,7 @@ const CreateInspection = () => {
                         }
                       />
                       <Select
+                        className="border-left"
                         value={selectedAnswerTypes[type] || ""}
                         onValueChange={(value) =>
                           setSelectedAnswerTypes((prev) => ({
