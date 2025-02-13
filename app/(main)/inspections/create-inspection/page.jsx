@@ -84,8 +84,6 @@ const formFields = [
 const Page = () => {
   return (
     <Suspense fallback={<p>Loading...</p>}>
-      {" "}
-      {/* Suspense boundary added here */}
       <CreateInspection />
     </Suspense>
   );
