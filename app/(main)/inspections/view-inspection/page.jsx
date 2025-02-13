@@ -180,6 +180,7 @@ const InspectionContent = () => {
 
   return (
     <section>
+      <p className="text-lg text-[#D22779] font-bold">{inspectionDetails.serialNumber}</p>
       <div className="w-full mx-auto flex flex-col justify-center mt-10 border max-w-[740px] rounded-lg">
         <div className="flex flex-col justify-center px-10">
           {/* Inspection details */}
