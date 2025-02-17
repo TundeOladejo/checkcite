@@ -95,6 +95,7 @@ const CreateInspection = () => {
   const [inspectionDetails, setInspectionDetails] = useState(null);
   const [createdDocExists, setCreatedDocExists] = useState(null);
   const [selectedFacilityType, setSelectedFacilityType] = useState(null);
+  const [facilityName, setFacilityName] = useState(null); 
   const [progress, setProgress] = useState(null);
   const inspectionId = searchParams.get("id");
   const [loading, setLoading] = useState(false);
@@ -196,10 +197,12 @@ const CreateInspection = () => {
             setSelectedAssigneeValue(createdData.assignee?.name || "");
 
             // Pre-fill selectedFacilityType
-            setSelectedFacilityType(createdData.facility?.type || "");
+            setSelectedFacilityType(createdData.type || "");
 
             // Set type based on facility
-            setType(createdData.facility?.type || "");
+            setType(createdData.type || "");
+
+            setFacilityName(createdData.facility?.name || "");
           } else {
             console.error("No inspection found with this ID.");
           }
@@ -716,26 +719,28 @@ const CreateInspection = () => {
                       onChange={handleDateChange}
                     />
                   ) : field.name === "facility" ? (
-                    <Select
-                      value={formValues.facility} // Pre-select the value
-                      onValueChange={(value) =>
-                        handleSelectChange("facility", value)
-                      }
-                    >
-                      <SelectTrigger className="border-none shadow-none">
-                        <SelectValue placeholder="Choose a facility" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {facilities.map((facility) => (
-                          <SelectItem
-                            key={facility.value}
-                            value={facility.value}
-                          >
-                            {facility.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    inspectionId ? (<p className="text-sm px-3 py-2 capitalize">{facilityName}</p>) : (
+                      <Select
+                        value={formValues.facility} // Pre-select the value
+                        onValueChange={(value) =>
+                          handleSelectChange("facility", value)
+                        }
+                        disabled={!!inspectionId}
+                      >
+                        <SelectTrigger className="border-none shadow-none">
+                          <SelectValue placeholder="Choose a facility" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {facilities.map((facility) => (
+                            <SelectItem
+                              key={facility.value}
+                              value={facility.value}
+                            >
+                              {facility.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>)
                   ) : field.name === "assignee" ? (
                     <Select
                       value={formValues.assignee} // Pre-select the value
@@ -756,7 +761,7 @@ const CreateInspection = () => {
                     </Select>
                   ) : field.name === "type" ? (
                     <p className="text-sm px-3 py-2 capitalize">
-                      {type !== null ? type : ""}
+                      {inspectionId ? formValues.type : type || ""}
                     </p>
                   ) : (
                     <Select
