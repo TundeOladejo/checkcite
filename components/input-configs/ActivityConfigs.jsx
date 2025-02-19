@@ -15,7 +15,7 @@ const ActivityConfigs = () => {
           type: doc.type,
           location: doc.location
         }));
-        setFacilities( facilityData);
+        setFacilities(facilityData);
       } catch (error) {
         console.error("Error loading data", error);
       }
@@ -26,13 +26,13 @@ const ActivityConfigs = () => {
 
   const adminUserConfigs = [
     {
-        type: "text",
-        id: "email",
-        name: "email",
-        label: "Email Address",
-        placeholder: "johndoe@example.com",
-        required: true,
-      },
+      type: "text",
+      id: "email",
+      name: "email",
+      label: "Email Address",
+      placeholder: "johndoe@example.com",
+      required: true,
+    },
     {
       type: "select",
       id: "role",
@@ -46,17 +46,47 @@ const ActivityConfigs = () => {
       ],
       required: true,
     },
-      {
-        type: "combobox",
-        id: "facility",
-        name: "facility",
-        label: "Facility",
-        comboBoxData: facilities,
-      },
+    {
+      type: "combobox",
+      id: "facility",
+      name: "facility",
+      label: "Facility",
+      comboBoxData: facilities,
+    },
+  ];
+
+  const organizationConfigs = [
+    {
+      type: "text",
+      id: "email",
+      name: "email",
+      label: "Email Address",
+      placeholder: "johndoe@example.com",
+      required: true,
+    },
+    {
+      type: "select",
+      id: "role",
+      name: "role",
+      label: "Role",
+      options: [
+        { value: "admin", label: "Admin" },
+        { value: "super-admin", label: "Super Admin" },
+      ],
+      required: true,
+    },
+    {
+      type: "text",
+      id: "organizationName",
+      name: "organizationName",
+      label: "Organization Name",
+      placeholder: "Xyz Company",
+      required: true,
+    },
   ];
 
 
-  return { adminUserConfigs };
+  return { adminUserConfigs, organizationConfigs };
 };
 
 export default ActivityConfigs;
