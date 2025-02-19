@@ -19,8 +19,9 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
-import { db } from "@/lib/firebase";
+import { db, auth } from "@/lib/firebase";
 import { doc, deleteDoc, updateDoc } from "firebase/firestore";
+import { deleteUser } from "firebase/auth";
 import { toast } from "sonner";
 import { fetchUsers } from "@/lib/fetchUsers";
 
@@ -87,18 +88,33 @@ const Page = () => {
 
   const handleDelete = async (row) => {
     const docRef = doc(db, "invites", row.id); // Get the document reference using the row ID
+  
     try {
       // Delete the document from Firestore
       await deleteDoc(docRef);
-
+  
+      // Call the API route to delete the user from Firebase Authentication
+      const response = await fetch('/api/delete-user', {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ uid: row.userId }), // Pass the user's UID
+      });
+  
+      if (!response.ok) {
+        throw new Error('Failed to delete user from Firebase Authentication');
+      }
+  
       // Update the local state by removing the deleted invite
       setUsers((prevInvites) =>
         prevInvites.filter((invite) => invite.id !== row.id)
       );
-      toast.success("Record deleted successfully.");
+  
+      toast.success('Record deleted successfully.');
     } catch (error) {
-      console.error("Error deleting document:", error);
-      toast.error("Failed to delete user. Please try again.");
+      console.error('Error deleting document or user:', error);
+      toast.error('Failed to delete user. Please try again.');
     }
   };
 

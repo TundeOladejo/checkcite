@@ -44,6 +44,7 @@ import { fetchInspectionStats } from "@/lib/fetchInspectionStats";
 import { fetchFacilities } from "@/lib/fetchFacilities";
 import CustomIcons from "@/components/CustomIcons";
 import { useNextStep } from 'nextstepjs';
+import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 // import { DateRangePicker } from "@/components/DateRangePicker";
 
 const lineChartConfig = {
@@ -158,7 +159,6 @@ const Page = () => {
       try {
         const data = await fetchFacilities();
         setFacilities(data);
-        console.log("facilities", data)
       } catch (error) {
         console.error("Error fetching pass/fail data:", error);
       } finally {
@@ -256,12 +256,13 @@ const Page = () => {
   useEffect(() => {
     const fetchInspections = async () => {
       try {
+        const orgId = await fetchOrganizationId();
         const inspectionsCollection = collection(db, "inspections");
         const inspectionsSnapshot = await getDocs(inspectionsCollection);
         const inspectionsList = inspectionsSnapshot.docs.map((doc) => ({
           id: doc.id,
           ...doc.data(),
-        }));
+        })).filter((issue) => issue.organizationId === orgId);
         setInspections(inspectionsList);
       } catch (error) {
         console.error("Error fetching inspections:", error);
@@ -272,12 +273,13 @@ const Page = () => {
 
     const fetchIssues = async () => {
       try {
+        const orgId = await fetchOrganizationId();
         const issuesCollection = collection(db, "issues");
         const issuesSnapshot = await getDocs(issuesCollection);
         const issuesList = issuesSnapshot.docs.map((doc) => ({
           id: doc.id,
           ...doc.data(),
-        }));
+        })).filter((issue) => issue.organizationId === orgId);
         setIssues(issuesList);
       } catch (error) {
         console.error("Error fetching inspections:", error);

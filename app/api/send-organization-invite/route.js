@@ -10,30 +10,27 @@ export async function POST(req) {
   try {
     const body = await req.json();
     const { email, role, organizationName } = body;
-
     const password = generatePassword();
+    const userRecord = await auth.createUser({
+      email: email,
+      password: password,
+    });
 
     // Create a unique organization ID (or retrieve it from the database if assigning to an existing org)
     let organizationId;
     if (body.organizationId) {
       organizationId = body.organizationId; // Use provided ID if user is being added to an existing organization
     } else {
-      organizationId = uuidv4(); // Generate a new unique organization ID for new organizations
-      // Optionally, save the organization in Firestore if creating a new one
+      organizationId = uuidv4();
       await db.collection("organizations").add({
         organizationId,
         organizationName: organizationName,
         email: email,
         role: role,
         createdAt: new Date(),
+        userId: userRecord.uid,
       });
     }
-
-    // Create the user in Firebase Authentication
-    const userRecord = await auth.createUser({
-      email: email,
-      password: password,
-    });
 
     // Save the invite details to Firestore with the organizationId
     await db.collection("invites").add({

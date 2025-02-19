@@ -53,7 +53,7 @@ const Page = () => {
   const [loading, setLoading] = useState(true);
   const [users, setOrganizations] = useState([]);
   const [userRole, setUserRole] = useState("");
-  const { adminUserConfigs } = ActivityConfigs();
+  const { organizationConfigs } = ActivityConfigs();
 
   useEffect(() => {
     const role = localStorage.getItem("userRole");
@@ -90,29 +90,34 @@ const Page = () => {
   };
 
   const handleDelete = async (row) => {
+    const docRef = doc(db, "organizations", row.id); // Get the document reference using the row ID
+  
     try {
-      const uid = row.userId;
-
-      const response = await fetch("/api/delete-user", {
-        method: "DELETE",
+      // Delete the document from Firestore
+      await deleteDoc(docRef);
+  
+      // Call the API route to delete the user from Firebase Authentication
+      const response = await fetch('/api/delete-user', {
+        method: 'DELETE',
         headers: {
-          "Content-Type": "application/json",
+          'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ uid }),
+        body: JSON.stringify({ uid: row.userId }), // Pass the user's UID
       });
-
-      if (response.ok) {
-        const docRef = doc(db, "organizations", row.id);
-        await deleteDoc(docRef);
-        fetchUsers();
-        toast.success("User deleted successfully!");
-      } else {
-        console.error("Failed to delete user");
-        toast.error("Failed to delete user");
+  
+      if (!response.ok) {
+        throw new Error('Failed to delete user from Firebase Authentication');
       }
+  
+      // Update the local state by removing the deleted invite
+      setOrganizations((prevOrganizations) =>
+        prevOrganizations.filter((organization) => organization.id !== row.id)
+      );
+  
+      toast.success('Record deleted successfully.');
     } catch (error) {
-      console.error("Error deleting user:", error);
-      toast.error("Error deleting user:", error);
+      console.error('Error deleting document or user:', error);
+      toast.error('Failed to delete user. Please try again.');
     }
   };
 
@@ -217,7 +222,7 @@ const Page = () => {
             handleDelete={handleDelete}
             handleUpdate={handleUpdate}
             hasAction={true}
-            inputs={adminUserConfigs}
+            inputs={organizationConfigs}
             emptyStatusIcon={
               <Image src="/noUsers.svg" alt="Image" width={40} height={64} />
             }
