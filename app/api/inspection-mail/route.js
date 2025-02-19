@@ -14,7 +14,24 @@ const transporter = nodemailer.createTransport({
 export async function POST(req) {
   try {
     const body = await req.json();
-    const { assignee, dueDate } = body;
+    const { assignee, dueDate, serialNumber } = body;
+
+    const eventName = `New Inspection Task - ${serialNumber}`;
+    const eventDescription = "New task assigned for inspection.";
+    const startDate = new Date(dueDate); // Convert dueDate to a Date object
+    const endDate = new Date(startDate.getTime() + 60 * 60 * 1000); // 1-hour duration
+
+    // Format dates to iCalendar format
+    const start = startDate.toISOString().replace(/-|:|\.\d+/g, "");
+    const end = endDate.toISOString().replace(/-|:|\.\d+/g, "");
+
+    const icsContent = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nCALSCALE:GREGORIAN\r\nBEGIN:VEVENT\r\nDTSTART:${start}\r\nDTEND:${end}\r\nSUMMARY:${eventName}\r\nDESCRIPTION:${eventDescription}\r\nSTATUS:CONFIRMED\r\nSEQUENCE:0\r\nBEGIN:VALARM\r\nTRIGGER:-PT15M\r\nDESCRIPTION:Reminder\r\nACTION:DISPLAY\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR`;
+
+    const calendarAttachment = {
+      filename: "reminder.ics",
+      content: icsContent,
+      contentType: "text/calendar",
+    };
 
     const mailOptions = {
       from: process.env.EMAIL_USERNAME,
@@ -45,6 +62,12 @@ export async function POST(req) {
                 <p>A new inspection task has been assigned to you.</p>
                 <p><strong>Due date: ${dueDate}</strong></p>
                 <hr>
+                <p><a style="color: #D32879;" href="data:text/calendar;base64,${Buffer.from(icsContent).toString('base64')}" download="reminder.ics">Add to Calendar</a></p>
+                <p>
+                  <button style="background-color: #D32879; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">
+                    <a style="color: white;" href="data:text/calendar;base64,${Buffer.from(icsContent).toString('base64')}" download="reminder.ics">Add to Calendar</a>
+                  </button>
+                </p>
                 <p>Please log in to your dashboard to view the details and start the inspection.</p>
                 <a href="${
                   process.env.INSPECTIONS_URL
@@ -83,6 +106,7 @@ export async function POST(req) {
         </div>
     </div>
       `,
+      attachments: [calendarAttachment]
     };
 
     await transporter.sendMail(mailOptions);

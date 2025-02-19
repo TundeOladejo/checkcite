@@ -20,6 +20,9 @@ const AddDataModal = ({
   inputs = [],
   onSubmit,
   isSubmitting,
+  triggerId,
+  isBtnDisabled,
+  contentId
 }) => {
   const [formData, setFormData] = useState({});
   const [errors, setErrors] = useState({});
@@ -52,6 +55,11 @@ const AddDataModal = ({
     });
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
+  };
+
+  const handleClick = (event) => {
+    event.stopPropagation(); // Prevent the modal from closing
+    event.preventDefault(); // Prevent default behavior
   };
 
   const handleChange = async (event) => {
@@ -110,7 +118,8 @@ const AddDataModal = ({
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button asChild className="bg-[#D22779] cursor-pointer" size="xl">
+        <Button id={triggerId} asChild className={`bg-[#D22779] cursor-pointer ${
+    isBtnDisabled ? "opacity-50 cursor-not-allowed" : ""}`} size="xl" disabled={isBtnDisabled}>
           <span>
             <IoAdd className="h-5 w-5" /> {dialogBtnTitle}
           </span>

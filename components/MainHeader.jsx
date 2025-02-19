@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import AdminUserProfile from "./modal/AdminUserProfile";
@@ -24,6 +25,7 @@ import {
 import { app } from "@/lib/firebase";
 // import NotificationModal from "./modal/NotificationModal";
 import NotificationPage from "./NotificationPage";
+import ResetPasswordModal from "./ResetPasswordModal";
 
 const MainHeader = ({ data }) => {
   const pathname = usePathname();
@@ -152,6 +154,9 @@ const MainHeader = ({ data }) => {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="flex flex-col">
             <AdminUserProfile />
+            <DropdownMenuSeparator />
+            <ResetPasswordModal />
+            <DropdownMenuSeparator />
             <Button
               variant="ghost"
               className="text-[#D22727] text-md justify-start"

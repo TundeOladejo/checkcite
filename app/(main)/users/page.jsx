@@ -20,8 +20,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
 import { db } from "@/lib/firebase";
-import { collection, getDocs, doc, deleteDoc, updateDoc } from "firebase/firestore";
+import { doc, deleteDoc, updateDoc } from "firebase/firestore";
 import { toast } from "sonner";
+import { fetchUsers } from "@/lib/fetchUsers";
 
 const tableConfigs = {
   users: [
@@ -48,6 +49,7 @@ const Page = () => {
   const [users, setUsers] = useState([]);
   const [userRole, setUserRole] = useState("");
   const { adminUserConfigs } = ActivityConfigs();
+  const [userOrganizationId, setOrganizationId] = useState("");
 
   useEffect(() => {
     const role = localStorage.getItem("userRole");
@@ -55,58 +57,48 @@ const Page = () => {
 
     const fetchData = async () => {
       setLoading(true);
-      await fetchUsers();
+      const usersData = await fetchUsers();
+      setUsers(usersData);
       setLoading(false);
     };
+
     fetchData();
   }, []);
-
-  const fetchUsers = async () => {
-    const querySnapshot = await getDocs(collection(db, "invites"));
-    const fetchedUsers = querySnapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    }));
-    setUsers(fetchedUsers);
-  };
 
   const handleUpdate = async (updatedData) => {
     if (!updatedData || !updatedData.id) return;
     const inviteRef = doc(db, 'invites', updatedData.id);
     try {
+      // Update the document with the data from updatedData
       await updateDoc(inviteRef, updatedData);
+
+      // Update the local state immediately after Firestore update
+      setUsers((prevInvites) =>
+        prevInvites.map((invite) =>
+          invite.id === updatedData.id ? { ...invite, ...updatedData } : invite
+        )
+      );
       toast.success("Record updated successfully.");
-      await fetchUsers();
     } catch (error) {
       console.error("Error updating document:", error);
-      toast.error("There was an error updating the record.");
+      toast.error("Failed to update user info. Please try again.");
     }
-  }
+  };
 
   const handleDelete = async (row) => {
+    const docRef = doc(db, "invites", row.id); // Get the document reference using the row ID
     try {
-      const uid = row.userId;
+      // Delete the document from Firestore
+      await deleteDoc(docRef);
 
-      const response = await fetch("/api/delete-user", {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ uid }),
-      });
-
-      if (response.ok) {
-        const docRef = doc(db, "invites", row.id);
-        await deleteDoc(docRef);
-        fetchUsers();
-        toast.success("User deleted successfully!");
-      } else {
-        console.error("Failed to delete user");
-        toast.error("Failed to delete user");
-      }
+      // Update the local state by removing the deleted invite
+      setUsers((prevInvites) =>
+        prevInvites.filter((invite) => invite.id !== row.id)
+      );
+      toast.success("Record deleted successfully.");
     } catch (error) {
-      console.error("Error deleting user:", error);
-      toast.error("Error deleting user:", error);
+      console.error("Error deleting document:", error);
+      toast.error("Failed to delete user. Please try again.");
     }
   };
 
@@ -134,7 +126,7 @@ const Page = () => {
   };
 
   return (
-    <section className="grid gap-6">
+    <section id="tour3-step2" className="flex flex-col gap-6 h-full">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="md:col-span-2">
           <p className="text-xl font-semibold leading-6 text-gray-900">Users</p>
@@ -153,17 +145,21 @@ const Page = () => {
               </Button>
             ) : (
               <div className="flex justify-between md:justify-end gap-4">
-                <Button asChild className="bg-[#D22779]" size="xl">
-                  <Link href="/users/add-user">
-                    <IoAdd className="h-5 w-5" /> Add User
-                  </Link>
-                </Button>
+                <div>
+                  <Button asChild className="bg-[#D22779]" size="xl">
+                    <Link id="tour1-step3" href="/users/add-user">
+                      <IoAdd className="h-5 w-5" /> Add User
+                    </Link>
+                  </Button>
+                </div>
 
-                <Button asChild variant="outline" size="xl">
-                  <Link href="/users/manage-users">
-                    <HiOutlineCog6Tooth className="h-6 w-6" />
-                  </Link>
-                </Button>
+                <div>
+                  <Button asChild variant="outline" size="xl">
+                    <Link href="/users/manage-users">
+                      <HiOutlineCog6Tooth className="h-6 w-6" />
+                    </Link>
+                  </Button>
+                </div>
               </div>
             )}
           </div>

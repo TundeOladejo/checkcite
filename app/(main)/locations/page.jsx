@@ -21,6 +21,8 @@ import AddDataConfigs from "@/components/input-configs/AddDataConfigs";
 import { db } from "@/lib/firebase";
 import { collection, addDoc, getDocs, doc, deleteDoc, updateDoc } from "firebase/firestore";
 import { toast } from "sonner";
+import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
+import { fetchLocations } from "@/lib/fetchLocations";
 
 const tableConfigs = {
   locations: [
@@ -56,20 +58,11 @@ const Page = () => {
     // { value: "state", label: "State" },
   ];
 
-  // Fetch locations from Firestore
-  const fetchLocations = async () => {
-    const querySnapshot = await getDocs(collection(db, "locations"));
-    const fetchedLocations = querySnapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    }));
-    setLocations(fetchedLocations);
-  };
-
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
-      await fetchLocations();
+      const fetchedLocations = await fetchLocations();
+      setLocations(fetchedLocations);
       setLoading(false);
     };
     fetchData();
@@ -90,19 +83,28 @@ const Page = () => {
   const handleAddLocation = async (locationData) => {
     try {
       setIsSubmitting(true); // Set submitting state to true
+      const organizationId = await fetchOrganizationId(); // Fetch the organizationId
+      const locationWithOrgId = { ...locationData, organizationId }; // Include organizationId in location data
+
       if (isEditMode && selectedLocation) {
         // Edit existing location
-        const docRef = doc(db, "locations", selectedLocation.id); // Use selectedLocation.id instead of row.id
-        await updateDoc(docRef, locationData);
+        const docRef = doc(db, "locations", selectedLocation.id); // Use selectedLocation.id
+        await updateDoc(docRef, locationWithOrgId);
         setIsEditMode(false);
         setSelectedLocation(null);
+        toast.success("Record updated successfully.");
       } else {
-        // Add new location
-        await addDoc(collection(db, "locations"), locationData);
+        // Add new location with organizationId
+        const docRef = await addDoc(collection(db, "locations"), locationWithOrgId);
+        const newLocation = { id: docRef.id, ...locationWithOrgId }; // Adding the new ID from Firestore
+
+        // Update local state with the new location
+        setLocations((prevLocations) => [...prevLocations, newLocation]);
+        toast.success("Record added successfully.");
       }
-      await fetchLocations(); // Refresh locations after adding/updating
     } catch (error) {
       console.error("Error adding/updating location:", error);
+      toast.error("There was an error adding/updating the location");
     } finally {
       setIsSubmitting(false); // Reset submitting state
     }
@@ -115,29 +117,39 @@ const Page = () => {
 
   const handleUpdate = async (updatedData) => {
     if (!updatedData || !updatedData.id) return;
+
     const locationRef = doc(db, 'locations', updatedData.id);
     try {
       setIsSubmitting(true);
-      // Update the document with the data from formData
+      // Update the document in Firestore
       await updateDoc(locationRef, updatedData);
+
+      // Update the local state immediately
+      setLocations((prevLocations) =>
+        prevLocations.map((location) =>
+          location.id === updatedData.id ? { ...location, ...updatedData } : location
+        )
+      );
       toast.success("Record updated successfully.");
-      await fetchLocations();
     } catch (error) {
       console.error("Error updating document:", error);
       toast.error("There was an error updating the record.");
     } finally {
       setIsSubmitting(false); // Reset submitting state
     }
-  }
+  };
 
   const handleDelete = async (row) => {
     const docRef = doc(db, "locations", row.id); // Get the document reference using the row ID
     await deleteDoc(docRef); // Delete the document from Firestore
-    fetchLocations(); // Refresh the locations after deletion
+    toast.success("Record deleted successfully.");
+
+    // Instead of fetching the data again, remove the deleted location from the state
+    setLocations((prevLocations) => prevLocations.filter((location) => location.id !== row.id));
   };
 
   return (
-    <section className="grid gap-6">
+    <section id="tour1-step6" className="flex flex-col gap-6 h-full">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="md:col-span-2">
           <p className="text-xl font-semibold leading-6 text-gray-900">
@@ -157,6 +169,7 @@ const Page = () => {
               onSubmit={handleAddLocation}
               prepopulatedData={selectedLocation} // Prepopulate modal with selected data
               isSubmitting={isSubmitting} // Pass submitting state to the modal
+              triggerId={""}
             />
           </div>
         </div>

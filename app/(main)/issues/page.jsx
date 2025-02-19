@@ -23,7 +23,7 @@ import { collection, getDocs, updateDoc, doc } from "firebase/firestore";
 
 const tableConfigs = {
   issues: [
-    { key: "id", label: "Issue ID" },
+    { key: "serialNumber", label: "Issue ID" },
     { key: "facility", label: "Facility" },
     { key: "dueDate", label: "Due Date" },
     { key: "status", label: "Status" },
@@ -32,7 +32,7 @@ const tableConfigs = {
 
 const tableModalConfigs = {
   issuesFields: {
-    id: "id",
+    id: "serialNumber",
     dataFields: [
       { label: "Email", key: "assignees" },
       { label: "Due Date", key: "dueDate" },
@@ -117,7 +117,7 @@ const Page = () => {
     .filter((issue) => !selectedType || issue.status === selectedType);
 
   return (
-    <section className="grid gap-6">
+    <section id="tour3-step6" className="flex flex-col gap-6 h-full">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="md:col-span-2">
           <p className="text-xl font-semibold leading-6 text-gray-900">Issues</p>
@@ -128,9 +128,9 @@ const Page = () => {
 
         <div>
           {userRole === "admin" ? <div className="flex justify-between md:justify-end gap-4">
-            <Button asChild variant="outline" size="xl">
+            <Button id="tour1-step10" asChild variant="outline" size="xl">
               <Link href="/issues/manage-issues">
-                <HiOutlineCog6Tooth className="h-6 w-6" />
+                <HiOutlineCog6Tooth className="h-6 w-6" /> Manage Issues
               </Link>
             </Button>
           </div> : null}

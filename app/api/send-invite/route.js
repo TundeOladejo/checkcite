@@ -8,7 +8,7 @@ const auth = admin.auth();
 export async function POST(req) {
   try {
     const body = await req.json();
-    const { email, role, facilities } = body;
+    const { email, role, facilities, organizationId, organizationName } = body;
 
     const password = generatePassword();
 
@@ -24,6 +24,8 @@ export async function POST(req) {
       role: role,
       facilities: facilities,
       userId: userRecord.uid,
+      organizationId: organizationId,
+      organizationName: organizationName,
       createdAt: new Date(),
     });
 
@@ -59,9 +61,9 @@ export async function POST(req) {
                           email.split("@")[0]
                         }</strong>,
                 </p>
-                <p style="margin: 0px; font-size: 16px;">You’ve been added to CheckCITE as a <strong>${
+                <p style="margin: 0px; font-size: 16px;">You’ve been added to CheckCITE as a/an <strong>${
                   body.role
-                }</strong>. Accept your invitation to unlock access and begin collaborating!</p>
+                } for ${organizationName}</strong>. Accept your invitation to unlock access and begin collaborating!</p>
             </div>
 
             <div
@@ -145,3 +147,4 @@ function generatePassword() {
   }
   return password;
 }
+

@@ -15,7 +15,7 @@ const page = () => {
             ></Image>
           </Link>
         </div>
-        <LoginForm loginLink="/home" />
+        <LoginForm loginLink="/home"  forgotPasswordLink="forgot-password" />
       </div>
   );
 };

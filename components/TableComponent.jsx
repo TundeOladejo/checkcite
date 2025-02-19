@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/dialog";
 import AssignTaskModal from "./modal/AssignTaskModal";
 import ViewIssueModal from "./modal/ViewIssueModal";
+import ReportModal from "./modal/ReportModal";
 
 // Utility function to generate a random color
 const getRandomColor = () => {
@@ -80,6 +81,7 @@ export default function TableComponent({
   userRole,
   isSingleFacility,
   isIssueTable = false,
+  isReportTable = false,
   hasPagination = true,
   isInspectionTable = false,
 }) {
@@ -88,6 +90,7 @@ export default function TableComponent({
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [viewIssueModalOpen, setViewIssueModalOpen] = useState(false);
   const [showAssignTaskModal, setShowAssignTaskModal] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null);
   const [selectedRowIssueFacility, setSelectedRowIssueFacility] =
     useState(null);
@@ -144,6 +147,13 @@ export default function TableComponent({
     setSelectedRowIssueDueDate(issueDueDate);
     setInspectionId(inspectionId);
     setShowAssignTaskModal(true);
+  };
+
+  const viewReport = (row, issueFacility, inspectionId) => {
+    setSelectedRow(row);
+    setSelectedRowIssueFacility(issueFacility);
+    setInspectionId(inspectionId);
+    setShowReportModal(true);
   };
 
   const handleEdit = (row) => {
@@ -246,21 +256,27 @@ export default function TableComponent({
                       {
                         userRole !== "vendor" && isIssueTable
                           ? viewIssue(
-                              row.id,
-                              row.facility.name,
-                              row.dueDate,
-                              row.inspectionId
-                            )
+                            row.id,
+                            row.facility.name,
+                            row.dueDate,
+                            row.inspectionId
+                          )
                           : userRole !== "vendor" && isInspectionTable
-                          ? handleViewInspection(row.id)
-                          : handleViewDetails(row);
+                            ? handleViewInspection(row.id)
+                            : userRole !== "vendor" && isReportTable
+                              ? viewReport(
+                                row.id,
+                                row.facility.name,
+                                row.inspectionId
+                              )
+                              : handleViewDetails(row);
                       }
                     }}
                   >
                     {dataHead.map((item, index) => (
                       <TableCell
                         key={index}
-                        className={`px-4 py-4 font-medium text-sm max-w-[400px] capitalize`}
+                        className={`px-3 py-3 font-medium text-sm max-w-[400px] capitalize`}
                       >
                         {item.key === "name" ? (
                           <div className="flex items-center gap-3">
@@ -322,18 +338,23 @@ export default function TableComponent({
                           </div>
                         ) : (
                           <span
-                            className={`${
-                              item.key === "status"
+                            className={`${item.key === "status"
                                 ? `${getStatusClass(
-                                    row[item.key]
-                                  )} px-4 py-2 rounded-lg border`
+                                  row[item.key]
+                                )} px-4 py-2 rounded-lg border`
                                 : ""
-                            } whitespace-normal break-words overflow-hidden text-ellipsis `}
+                              } whitespace-normal break-words overflow-hidden text-ellipsis `}
                           >
                             {item.key === "id" ||
-                            item.key === "schedule" ||
-                            item.key === "dueDate" ||
-                            item.key === "score" || item.key === "role_name" || item.key === "users_num" || item.key === "created_on"
+                              item.key === "schedule" ||
+                              item.key === "dueDate" ||
+                              item.key === "score" ||
+                              item.key === "role_name" ||
+                              item.key === "users_num" ||
+                              item.key === "created_on" ||
+                              item.key === "organizationName" ||
+                              item.key === "serialNumber" ||
+                              item.key === "reportedAt"
                               ? row[item.key]
                               : row[item.key].replace(/-/g, " ")}
                           </span>
@@ -345,7 +366,7 @@ export default function TableComponent({
                       <TableCell>
                         {userRole === "inspector" ? (
                           row.status === "completed" ||
-                          row.status === "flagged" ? null : (
+                            row.status === "flagged" ? null : (
                             <Button
                               className="bg-[#D22779]"
                               onClick={(e) => {
@@ -358,6 +379,30 @@ export default function TableComponent({
                             </Button>
                           )
                         ) : (
+                          row.status === "flagged" || row.status === "completed" || row.status === "past-due" ? (<DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                aria-haspopup="true"
+                                size="icon"
+                                variant="ghost"
+                              >
+                                <MoreVertical className="h-4 w-4" />
+                                <span className="sr-only">Toggle menu</span>
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                              <DropdownMenuItem
+                                className="cursor-pointer"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openDeleteDialog(row);
+                                }}
+                              >
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>) : (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button
@@ -380,8 +425,8 @@ export default function TableComponent({
                                       ? viewInspection(row.id)
                                       : userRole === "admin" &&
                                         isInspectionTable
-                                      ? editInspection(row.id)
-                                      : handleEdit(row);
+                                        ? editInspection(row.id)
+                                        : handleEdit(row);
                                   }
                                 }}
                               >
@@ -398,7 +443,7 @@ export default function TableComponent({
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
-                        )}
+                        ))}
                       </TableCell>
                     ) : null}
                   </TableRow>
@@ -476,6 +521,14 @@ export default function TableComponent({
         setShowAssignTaskModal={setShowAssignTaskModal}
         issueFacility={selectedRowIssueFacility}
         issueDueDate={selectedRowIssueDueDate}
+        inspectionId={inspectionId}
+      />
+
+      <ReportModal
+        rowId={selectedRow}
+        open={showReportModal}
+        setShowReportModal={setShowReportModal}
+        issueFacility={selectedRowIssueFacility}
         inspectionId={inspectionId}
       />
 

@@ -6,11 +6,15 @@ import {
   doc,
   collection,
   getDoc,
+  getDocs,
   setDoc,
   addDoc,
   deleteDoc,
   updateDoc,
   writeBatch,
+  limit,
+  query,
+  orderBy,
 } from "firebase/firestore";
 import {
   Accordion,
@@ -29,6 +33,8 @@ import { toast } from "sonner";
 import AssignTaskModal from "@/components/modal/AssignTaskModal";
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { fetchEscalations } from "@/lib/fetchEscalations";
+import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
+import { fetchUsers } from "@/lib/fetchUsers";
 
 const Page = () => {
   return (
@@ -57,6 +63,7 @@ const InspectionContent = () => {
   const [progress, setProgress] = useState({});
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [assignedEmails, setAssignedEmails] = useState({});
+  const [serialNumber, setSerialNumber] = useState("");
   const [category, setCategory] = useState("");
   const [comment, setComment] = useState("");
   const [incidentComments, setIncidentComments] = useState([]);
@@ -69,6 +76,27 @@ const InspectionContent = () => {
   const [isConfirmationOpen, setConfirmationOpen] = useState(false);
   const [isDialogOpen, setDialogOpen] = useState(false);
   const [escalationsData, setEscalationsData] = useState(false);
+  const [allHandlers, setAllHandlers] = useState([]);
+  const [selectedHandler, setSelectedHandler] = useState("");
+  const [handlers, setHandlers] = useState([]);
+  const [disabledHandlers, setDisabledHandlers] = useState([""]);
+
+  const filteredHandlers = handlers;
+
+  useEffect(() => {
+    const fetchData = async () => {
+      const fetchedUsers = await fetchUsers();
+      const filteredUsers = fetchedUsers.filter(
+        (user) => user.role === "supervisor"
+      );
+      const usersData = filteredUsers.map((doc) => ({
+        value: doc.email,
+        label: doc.email,
+      }));
+      setHandlers(usersData);
+    };
+    fetchData();
+  }, []);
 
   useEffect(() => {
     if (!inspectionId) return;
@@ -171,6 +199,55 @@ const InspectionContent = () => {
         },
       };
     });
+  };
+
+  const handleUserChange = (index, value) => {
+    setSelectedHandler(value);
+  };
+
+  const getNextIssueSerialNumber = async () => {
+    try {
+      const issueQuery = query(
+        collection(db, "issues"),
+        orderBy("serialNumber", "desc"),
+        limit(1)
+      );
+      const snapshot = await getDocs(issueQuery);
+
+      if (!snapshot.empty) {
+        const lastSerialNumber = snapshot.docs[0].data().serialNumber;
+        const numericPart = parseInt(lastSerialNumber.split("-")[1], 10);
+        return numericPart + 1;
+      }
+
+      return 1;
+    } catch (error) {
+      console.error("Error fetching serial number:", error);
+      throw new Error("Failed to generate serial number.");
+    }
+  };
+
+  const getNextReportSerialNumber = async () => {
+    try {
+      const reportsQuery = query(
+        collection(db, "reportedIncidents"),
+        orderBy("serialNumber", "desc"),
+        limit(1)
+      );
+      const snapshot = await getDocs(reportsQuery);
+
+      if (!snapshot.empty) {
+        const lastSerialNumber = snapshot.docs[0].data().serialNumber;
+        const numericPart = parseInt(lastSerialNumber.split("-")[1], 10);
+        return numericPart + 1;
+      }
+
+      // Start from 1 if there are no documents
+      return 1;
+    } catch (error) {
+      console.error("Error fetching serial number:", error);
+      throw new Error("Failed to generate serial number.");
+    }
   };
 
   const handleIncidentImageChange = (event) => {
@@ -280,6 +357,7 @@ const InspectionContent = () => {
     try {
       const completedDocRef = doc(db, "completed-inspection", inspectionId);
       const inspectionDocRef = doc(db, "inspections", inspectionId);
+      const organizationId = await fetchOrganizationId();
 
       // Update answers with the provided checklist item
       const updatedAnswers = updatedChecklistItem
@@ -297,13 +375,19 @@ const InspectionContent = () => {
         notes,
         savedNotes,
         images,
-        flaggedIssues: flaggedIssues || [], // Ensure flaggedIssues is always an array
+        flaggedIssues: flaggedIssues || [],
         score,
         category,
         comment,
-        incidentComments,
+        incidentComments: incidentComments || [],
+        serialNumber,
+        type: inspectionDetails.type,
         completedAt: new Date(),
-        status: flaggedIssues.length > 0 ? "flagged" : "completed",
+        status:
+          flaggedIssues.length > 0 || incidentComments.length > 0
+            ? "flagged"
+            : "completed",
+        organizationId: organizationId,
       };
 
       // Optimistically update local inspectionDetails state
@@ -311,6 +395,8 @@ const InspectionContent = () => {
         ...prev,
         status: checklistData.status,
       }));
+
+      console.log("checklistData", checklistData);
 
       // Perform Firestore updates
       const saveChecklistPromise = setDoc(completedDocRef, checklistData);
@@ -321,9 +407,16 @@ const InspectionContent = () => {
       // Execute Firestore operations concurrently
       await Promise.all([saveChecklistPromise, updateInspectionPromise]);
 
-      // Handle flagged issues if present
+      //Handle flagged issues if present
       if (checklistData.status === "flagged") {
-        await saveIssues(); // Ensure flagged issues are saved
+        await saveIssues();
+      }
+
+      if (
+        checklistData.status === "flagged" &&
+        checklistData.incidentComments.length > 0
+      ) {
+        await saveReportIncidents();
       }
 
       //Show success toast notification
@@ -349,6 +442,9 @@ const InspectionContent = () => {
 
       const usersFlaggedIssues = [];
       const issuesToCreate = [];
+      const startingSerialNumber = await getNextIssueSerialNumber();
+      const organizationId = await fetchOrganizationId();
+      let nextSerialNumber = startingSerialNumber;
 
       // Step 1: Filter matching escalations
       const matchingEscalations = escalationsData.filter((escalation) => {
@@ -366,6 +462,7 @@ const InspectionContent = () => {
       });
 
       if (matchingEscalations.length === 0) {
+        toast.warning("No matching escalations found.");
         console.warn("No matching escalations found.");
         return;
       }
@@ -391,6 +488,11 @@ const InspectionContent = () => {
               entry.questions.includes(issue.question)
             );
 
+            const formattedSerialNumber = `ESC-${String(
+              nextSerialNumber
+            ).padStart(3, "0")}`;
+            nextSerialNumber++;
+
             if (matchedIssues.length > 0) {
               usersFlaggedIssues.push({
                 user: entry.user,
@@ -404,13 +506,15 @@ const InspectionContent = () => {
                 },
                 type: inspectionDetails.type,
                 status: "pending",
+                serialNumber: formattedSerialNumber,
                 dueDate: dueDate.toISOString(),
                 inspectionId,
                 flaggedAt: new Date(),
                 createdAt: new Date(),
                 assignee: entry.user,
-                comments: incidentComments || "",
+                comment: incidentComments || "",
                 flaggedIssues: matchedIssues,
+                organizationId: organizationId,
               });
             }
           });
@@ -449,6 +553,89 @@ const InspectionContent = () => {
           toast.error("Failed to save issues. Please try again.");
         }
       } else {
+        toast.warning("No issues were generated from the flagged data.");
+        console.warn("No issues were generated from the flagged data.");
+      }
+    } catch (error) {
+      console.error("Error saving issues:", error);
+      toast.error("Failed to save issues. Please try again.");
+    }
+  };
+
+  const saveReportIncidents = async () => {
+    try {
+      if (!Array.isArray(incidentComments) || incidentComments.length === 0) {
+        console.warn("No reported incidents to process.");
+        return;
+      }
+
+      const usersIincidentComments = incidentComments;
+      const reportsToCreate = [];
+      const startingSerialNumber = await getNextReportSerialNumber();
+      const organizationId = await fetchOrganizationId();
+      let nextSerialNumber = startingSerialNumber;
+
+      // Step 2: Process matching escalations and create issues
+      usersIincidentComments.forEach((report) => {
+        const formattedSerialNumber = `RPT-${String(nextSerialNumber).padStart(
+          3,
+          "0"
+        )}`;
+        nextSerialNumber++;
+        reportsToCreate.push({
+          facility: {
+            name: inspectionDetails.facility.name,
+            value: inspectionDetails.facility.value,
+          },
+          type: inspectionDetails.type,
+          status: "pending",
+          serialNumber: formattedSerialNumber,
+          inspectionId,
+          reportedAt: new Date(),
+          createdAt: new Date(),
+          reportee: report.selectedHandler,
+          comment: report.comment,
+          images: report.incidentImages,
+          organizationId: organizationId,
+        });
+      });
+
+      console.log("usersIincidentComments", usersIincidentComments);
+      console.log("reportsToCreate", reportsToCreate);
+
+      // Step 3: Save issues to the database
+      if (reportsToCreate.length > 0) {
+        try {
+          const batch = writeBatch(db); // Use Firestore batch for optimized writes
+          reportsToCreate.forEach((report) => {
+            const newReportRef = doc(collection(db, "reportedIncidents"));
+            batch.set(newReportRef, report);
+          });
+          await batch.commit();
+
+          // Step 4: Notify users about their assigned tasks
+          const notificationPromises = reportsToCreate.map((report) =>
+            fetch("/api/incident-mail", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                reportee: report.reportee,
+                serialNumber: report.serialNumber
+              }),
+            })
+          );
+
+          await Promise.all(notificationPromises);
+
+          toast.success("Issues created and notifications sent successfully.");
+        } catch (error) {
+          console.error("Error saving issues:", error);
+          toast.error("Failed to save issues. Please try again.");
+        }
+      } else {
+        toast.warning("No issues were generated from the flagged data.");
         console.warn("No issues were generated from the flagged data.");
       }
     } catch (error) {
@@ -554,9 +741,10 @@ const InspectionContent = () => {
     // Save the comment and uploaded image URLs
     setIncidentComments((prev) => [
       ...prev,
-      { comment, incidentImages: uploadedImages },
+      { comment, selectedHandler, incidentImages: uploadedImages },
     ]);
     setComment("");
+    setSelectedHandler("");
     setIncidentImages([]); // Reset images
   };
 
@@ -767,7 +955,8 @@ const InspectionContent = () => {
                                     onClick={() => uploadImages(question.id)}
                                     disabled={
                                       !images[question.id] ||
-                                      images[question.id].length === 0 || btnLoading
+                                      images[question.id].length === 0 ||
+                                      btnLoading
                                     }
                                   >
                                     {btnLoading ? (
@@ -899,6 +1088,26 @@ const InspectionContent = () => {
                         </div>
                       ))}
                     </div>
+
+                    {/* assign handler */}
+                    <div className="col-span-2">
+                      <select
+                        className="w-full h-12 px-3 py-2 border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-0 focus:border-[#D22779]"
+                        value={selectedHandler || ""}
+                        onChange={(e) => handleUserChange(0, e.target.value)}
+                      >
+                        <option value="">Select an handler</option>
+                        {filteredHandlers.map((u) => (
+                          <option
+                            key={u.value}
+                            value={u.label}
+                            disabled={disabledHandlers.includes(u.label)}
+                          >
+                            {u.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
 
                   {/* Action Buttons */}
@@ -909,7 +1118,7 @@ const InspectionContent = () => {
                     <Button
                       className="bg-[#D22779] text-white"
                       onClick={logIncident}
-                      disabled={!comment}
+                      disabled={!comment || !selectedHandler}
                     >
                       Log Incident
                     </Button>
@@ -923,7 +1132,10 @@ const InspectionContent = () => {
                           key={index}
                           className="flex flex-col gap-2 p-4 rounded-lg bg-[#F9F9FA]"
                         >
-                          <div>{incident.comment}</div>
+                          <label htmlFor="comment" className="font-bold text-[#D22779]">Comment</label>
+                          <div id="comment">{incident.comment}</div>
+                          <label htmlFor="selectedHandler" className="font-bold text-[#D22779]">Reportee</label>
+                          <div id="selectedHandler">{incident.selectedHandler}</div>
 
                           {/* Display Uploaded Images */}
                           <div className="flex gap-4 mt-2">

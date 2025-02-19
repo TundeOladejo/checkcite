@@ -102,7 +102,7 @@ const ViewIssueModal = ({
                   </TableRow>
                   <TableRow className="border-none">
                     <TableCell className="font-bold">Facility Name</TableCell>
-                    <TableCell>{inspectionDetails.facilityName}</TableCell>
+                    <TableCell className="capitalize">{inspectionDetails.facilityName}</TableCell>
                   </TableRow>
                   <TableRow className="border-none">
                     <TableCell className="font-bold">Assign to</TableCell>

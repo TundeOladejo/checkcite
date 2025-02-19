@@ -31,31 +31,19 @@ import {
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { FaCaretDown, FaCaretUp } from "react-icons/fa";
-
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { IoAdd } from "react-icons/io5";
 import { Badge } from "@/components/ui/badge";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { db } from "@/lib/firebase";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, getDocs, doc, getDoc, setDoc } from "firebase/firestore";
 import { fetchScores } from "@/lib/fetchScores";
 import { fetchIssuesByStatus } from "@/lib/fetchIssuesStatus";
 import { fetchIssueCounts } from "@/lib/fetchIssueCounts";
 import { fetchInspectionStats } from "@/lib/fetchInspectionStats";
 import { fetchFacilities } from "@/lib/fetchFacilities";
 import CustomIcons from "@/components/CustomIcons";
+import { useNextStep } from 'nextstepjs';
 // import { DateRangePicker } from "@/components/DateRangePicker";
 
 const lineChartConfig = {
@@ -88,6 +76,9 @@ const Page = () => {
   const [facilityTypes, setFacilityTypes] = useState([]);
   const [percentageChanges, setPercentageChanges] = useState([]);
   const [selectedPeriod, setSelectedPeriod] = useState("monthly");
+  const { startNextStep, closeNextStep, currentTour, currentStep, setCurrentStep, isNextStepVisible } = useNextStep();
+  const [isTourCompleted, setIsTourCompleted] = useState(false);
+  const [userId, setUserId] = useState("")
 
   useEffect(() => {
     const fetchData = async () => {
@@ -101,6 +92,46 @@ const Page = () => {
       }
     };
     fetchData();
+  }, []);
+
+  useEffect(() => {
+    const initializeTour = async () => {
+      try {
+        const data = localStorage.getItem("userData");
+        const userData = JSON.parse(data);
+        const dataId = userData.userId;
+        const dataRole = userData.role
+        setUserId(dataId);
+
+        if (!dataId) {
+          console.warn("User ID not found in localStorage");
+          return;
+        }
+
+        const userDocRef = doc(db, "tour-guide", dataId);
+        const userDoc = await getDoc(userDocRef);
+        if (userDoc.exists() && userDoc.data().tourCompleted) {
+          setIsTourCompleted(true); // Tour was already completed
+        } else {
+          if (dataRole === "supervisor") {
+            startNextStep("supervisor");
+          }
+          if (dataRole === "handler") {
+            startNextStep("handler");
+          }
+          if (dataRole === "inspector") {
+            startNextStep("inspector");
+          } else {
+            startNextStep("firsttour");
+          }
+
+        }
+      } catch (error) {
+        console.error("Error initializing tour:", error);
+      }
+    };
+
+    initializeTour();
   }, []);
 
   const handlePeriodChange = (period) => {
@@ -145,17 +176,17 @@ const Page = () => {
 
   const seenNames = new Set();
   const mappedLocation = facilities
-  .map(facility => ({
-    value: facility.value,
-    name: facility.location,
-  }))
-  .filter(({ name }) => {
-    if (seenNames.has(name)) {
-      return false; // Skip duplicates
-    }
-    seenNames.add(name);
-    return true; // Include unique names
-  });
+    .map(facility => ({
+      value: facility.value,
+      name: facility.location,
+    }))
+    .filter(({ name }) => {
+      if (seenNames.has(name)) {
+        return false; // Skip duplicates
+      }
+      seenNames.add(name);
+      return true; // Include unique names
+    });
 
   itemsDropdown = [
     {
@@ -312,7 +343,7 @@ const Page = () => {
 
   const tableConfigs = {
     inspections: [
-      { key: "id", label: "Inspection ID" },
+      { key: "serialNumber", label: "Inspection ID" },
       { key: "assignee", label: "Assignee" },
       { key: "facility", label: "Facility" },
       { key: "schedule", label: "Date" },
@@ -320,7 +351,7 @@ const Page = () => {
       { key: "score", label: "Score" },
     ],
     issueResolution: [
-      { key: "id", label: "Issue ID" },
+      { key: "serialNumber", label: "Issue ID" },
       { key: "facility", label: "Facility" },
       { key: "status", label: "Status" },
     ],
@@ -329,7 +360,7 @@ const Page = () => {
   const tableModalConfigs = {
     inspectionsFields: {
       title: "name.name",
-      id: "id",
+      id: "serialNumber",
       dataFields: [
         { key: "assignee", label: "Assignee" },
         { key: "facility", label: "Facility" },
@@ -339,7 +370,7 @@ const Page = () => {
     },
     inspectionsResolutionFields: {
       title: "name.name",
-      id: "id",
+      id: "serialNumber",
       dataFields: [
         { key: "facility", label: "Facility" },
         { key: "status", label: "Report Status" },
@@ -438,9 +469,8 @@ const Page = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 mt-10">
           {percentageChanges.map((facilityType, index) => (
             <div
-              className={`${index > 0 ? "border-l" : ""} ${
-                index === percentageChanges.length - 1 ? "border-l" : ""
-              }`}
+              className={`${index > 0 ? "border-l" : ""} ${index === percentageChanges.length - 1 ? "border-l" : ""
+                }`}
               key={index}
             >
               <p className="p-4 px-6 border-b capitalize">
@@ -452,11 +482,10 @@ const Page = () => {
                 </p>
                 <span>
                   <Badge
-                    className={`${
-                      facilityType.currentAverage > facilityType.previousAverage
+                    className={`${facilityType.currentAverage > facilityType.previousAverage
                         ? "bg-[#F0FBF4] text-[#01B348]" // Green
                         : "bg-[#FFEBEB] text-[#FF0000]" // Red
-                    }`}
+                      }`}
                   >
                     {facilityType.currentAverage > facilityType.previousAverage ? <FaCaretUp /> : <FaCaretDown />} from {facilityType.previousAverage} last month
                   </Badge>

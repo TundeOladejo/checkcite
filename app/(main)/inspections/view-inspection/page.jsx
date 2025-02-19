@@ -180,6 +180,7 @@ const InspectionContent = () => {
 
   return (
     <section>
+      <p className="text-lg text-[#D22779] font-bold">{inspectionDetails.serialNumber}</p>
       <div className="w-full mx-auto flex flex-col justify-center mt-10 border max-w-[740px] rounded-lg">
         <div className="flex flex-col justify-center px-10">
           {/* Inspection details */}
@@ -206,7 +207,7 @@ const InspectionContent = () => {
 
           <p className="font-bold text-xl capitalize mt-4">Inspection Result</p>
 
-          <div className="grid grid-cols-2 gap-4 my-4">
+          <div className="grid grid-cols-3 gap-4 my-4">
             <div className="grid gap-4 border rounded-lg p-4">
               <p className="text-sm text-gray-700">Total Score</p>
               <p className="text-4xl font-bold">{score ? `${score}%` : "N/A"}</p>
@@ -215,8 +216,13 @@ const InspectionContent = () => {
               <p className="text-sm text-gray-700">Flagged Issues</p>
               <p className="text-4xl font-bold">{flaggedIssues ? flaggedIssues.length : "N/A"}</p>
             </div>
+            <div className="grid gap-4 border rounded-lg p-4">
+              <p className="text-sm text-gray-700">Reported Incidents</p>
+              <p className="text-4xl font-bold">{incidentComments ? incidentComments.length : "N/A"}</p>
+            </div>
           </div>
 
+          {flaggedIssues.length > 0 && (
           <Accordion type="single" collapsible className="border-none my-4">
             <AccordionItem value="flagged-issues">
               <AccordionTrigger className="bg-[#F1F2F3] px-4 rounded-lg hover:no-underline font-bold">
@@ -248,8 +254,10 @@ const InspectionContent = () => {
               </AccordionContent>
             </AccordionItem>
           </Accordion>
+          )}
 
-          <Accordion type="single" collapsible className="border-none my-4">
+          {incidentComments.length > 0 && (
+            <Accordion type="single" collapsible className="border-none my-4">
             <AccordionItem value="report-incident">
               <AccordionTrigger className="bg-[#F1F2F3] px-4 rounded-lg hover:no-underline font-bold">
                 Reported Incidents
@@ -257,7 +265,7 @@ const InspectionContent = () => {
               <AccordionContent className="p-4">
                 <div className="space-y-4">
                   {/* Logged Incidents */}
-                  {incidentComments.length > 0 && (
+                  {/* {incidentComments.length > 0 && ( */}
                     <ul className="mt-4 list-disc list-inside space-y-2">
                       {incidentComments.map((incident, index) => (
                         <li
@@ -268,11 +276,12 @@ const InspectionContent = () => {
                         </li>
                       ))}
                     </ul>
-                  )}
+                  {/* )} */}
                 </div>
               </AccordionContent>
             </AccordionItem>
           </Accordion>
+        )}
 
           <p className="font-bold text-xl capitalize mt-4 mb-2">
             Inspection Checklist

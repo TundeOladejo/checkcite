@@ -8,8 +8,14 @@ const ActivityConfigs = () => {
     const loadData = async () => {
       try {
         // Fetch locations
-        const fetchedFacilities = await fetchFacilities();
-        setFacilities(fetchedFacilities);
+        const facilitiesData = await fetchFacilities();
+        const facilityData = facilitiesData.map(doc => ({
+          value: doc.id,
+          name: doc.facilityName,
+          type: doc.type,
+          location: doc.location
+        }));
+        setFacilities( facilityData);
       } catch (error) {
         console.error("Error loading data", error);
       }

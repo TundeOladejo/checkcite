@@ -60,8 +60,11 @@ const AdminUserProfile = () => {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="ghost">
-          <FaRegUser className="mr-2 h-4 w-4" /> Edit Profile
+        <Button variant="ghost" className="justify-start">
+          <span className="flex items-center">
+            <FaRegUser className="mr-2 h-4 w-4" />
+            <span>Edit Profile</span>
+          </span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[430px] rounded-none p-0">
