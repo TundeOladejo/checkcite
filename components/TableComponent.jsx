@@ -354,7 +354,10 @@ export default function TableComponent({
                               item.key === "created_on" ||
                               item.key === "organizationName" ||
                               item.key === "serialNumber" ||
-                              item.key === "reportedAt"
+                              item.key === "reportedAt" ||
+                              item.key === "description" ||
+                              item.key === "inspectionCount" ||
+                              item.key === "categoryStatus"
                               ? row[item.key]
                               : row[item.key].replace(/-/g, " ")}
                           </span>

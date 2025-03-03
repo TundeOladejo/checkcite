@@ -5,23 +5,14 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { FiArrowLeft } from "react-icons/fi";
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
-import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
 import { FaPlus } from "react-icons/fa6";
 import { RiDeleteBin6Line } from "react-icons/ri";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import DatePicker from "@/components/DatePicker";
 import { fetchFacilities } from "@/lib/fetchFacilities";
 import { db } from "@/lib/firebase";
@@ -43,44 +34,7 @@ import { toast } from "sonner";
 import checklists from "@/components/QuestionsBank";
 import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 import { fetchAssignees } from "@/lib/fetchAssignees";
-
-const formFields = [
-  {
-    label: "Facility",
-    name: "facility",
-    placeholder: "Choose a facility",
-  },
-  {
-    label: "Type",
-    name: "type",
-  },
-  {
-    label: "Assignee",
-    name: "assignee",
-    placeholder: "Choose a user",
-  },
-  {
-    label: "Schedule",
-    name: "schedule",
-  },
-  {
-    label: "Category",
-    name: "category",
-    options: [
-      {
-        value: "health,-safety,-&-environment",
-        label: "Health, Safety, & Environment",
-      },
-      { value: "security", label: "Security" },
-      { value: "buildings-&-surroundings", label: "Buildings & Surroundings" },
-      { value: "equipment-&-appliances", label: "Equipment & Appliances" },
-      { value: "personnel-&-ambience", label: "Personnel & Ambience" },
-      { value: "general", label: "General" },
-      { value: "full-audit", label: "Full Audit" },
-    ],
-    placeholder: "Select an option",
-  },
-];
+import { fetchCategories } from "@/lib/fetchCategories";
 
 const Page = () => {
   return (
@@ -108,31 +62,37 @@ const CreateInspection = () => {
     schedule: "",
     category: "",
   });
+  const [categories, setCategories] = useState([]);
+  const formFields = [
+    {
+      label: "Facility",
+      name: "facility",
+      placeholder: "Choose a facility",
+    },
+    {
+      label: "Type",
+      name: "type",
+    },
+    {
+      label: "Assignee",
+      name: "assignee",
+      placeholder: "Choose a user",
+    },
+    {
+      label: "Schedule",
+      name: "schedule",
+    },
+    {
+      label: "Category",
+      name: "category",
+      options: categories,
+      placeholder: "Select an option",
+    },
+  ];
   const [previousAssignee, setPreviousAssignee] = useState(null);
-  const [entries, setEntries] = useState({
-    security: [],
-    "equipment-&-appliances": [],
-    "buildings-&-surroundings": [],
-    "personnel-&-ambience": [],
-    "health,-safety,-&-environment": [],
-    general: [],
-  });
-  const [questions, setQuestions] = useState({
-    security: [],
-    "equipment-&-appliances": [],
-    "buildings-&-surroundings": [],
-    "personnel-&-ambience": [],
-    "health,-safety,-&-environment": [],
-    general: [],
-  });
-  const [selectedAnswerTypes, setSelectedAnswerTypes] = useState({
-    security: "",
-    "equipment-&-appliances": "",
-    "buildings-&-surroundings": "",
-    "personnel-&-ambience": "",
-    "health,-safety,-&-environment": "",
-    general: "",
-  });
+  const [entries, setEntries] = useState({});
+  const [questions, setQuestions] = useState({});
+  const [selectedAnswerTypes, setSelectedAnswerTypes] = useState({});
   const answerTypes = ["Good Bad", "Yes No"];
   const [facilities, setFacilities] = useState([]);
   const [assignees, setAssignees] = useState([]);
@@ -149,14 +109,7 @@ const CreateInspection = () => {
   );
   const [handlers, setHandlers] = useState([]); // List of handlers
   const [selectedHandler, setSelectedHandler] = useState(""); // Selected handler
-  const [assignedQuestions, setAssignedQuestions] = useState({
-    security: [],
-    "equipment-&-appliances": [],
-    "buildings-&-surroundings": [],
-    "personnel-&-ambience": [],
-    "health,-safety,-&-environment": [],
-    general: [],
-  });
+  const [assignedQuestions, setAssignedQuestions] = useState({});
   const [savedEntries, setSavedEntries] = useState([]); // Saved assignments
 
   // Add current user to activeUsers array
@@ -207,12 +160,14 @@ const CreateInspection = () => {
 
             // Pre-fill filteredQuestions with questions not already in entries
             if (createdData.filteredQuestions) {
-              const questionsNotInEntries = createdData.filteredQuestions.filter(
-                (question) =>
-                  !Object.values(createdData.entries || {}).some((entryArray) =>
-                    entryArray.some((entry) => entry.question === question)
-                  )
-              );
+              const questionsNotInEntries =
+                createdData.filteredQuestions.filter(
+                  (question) =>
+                    !Object.values(createdData.entries || {}).some(
+                      (entryArray) =>
+                        entryArray.some((entry) => entry.question === question)
+                    )
+                );
               setFilteredQuestions(questionsNotInEntries);
             }
 
@@ -238,25 +193,25 @@ const CreateInspection = () => {
       fetchInspection();
 
       // Monitor active users in real-time
-      const unsubscribe = onSnapshot(docRef, (doc) => {
-        const data = doc.data();
-        if (data.activeUsers) {
-          const activeUsers = data.activeUsers || [];
-          const currentUserId = JSON.parse(
-            localStorage.getItem("userData")
-          ).userId;
-          const otherUsers = activeUsers.filter((id) => id !== currentUserId);
+      // const unsubscribe = onSnapshot(docRef, (doc) => {
+      //   const data = doc.data();
+      //   if (data.activeUsers) {
+      //     const activeUsers = data.activeUsers || [];
+      //     const currentUserId = JSON.parse(
+      //       localStorage.getItem("userData")
+      //     ).userId;
+      //     const otherUsers = activeUsers.filter((id) => id !== currentUserId);
 
-          if (otherUsers.length > 1) {
-            setIsOtherUserEditing(true);
-          } else {
-            setIsOtherUserEditing(false);
-          }
-        }
-      });
+      //     if (otherUsers.length > 1) {
+      //       setIsOtherUserEditing(true);
+      //     } else {
+      //       setIsOtherUserEditing(false);
+      //     }
+      //   }
+      // });
 
-      // Cleanup listener
-      return () => unsubscribe();
+      // // Cleanup listener
+      // return () => unsubscribe();
     }
   }, [inspectionId]);
 
@@ -308,8 +263,41 @@ const CreateInspection = () => {
       }
     };
 
+    const getCategories = async () => {
+      try {
+        const fetchedData = await fetchCategories();
+
+        const categoriesData = fetchedData.map((doc) => ({
+          value: doc.value,
+          label: doc.category,
+        }));
+
+        const initialAnswerTypes = categoriesData.reduce((acc, category) => {
+          acc[category.value] = "";
+          return acc;
+        }, {});
+
+        const initialAnswerTypesArray = categoriesData.reduce(
+          (acc, category) => {
+            acc[category.value] = [];
+            return acc;
+          },
+          {}
+        );
+
+        setCategories(categoriesData);
+        setSelectedAnswerTypes(initialAnswerTypes);
+        setEntries(initialAnswerTypesArray);
+        setQuestions(initialAnswerTypesArray);
+        setAssignedQuestions(initialAnswerTypesArray);
+      } catch (error) {
+        console.error("Error fetching categories:", error);
+      }
+    };
+
     getFacilities();
     getAssignees();
+    getCategories();
   }, []);
 
   useEffect(() => {
@@ -334,14 +322,12 @@ const CreateInspection = () => {
         );
         const questions = inspectionType ? inspectionType.questions : [];
         setIsChecklistQuestions(questions);
-        setFilteredQuestions([]); // Reset if no checklist is found
+        setFilteredQuestions([]);
       }
     } else {
-      setFilteredQuestions([]); // Reset if conditions aren't met
+      setFilteredQuestions([]);
     }
   }, [type, formValues.category, inspectionId, checklists]);
-
-  // setCategory
 
   useEffect(() => {
     const selectedFacilityType = facilities.find(
@@ -393,41 +379,48 @@ const CreateInspection = () => {
     }
   }, [formValues.facility, allAssignees]);
 
-  const handleAssignHandler = () => {
-    if (selectedHandler && assignedQuestions[formValues.category]?.length > 0) {
-      const newEntry = {
-        handler: selectedHandler,
-        questions: assignedQuestions[formValues.category],
-        type:
-          formValues.category === "full-audit"
-            ? formValues.category
-            : formValues.category,
+  const handleAssignHandler = (question, type, handlerName) => {
+    if (!handlerName) return; // Do nothing if no handler is selected
+
+    // Find the previous handler (if any) that has this question
+    const previousHandlerIndex = savedEntries.findIndex((entry) =>
+      entry.questions.includes(question)
+    );
+
+    // Remove the question from the previous handler
+    let updatedEntries = [...savedEntries];
+    if (previousHandlerIndex !== -1) {
+      updatedEntries[previousHandlerIndex] = {
+        ...updatedEntries[previousHandlerIndex],
+        questions: updatedEntries[previousHandlerIndex].questions.filter(
+          (q) => q !== question
+        ),
       };
 
-      // Check if the handler already exists in savedEntries
-      const existingEntryIndex = savedEntries.findIndex(
-        (entry) => entry.handler === selectedHandler
-      );
-
-      if (existingEntryIndex !== -1) {
-        // Merge new questions with existing questions for the same handler
-        const updatedEntries = [...savedEntries];
-        updatedEntries[existingEntryIndex].questions = [
-          ...updatedEntries[existingEntryIndex].questions,
-          ...newEntry.questions,
-        ];
-        setSavedEntries(updatedEntries);
-      } else {
-        // Add a new entry if the handler doesn't exist
-        setSavedEntries((prevEntries) => [...prevEntries, newEntry]);
+      // If the previous handler has no more questions, remove them entirely
+      if (updatedEntries[previousHandlerIndex].questions.length === 0) {
+        updatedEntries.splice(previousHandlerIndex, 1);
       }
-
-      // Clear assigned questions for the current category
-      setAssignedQuestions((prev) => ({ ...prev, [formValues.category]: [] }));
-      setSelectedHandler("");
-    } else {
-      toast.error("Please select a handler and at least one question.");
     }
+
+    // Check if the new handler already exists in savedEntries
+    const newHandlerIndex = updatedEntries.findIndex(
+      (entry) => entry.handler === handlerName
+    );
+
+    if (newHandlerIndex !== -1) {
+      // Add the question to the existing handler's list
+      updatedEntries[newHandlerIndex] = {
+        ...updatedEntries[newHandlerIndex],
+        questions: [...updatedEntries[newHandlerIndex].questions, question],
+      };
+    } else {
+      // Add a new entry for the handler
+      updatedEntries.push({ handler: handlerName, questions: [question] });
+    }
+
+    // Update the state
+    setSavedEntries(updatedEntries);
   };
 
   const handleQuestionSelection = (question, type) => {
@@ -538,10 +531,25 @@ const CreateInspection = () => {
 
   const handleDeleteChecklist = (index, type) => {
     // Get the question to be deleted
-    const questionToDelete = filteredQuestions
-      .filter((questionSet) => questionSet.type === type)
-      .flatMap((questionSet) => questionSet.questions)
-      [index];
+    let questionToDelete;
+
+    if (formValues.category === "full-audit") {
+      // For full audit, find the question set by type and get the specific question
+      const questionSet = filteredQuestions.find(
+        (questionSet) => questionSet.type === type
+      );
+      if (questionSet) {
+        questionToDelete = questionSet.questions[index];
+      }
+    } else {
+      // For non-full audit, directly access the question by index
+      questionToDelete = filteredQuestions[index];
+    }
+
+    if (!questionToDelete) {
+      console.error("Question to delete is undefined.");
+      return;
+    }
 
     // Remove the question from filteredQuestions
     setFilteredQuestions((prevQuestions) => {
@@ -565,13 +573,16 @@ const CreateInspection = () => {
     });
 
     // Remove the question from any handler's assigned questions in savedEntries
-    setSavedEntries((prevEntries) =>
-      prevEntries.map((entry) => ({
-        ...entry,
-        questions: entry.questions.filter(
-          (question) => question !== questionToDelete
-        ),
-      }))
+    setSavedEntries(
+      (prevEntries) =>
+        prevEntries
+          .map((entry) => ({
+            ...entry,
+            questions: entry.questions.filter(
+              (question) => question !== questionToDelete
+            ),
+          }))
+          .filter((entry) => entry.questions.length > 0) // Remove handlers with no questions
     );
 
     toast.success("Question deleted and removed from handlers.");
@@ -668,120 +679,120 @@ const CreateInspection = () => {
   };
 
   const handleSubmit = async (event) => {
-  event.preventDefault();
-  setLoading(true);
+    event.preventDefault();
+    setLoading(true);
 
-  try {
-    const selectedFacility = facilities.find(
-      (facility) => facility.value === formValues.facility
-    );
-    const selectedAssignee = allAssignees.find(
-      (assignee) => assignee.name === formValues.assignee
-    );
+    try {
+      const selectedFacility = facilities.find(
+        (facility) => facility.value === formValues.facility
+      );
+      const selectedAssignee = allAssignees.find(
+        (assignee) => assignee.name === formValues.assignee
+      );
 
-    const organizationId = await fetchOrganizationId();
-    const createdAt = new Date();
-    const status = determineStatus(formValues.schedule, createdAt);
-    const serialNumber = await getNextInspectionSerialNumber();
+      const organizationId = await fetchOrganizationId();
+      const createdAt = new Date();
+      const status = determineStatus(formValues.schedule, createdAt);
+      const serialNumber = await getNextInspectionSerialNumber();
 
-    const updatedEntries = {
-      ...entries,
-      ...(formValues.category === "full-audit"
-        ? Object.keys(entries).reduce((acc, type) => {
-            acc[type] = [
-              ...(entries[type] || []),
-              ...filteredQuestions
-                .filter((questionSet) => questionSet.type === type)
-                .flatMap((questionSet) => questionSet.questions)
-                .map((question) => ({
+      const updatedEntries = {
+        ...entries,
+        ...(formValues.category === "full-audit"
+          ? Object.keys(entries).reduce((acc, type) => {
+              acc[type] = [
+                ...(entries[type] || []),
+                ...filteredQuestions
+                  .filter((questionSet) => questionSet.type === type)
+                  .flatMap((questionSet) => questionSet.questions)
+                  .map((question) => ({
+                    id: doc(collection(db, "inspections")).id,
+                    question,
+                    answerType: "Yes No",
+                    type,
+                  })),
+              ];
+              return acc;
+            }, {})
+          : {
+              [formValues.category]: [
+                ...(entries[formValues.category] || []),
+                ...filteredQuestions.map((question) => ({
                   id: doc(collection(db, "inspections")).id,
                   question,
                   answerType: "Yes No",
-                  type,
+                  type: formValues.category,
                 })),
-            ];
-            return acc;
-          }, {})
-        : {
-            [formValues.category]: [
-              ...(entries[formValues.category] || []),
-              ...filteredQuestions.map((question) => ({
-                id: doc(collection(db, "inspections")).id,
-                question,
-                answerType: "Yes No",
-                type: formValues.category,
-              })),
-            ],
-          }),
-    };
+              ],
+            }),
+      };
 
-    const inspectionData = {
-      facility: {
-        name: selectedFacility ? selectedFacility.name : "",
-        value: formValues.facility,
-      },
-      type: type,
-      assignee: {
-        id: selectedAssignee.id,
-        name: selectedAssignee ? selectedAssignee.name : "",
-      },
-      schedule: formValues.schedule,
-      category: formValues.category,
-      status,
-      createdAt,
-      serialNumber,
-      entries: updatedEntries,
-      handlers: savedEntries, // Include handlers and their assigned questions
-      organizationId: organizationId,
-      activeUsers: [],
-    };
+      const inspectionData = {
+        facility: {
+          name: selectedFacility ? selectedFacility.name : "",
+          value: formValues.facility,
+        },
+        type: type,
+        assignee: {
+          id: selectedAssignee.id,
+          name: selectedAssignee ? selectedAssignee.name : "",
+        },
+        schedule: formValues.schedule,
+        category: formValues.category,
+        status,
+        createdAt,
+        serialNumber,
+        entries: updatedEntries,
+        handlers: savedEntries, // Include handlers and their assigned questions
+        organizationId: organizationId,
+        activeUsers: [],
+      };
 
-    if (createdDocExists) {
-      const inspectionRef = doc(db, "inspections", inspectionId);
-      // Check if the assignee has changed
-      if (previousAssignee && previousAssignee.name !== formValues.assignee) {
-        // Notify both the new and former assignees
-        await fetch("/api/inspection-update-mail", {
+      if (createdDocExists) {
+        const inspectionRef = doc(db, "inspections", inspectionId);
+        // Check if the assignee has changed
+        if (previousAssignee && previousAssignee.name !== formValues.assignee) {
+          // Notify both the new and former assignees
+          await fetch("/api/inspection-update-mail", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              assignee: inspectionData.assignee.name, // New assignee
+              dueDate: inspectionData.schedule,
+              serialNumber: serialNumber,
+              previousAssignee: previousAssignee.name, // Former assignee
+              facilityName: inspectionData.facility.name,
+              inspectionType: inspectionData.category,
+              inspectionID: inspectionData.serialNumber,
+            }),
+          });
+        }
+        await updateDoc(inspectionRef, inspectionData);
+        toast.success("Inspection updated successfully!");
+      } else {
+        await fetch("/api/inspection-mail", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            assignee: inspectionData.assignee.name, // New assignee
+            assignee: inspectionData.assignee.name,
             dueDate: inspectionData.schedule,
             serialNumber: serialNumber,
-            previousAssignee: previousAssignee.name, // Former assignee
-            facilityName: inspectionData.facility.name,
-            inspectionType: inspectionData.category,
-            inspectionID: inspectionData.serialNumber,
           }),
         });
+        await addDoc(collection(db, "inspections"), inspectionData);
+        toast.success("Inspection created successfully!");
       }
-      await updateDoc(inspectionRef, inspectionData);
-      toast.success("Inspection updated successfully!");
-    } else {
-      await fetch("/api/inspection-mail", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          assignee: inspectionData.assignee.name,
-          dueDate: inspectionData.schedule,
-          serialNumber: serialNumber,
-        }),
-      });
-      await addDoc(collection(db, "inspections"), inspectionData);
-      toast.success("Inspection created successfully!");
-    }
 
-    setLoading(false);
-    router.push("/inspections");
-  } catch (error) {
-    console.error("Error creating/updating inspection:", error);
-    setLoading(false);
-  }
-};
+      setLoading(false);
+      router.push("/inspections");
+    } catch (error) {
+      console.error("Error creating/updating inspection:", error);
+      setLoading(false);
+    }
+  };
 
   const getVisibleTypes = (type) => {
     switch (type) {
@@ -919,14 +930,18 @@ const CreateInspection = () => {
                       }
                       disabled={!!inspectionId} // Disable if inspectionId is present
                     >
-                      <SelectTrigger className="border-none shadow-none">
+                      <SelectTrigger className="border-none shadow-none capitalize">
                         <SelectValue placeholder="Select a category" />
                       </SelectTrigger>
                       <SelectContent>
                         {formFields
                           .find((field) => field.name === "category")
                           ?.options?.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
+                            <SelectItem
+                              key={option.value}
+                              value={option.value}
+                              className="capitalize"
+                            >
                               {option.label}
                             </SelectItem>
                           ))}
@@ -940,222 +955,209 @@ const CreateInspection = () => {
         </table>
 
         {formValues.category && (
-          <div className="mt-8 border rounded-lg">
+          <div className="mt-8 border rounded-lg w-full">
             <div className="flex p-4 bg-[#FCFCFC] rounded-lg">
               <p className="w-2/3">Questions</p>
               <p className="w-1/3">Answer Type</p>
             </div>
 
-            <Accordion
-              type="multiple"
-              defaultValue={[visibleTypes[0]]}
-              collapsible={true}
-            >
+            <div className="accordion text-sm">
               {visibleTypes.map((type) => (
-                <AccordionItem key={type} value={type}>
-                  <AccordionTrigger className="p-4 bg-[#F1F2F3] hover:no-underline font-bold">
+                <div key={type} className="accordion-item border-b">
+                  <input
+                    type="checkbox"
+                    id={`accordion-${type}`}
+                    className="accordion-toggle hidden"
+                  />
+                  <label
+                    htmlFor={`accordion-${type}`}
+                    className="accordion-title p-4 bg-[#F1F2F3] hover:no-underline font-bold cursor-pointer flex justify-between items-center"
+                  >
                     {type.replace(/-/g, " ").toUpperCase()}
-                  </AccordionTrigger>
-                  <AccordionContent>
-                    <Table>
-                    <TableBody>
-  {/* Render questions from filteredQuestions */}
-  {formValues.category === "full-audit"
-    ? filteredQuestions
-        .filter((questionSet) => questionSet.type === type)
-        .flatMap((questionSet) => questionSet.questions)
-        .map((question, index) => {
-          const isAssigned =
-            savedEntries.some((entry) => entry.questions.includes(question)) ||
-            assignedQuestions[type]?.includes(question);
-          return (
-            <TableRow key={index} className="border-b">
-              <TableCell className="w-2/3 pl-4 border-r">
-                <Checkbox
-                  checked={isAssigned}
-                  onCheckedChange={() =>
-                    handleQuestionSelection(question, type)
-                  }
-                />
-                <label className="ml-2">{question}</label>
-              </TableCell>
-              <TableCell className="w-1/3">
-                <span className="text-[#01B348] bg-[#F0FBF4] py-3 px-8 rounded-lg mr-3">
-                  Yes
-                </span>
-                <span className="text-[#D22727] bg-[#FCF2F7] py-3 px-8 rounded-lg">
-                  No
-                </span>
-              </TableCell>
-              <TableCell className="w-1/4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => handleDeleteChecklist(index, type)}
-                >
-                  <RiDeleteBin6Line className="text-red-600" />
-                </Button>
-              </TableCell>
-            </TableRow>
-          );
-        })
-    : filteredQuestions.map((question, index) => {
-        const isAssigned =
-          savedEntries.some((entry) => entry.questions.includes(question)) ||
-          assignedQuestions[formValues.category]?.includes(question);
-        return (
-          <TableRow key={index} className="border-b">
-            <TableCell className="w-2/3 pl-4 border-r">
-              <Checkbox
-                checked={isAssigned}
-                onCheckedChange={() =>
-                  handleQuestionSelection(question, formValues.category)
-                }
-              />
-              <label className="ml-2">{question}</label>
-            </TableCell>
-            <TableCell className="w-1/3">
-              <span className="text-[#01B348] bg-[#F0FBF4] py-3 px-8 rounded-lg mr-3">
-                Yes
-              </span>
-              <span className="text-[#D22727] bg-[#FCF2F7] py-3 px-8 rounded-lg">
-                No
-              </span>
-            </TableCell>
-            <TableCell className="w-1/4">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() =>
-                  handleDeleteChecklist(index, formValues.category)
-                }
-              >
-                <RiDeleteBin6Line className="text-red-600" />
-              </Button>
-            </TableCell>
-          </TableRow>
-        );
-      })}
+                    <svg
+                      className="w-4 h-4 transform transition-transform accordion-arrow"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="M19 9l-7 7-7-7"
+                      ></path>
+                    </svg>
+                  </label>
+                  <div className="accordion-content hidden">
+                    <table className="w-full">
+                      <tbody>
+                        {formValues.category === "full-audit"
+                          ? filteredQuestions
+                              .filter(
+                                (questionSet) => questionSet.type === type
+                              )
+                              .flatMap((questionSet) => questionSet.questions)
+                              .map((question, index) => {
+                                const assignedHandler = savedEntries.find(
+                                  (entry) => entry.questions.includes(question)
+                                )?.handler;
 
-  {/* Render questions from entries */}
-  {entries[type].map((entry) => {
-    const isAssigned =
-      savedEntries.some((handlerEntry) =>
-        handlerEntry.questions.includes(entry.question)
-      ) || assignedQuestions[type]?.includes(entry.question);
+                                return (
+                                  <tr
+                                    key={index}
+                                    className="border-b grid grid-cols-2 gap-2 p-2"
+                                  >
+                                    <td className="grid md:border-r col-span-2 md:col-span-1 items-center">
+                                      <label className="">{question}</label>
+                                    </td>
+                                    <td className="col-span-2 md:col-span-1">
+                                      <td className="grid grid-cols-4 items-center gap-2 lg:gap-8">
+                                        <td className="col-span-4 lg:col-span-1">
+                                          <span className="text-[#01B348] bg-[#F0FBF4] md:py-2 md:px-4 rounded-lg mr-3">
+                                            Yes
+                                          </span>
+                                          <span className="text-[#D22727] bg-[#FCF2F7] md:py-2 md:px-4  rounded-lg">
+                                            No
+                                          </span>
+                                        </td>
+                                        <td className="col-span-4 lg:col-span-2">
+                                          <select
+                                            value={assignedHandler || ""}
+                                            onChange={(e) =>
+                                              handleAssignHandler(
+                                                question,
+                                                type,
+                                                e.target.value
+                                              )
+                                            }
+                                            className="border py-1 w-full px-2 rounded"
+                                          >
+                                            <option value="">
+                                              Select Handler
+                                            </option>
+                                            {handlers.map((handler) => (
+                                              <option
+                                                key={handler.id}
+                                                value={handler.name}
+                                              >
+                                                {handler.name}
+                                              </option>
+                                            ))}
+                                          </select>
+                                        </td>
+                                        <td className="col-span-4 lg:col-span-1">
+                                          <button
+                                            type="button"
+                                            className="p-2 border rounded"
+                                            onClick={() =>
+                                              handleDeleteChecklist(index, type)
+                                            }
+                                          >
+                                            <RiDeleteBin6Line className="text-red-600" />
+                                          </button>
+                                        </td>
+                                      </td>
+                                    </td>
+                                  </tr>
+                                );
+                              })
+                          : filteredQuestions.map((question, index) => {
+                              const questionText =
+                                typeof question === "object"
+                                  ? question.text
+                                  : question;
+                              const assignedHandler = savedEntries.find(
+                                (entry) =>
+                                  entry.questions.includes(questionText)
+                              )?.handler;
 
-    return (
-      <TableRow key={entry.id} className="border-b">
-        <TableCell className="w-2/3 pl-4 border-r">
-          <Checkbox
-            checked={isAssigned}
-            onCheckedChange={() =>
-              handleQuestionSelection(entry.question, type)
-            }
-          />
-          <label className="ml-2">{entry.question}</label>
-        </TableCell>
-        <TableCell className="w-1/3">
-          {entry.answerType
-            .split(" ")
-            .map((answer, index) => (
-              <span
-                key={index}
-                className={`${
-                  answer === "Yes" || answer === "Good"
-                    ? "text-[#01B348] bg-[#F0FBF4] py-3 px-8 rounded-lg mr-3"
-                    : answer === "No" || answer === "Bad"
-                    ? "text-[#D22727] bg-[#FCF2F7] py-3 px-8 rounded-lg"
-                    : ""
-                }`}
-              >
-                {answer}
-              </span>
-            ))}
-        </TableCell>
-        <TableCell className="w-1/4">
-          <Button
-            variant="outline"
-            onClick={() =>
-              handleDeleteEntry(entry.id, formValues.category, type, false)
-            }
-          >
-            <RiDeleteBin6Line className="text-red-600" />
-          </Button>
-        </TableCell>
-      </TableRow>
-    );
-  })}
-</TableBody>
-                    </Table>
-
-                    <div className="px-4 border-t">
-                      <div className="mt-4">
-                        <label className="block font-bold text-sm mb-1">
-                          Assign Handler:
-                        </label>
-                        <span className="text-xs">
-                          Select questions to assign by clicking on the checkbox
-                        </span>
-                      </div>
-
-                      <div className="mt-4 flex gap-2">
-                        <Select
-                          value={selectedHandler}
-                          onValueChange={setSelectedHandler}
-                        >
-                          <SelectTrigger className="w-full max-w-md">
-                            <SelectValue placeholder="Select a handler" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {handlers.map((handler) => (
-                              <SelectItem key={handler.id} value={handler.name}>
-                                {handler.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <Button
-                          type="button"
-                          size="xl"
-                          onClick={handleAssignHandler}
-                          disabled={
-                            !selectedHandler || assignedQuestions.length === 0
-                          }
-                          className="bg-[#D22779]"
-                        >
-                          Assign Handler
-                        </Button>
-                      </div>
-                    </div>
+                              return (
+                                <tr
+                                  key={index}
+                                  className="border-b grid grid-cols-2 gap-2 p-2"
+                                >
+                                  <td className="grid md:border-r col-span-2 md:col-span-1 items-center">
+                                    <label className="">{questionText}</label>
+                                  </td>
+                                  <td className="col-span-2 md:col-span-1">
+                                    <td className="grid grid-cols-4 items-center gap-2 lg:gap-8">
+                                      <td className="col-span-4 lg:col-span-1">
+                                        <span className="text-[#01B348] bg-[#F0FBF4] md:py-2 md:px-4 rounded-lg mr-3">
+                                          Yes
+                                        </span>
+                                        <span className="text-[#D22727] bg-[#FCF2F7] md:py-2 md:px-4  rounded-lg">
+                                          No
+                                        </span>
+                                      </td>
+                                      <td className="col-span-4 lg:col-span-2">
+                                        <select
+                                          value={assignedHandler || ""}
+                                          onChange={(e) =>
+                                            handleAssignHandler(
+                                              question,
+                                              type,
+                                              e.target.value
+                                            )
+                                          }
+                                          className="border py-1 w-full px-2 rounded"
+                                        >
+                                          <option value="">
+                                            Select Handler
+                                          </option>
+                                          {handlers.map((handler) => (
+                                            <option
+                                              key={handler.id}
+                                              value={handler.name}
+                                            >
+                                              {handler.name}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </td>
+                                      <td className="col-span-4 lg:col-span-1">
+                                        <button
+                                          type="button"
+                                          className="p-2 border rounded"
+                                          onClick={() =>
+                                            handleDeleteChecklist(index, type)
+                                          }
+                                        >
+                                          <RiDeleteBin6Line className="text-red-600" />
+                                        </button>
+                                      </td>
+                                    </td>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                      </tbody>
+                    </table>
 
                     <div className="flex gap-2 mt-4 p-4 border-y items-center">
-                      <Select
+                      <select
                         value={selectedQuestionType}
-                        onValueChange={setSelectedQuestionType}
+                        onChange={(e) =>
+                          setSelectedQuestionType(e.target.value)
+                        }
+                        className="w-full max-w-md p-2 border rounded"
                       >
-                        <SelectTrigger className="w-full max-w-md">
-                          <SelectValue placeholder="Add more questions" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="custom">
-                            Add custom question
-                          </SelectItem>
-                          {inspectionId && (
-                            <SelectItem value="checklist">
-                              Add pre selected checklist question
-                            </SelectItem>
-                          )}
-                        </SelectContent>
-                      </Select>
+                        <option value="">Add more questions</option>
+                        <option value="custom">Add custom question</option>
+                        {inspectionId && (
+                          <option value="checklist">
+                            Add pre selected checklist question
+                          </option>
+                        )}
+                      </select>
                     </div>
 
                     {selectedQuestionType === "custom" && (
                       <div className="flex gap-2 mt-4 border-y items-center">
-                        <Input
+                        <input
                           type="text"
                           placeholder="Enter question"
-                          className="border-none shadow-none"
+                          className="border-none shadow-none flex-1 p-2"
                           value={questions[type]}
                           onChange={(e) =>
                             setQuestions((prev) => ({
@@ -1164,137 +1166,134 @@ const CreateInspection = () => {
                             }))
                           }
                         />
-                        <Select
-                          className="border-left"
+                        <select
+                          className="border-left p-2 border rounded"
                           value={selectedAnswerTypes[type] || ""}
-                          onValueChange={(value) =>
+                          onChange={(e) =>
                             setSelectedAnswerTypes((prev) => ({
                               ...prev,
-                              [type]: value,
+                              [type]: e.target.value,
                             }))
                           }
                         >
-                          <SelectTrigger className="border-none shadow-none">
-                            <SelectValue placeholder="Choose answer type" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {answerTypes.map((answerType) => (
-                              <SelectItem key={answerType} value={answerType}>
-                                {answerType}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <Button
+                          <option value="">Choose answer type</option>
+                          {answerTypes.map((answerType) => (
+                            <option key={answerType} value={answerType}>
+                              {answerType}
+                            </option>
+                          ))}
+                        </select>
+                        <button
                           onClick={() => handleAddEntry(type)}
-                          className="bg-[#D22779]"
+                          className="bg-[#D22779] text-white p-2 rounded"
                           disabled={
                             !questions[type] || !selectedAnswerTypes[type]
                           }
                         >
                           <FaPlus />
-                        </Button>
+                        </button>
                       </div>
                     )}
 
                     {selectedQuestionType === "checklist" && inspectionId && (
                       <div className="flex gap-2 mt-4 border-y items-center">
-                        <Select
-                          className="border-left"
+                        <select
+                          className="border-left p-2 border rounded"
                           value={questions[type]}
-                          onValueChange={(value) => {
+                          onChange={(e) => {
                             setQuestions((prev) => ({
                               ...prev,
-                              [type]: value,
+                              [type]: e.target.value,
                             }));
                             setSelectedChecklistQuestions((prev) => [
                               ...prev,
-                              value,
-                            ]); // Add to selected list
+                              e.target.value,
+                            ]);
                           }}
                         >
-                          <SelectTrigger className="border-none shadow-none">
-                            <SelectValue placeholder="Choose a checklist question" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {isChecklistQuestions.map((question, index) => (
-                              <SelectItem
-                                key={index}
-                                value={question}
-                                disabled={selectedChecklistQuestions.includes(
-                                  question
-                                )} // Disable if already selected
-                              >
-                                {question}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <Select
-                          className="border-left"
+                          <option value="">Choose a checklist question</option>
+                          {isChecklistQuestions.map((question, index) => (
+                            <option
+                              key={index}
+                              value={question}
+                              disabled={selectedChecklistQuestions.includes(
+                                question
+                              )}
+                            >
+                              {question}
+                            </option>
+                          ))}
+                        </select>
+                        <select
+                          className="border-left p-2 border rounded"
                           value={selectedAnswerTypes[type] || ""}
-                          onValueChange={(value) =>
+                          onChange={(e) =>
                             setSelectedAnswerTypes((prev) => ({
                               ...prev,
-                              [type]: value,
+                              [type]: e.target.value,
                             }))
                           }
                         >
-                          <SelectTrigger className="border-none shadow-none">
-                            <SelectValue placeholder="Choose answer type" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {answerTypes.map((answerType) => (
-                              <SelectItem key={answerType} value={answerType}>
-                                {answerType}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <Button
+                          <option value="">Choose answer type</option>
+                          {answerTypes.map((answerType) => (
+                            <option key={answerType} value={answerType}>
+                              {answerType}
+                            </option>
+                          ))}
+                        </select>
+                        <button
                           onClick={() => handleAddEntry(type)}
-                          className="bg-[#D22779]"
+                          className="bg-[#D22779] text-white p-2 rounded"
                           disabled={
                             !questions[type] || !selectedAnswerTypes[type]
                           }
                         >
                           <FaPlus />
-                        </Button>
+                        </button>
                       </div>
                     )}
 
-                    <div className="mt-8 px-4">
-                      <h4 className="text-lg font-semibold">Overview</h4>
-                      {savedEntries.map((entry, index) => (
-                        <div key={index} className="border rounded-md p-4 mt-2">
-                          <div className="flex justify-between items-center">
-                            <p className="font-bold">{entry.handler}</p>
-                            <Button
-                              variant="outline"
-                              onClick={() => {
-                                setSavedEntries((prevEntries) =>
-                                  prevEntries.filter((_, i) => i !== index)
-                                );
-                              }}
+                    <div className="my-8 px-4">
+                      {savedEntries.length > 0 && (
+                        <div className="mt-8 px-4">
+                          <h4 className="text-lg font-semibold">Overview</h4>
+                          {savedEntries.map((entry, index) => (
+                            <div
+                              key={index}
+                              className="border rounded-md p-4 mt-2"
                             >
-                              <RiDeleteBin6Line className="text-red-600" />
-                            </Button>
-                          </div>
-                          <div className="mt-2">
-                            <p className="font-semibold">Assigned Questions:</p>
-                            <ul className="list-disc pl-5">
-                              {entry.questions.map((question, qIndex) => (
-                                <li key={qIndex}>{question}</li>
-                              ))}
-                            </ul>
-                          </div>
+                              <div className="flex justify-between items-center">
+                                <p className="font-bold">{entry.handler}</p>
+                                <button
+                                  className="p-2 border rounded"
+                                  onClick={() => {
+                                    setSavedEntries((prevEntries) =>
+                                      prevEntries.filter((_, i) => i !== index)
+                                    );
+                                  }}
+                                >
+                                  <RiDeleteBin6Line className="text-red-600" />
+                                </button>
+                              </div>
+                              <div className="mt-2">
+                                <p className="font-semibold">
+                                  Assigned Questions:
+                                </p>
+                                <ul className="list-disc pl-5">
+                                  {entry.questions.map((question, qIndex) => (
+                                    <li key={qIndex}>{question}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            </div>
+                          ))}
                         </div>
-                      ))}
+                      )}
                     </div>
-                  </AccordionContent>
-                </AccordionItem>
+                  </div>
+                </div>
               ))}
-            </Accordion>
+            </div>
           </div>
         )}
 

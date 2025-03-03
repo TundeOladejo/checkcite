@@ -77,3 +77,11 @@ body {
     @apply bg-background text-foreground;
   }
 }
+
+.accordion-toggle:checked ~ .accordion-content {
+  display: block;
+}
+
+.accordion-toggle:checked ~ .accordion-title .accordion-arrow {
+  transform: rotate(180deg);
+}

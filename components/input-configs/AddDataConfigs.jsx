@@ -119,7 +119,37 @@ const AddDataConfigs = () => {
     },
   ];
 
-  return { addLocationConfigs, addFacilityConfigs, addFacilityTypeConfigs };
+  const addCategoryConfigs = [
+    {
+      type: "text",
+      id: "category",
+      name: "category",
+      label: "Category Name",
+      placeholder: "Enter category name",
+      required: true,
+    },
+    {
+      type: "textarea",
+      id: "description",
+      name: "description",
+      label: "Description",
+      placeholder: "Description",
+      required: false
+    },
+    {
+      type: "select",
+      id: "categoryStatus",
+      name: "categoryStatus",
+      label: "Status",
+      options: [
+        { value: "active", label: "Active" },
+        { value: "inactive", label: "Inactive" },
+      ],
+      required: true,
+    },
+  ];
+
+  return { addLocationConfigs, addFacilityConfigs, addFacilityTypeConfigs, addCategoryConfigs };
 };
 
 export default AddDataConfigs;
