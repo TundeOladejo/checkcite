@@ -22,8 +22,8 @@ export async function POST(req) {
     const endDate = new Date(startDate.getTime() + 60 * 60 * 1000); // 1-hour duration
 
     // Format dates to iCalendar format
-    const start = startDate.toISOString().replace(/-|:|\.\d+/g, "");
-    const end = endDate.toISOString().replace(/-|:|\.\d+/g, "");
+    const start = startDate;
+    const end = endDate;
 
     const icsContent = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nCALSCALE:GREGORIAN\r\nBEGIN:VEVENT\r\nDTSTART:${start}\r\nDTEND:${end}\r\nSUMMARY:${eventName}\r\nDESCRIPTION:${eventDescription}\r\nSTATUS:CONFIRMED\r\nSEQUENCE:0\r\nBEGIN:VALARM\r\nTRIGGER:-PT15M\r\nDESCRIPTION:Reminder\r\nACTION:DISPLAY\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR`;
 
@@ -36,7 +36,7 @@ export async function POST(req) {
     const mailOptions = {
       from: process.env.EMAIL_USERNAME,
       to: `${assignee}, ${previousAssignee}`,
-      subject: "Inspection Assignment Update – Action Required",
+      subject: "Issue Assignment Update – Action Required",
       html: `
       <div
         style="background-color: #FDE8F0; max-width: 600px; margin: 0 auto; font-family: Switzer, sans-serif; color: #231F20; padding-top: 40px">
@@ -60,17 +60,17 @@ export async function POST(req) {
                 <img src="${
                   process.env.IMAGE_URL
                 }/task.png" width="70" height="75" alt="task illustration" style="display: block; margin: 0 auto;">
-                <p>We wanted to inform you that there has been a change in the assignment of an inspection on <strong>${facilityName}</strong>. Please find the updated details below:.</p>
+                <p>We wanted to inform you that there has been a change in the assignment of an issue on <strong>${facilityName}</strong>. Please find the updated details below:.</p>
                 <hr>
                 <p style="font-size: 18px; font-weight: 700;">Inspection Details:</p>
-                <p><strong>Inspection ID: </strong>${inspectionID}</p>
+                <p><strong>Issue ID: </strong>${inspectionID}</p>
                 <p><strong>Facility: </strong>${facilityName}</p>
-                <p><strong>Inspection Type: </strong>${inspectionType}</p>
+                <p><strong>Issue Type: </strong>${inspectionType}</p>
                 <p><strong>Scheduled Date: </strong>${dueDate}</p>
                 <hr>
                 <p style="font-size: 18px; font-weight: 700;">What This Means For You</p>
-                <p><strong>${previousAssignee.split("@")[0]}: </strong>You are no longer assigned to this inspection. Thank you for your attention so far. No further action is required on your part.</p>
-                <p><strong>${assignee.split("@")[0]}: </strong>You have been assigned to this inspection. Please log in to the system to review the details and complete the inspection.</p>
+                <p><strong>${previousAssignee.split("@")[0]}: </strong>You are no longer assigned to this issue. Thank you for your attention so far. No further action is required on your part.</p>
+                <p><strong>${assignee.split("@")[0]}: </strong>You have been assigned to this issue. Please log in to the system to review the details and fix the issue.</p>
                 <hr>
                 <p><a style="color: #D32879;" href="data:text/calendar;base64,${Buffer.from(
                   icsContent

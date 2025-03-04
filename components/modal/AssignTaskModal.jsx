@@ -248,8 +248,9 @@ const AssignTaskModal = ({
     }
   };
 
-  const sendNotificationEmail = (previousHandlerId, newHandlerId) => {
+  const sendNotificationEmail = async (previousHandlerId, newHandlerId) => {
     const previousHandler = handlers.find((h) => h.id === previousHandlerId);
+    console.log("previousHandler", previousHandler)
     const newHandler = handlers.find((h) => h.id === newHandlerId);
 
     if (!previousHandler || !newHandler) {
@@ -257,13 +258,25 @@ const AssignTaskModal = ({
       return;
     }
 
-    const previousHandlerEmail = previousHandler.email;
-    const newHandlerEmail = newHandler.email;
+    const previousHandlerEmail = previousHandler.name;
+    const newHandlerEmail = newHandler.name;
 
-    // Implement your email sending logic here
-    console.log(
-      `Sending email to ${previousHandlerEmail} and ${newHandlerEmail}`
-    );
+    await fetch("/api/task-update-mail", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        assignee: newHandlerEmail, // New assignee
+        dueDate: inspectionDetails.dueDate,
+        previousAssignee: previousHandlerEmail, // Former assignee
+        facilityName: inspectionDetails.facility.name,
+        inspectionType: inspectionDetails.category,
+        inspectionID: inspectionDetails.serialNumber,
+      }),
+    });
+
+    toast.success("Issue reassigned successfully!");
   };
 
   const saveIncidentStatusToFirebase = async (updatedComments) => {
