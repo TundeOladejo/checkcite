@@ -375,7 +375,7 @@ const AssignTaskModal = ({
       // Update the issue with the determined status
       const issueRef = doc(db, "issues", rowId);
       await setDoc(issueRef, {
-        assignee: inspectionDetails.assignee,
+        issueHandler: inspectionDetails.issueHandler,
         dueDate: inspectionDetails.dueDate,
         facility: inspectionDetails.facility,
         flaggedIssues: inspectionDetails.flaggedIssues,
