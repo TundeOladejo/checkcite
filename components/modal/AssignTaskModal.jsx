@@ -386,6 +386,8 @@ const AssignTaskModal = ({
         serialNumber: inspectionDetails.serialNumber,
         organizationId: inspectionDetails.organizationId,
         resolvedAt: new Date(),
+        category: inspectionDetails.category,
+        isReassigned: inspectionDetails.isReassigned
       });
 
       // Update the completed inspection to "resolved" or "pending"
