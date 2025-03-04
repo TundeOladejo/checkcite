@@ -160,14 +160,12 @@ const CreateInspection = () => {
 
             // Pre-fill filteredQuestions with questions not already in entries
             if (createdData.filteredQuestions) {
-              const questionsNotInEntries =
-                createdData.filteredQuestions.filter(
-                  (question) =>
-                    !Object.values(createdData.entries || {}).some(
-                      (entryArray) =>
-                        entryArray.some((entry) => entry.question === question)
-                    )
-                );
+              const questionsNotInEntries = createdData.filteredQuestions.filter(
+                (question) =>
+                  !Object.values(createdData.entries || {}).some((entryArray) =>
+                    entryArray.some((entry) => entry.question === question)
+                  )
+              );
               setFilteredQuestions(questionsNotInEntries);
             }
 
@@ -193,25 +191,25 @@ const CreateInspection = () => {
       fetchInspection();
 
       // Monitor active users in real-time
-      // const unsubscribe = onSnapshot(docRef, (doc) => {
-      //   const data = doc.data();
-      //   if (data.activeUsers) {
-      //     const activeUsers = data.activeUsers || [];
-      //     const currentUserId = JSON.parse(
-      //       localStorage.getItem("userData")
-      //     ).userId;
-      //     const otherUsers = activeUsers.filter((id) => id !== currentUserId);
+      const unsubscribe = onSnapshot(docRef, (doc) => {
+        const data = doc.data();
+        if (data.activeUsers) {
+          const activeUsers = data.activeUsers || [];
+          const currentUserId = JSON.parse(
+            localStorage.getItem("userData")
+          ).userId;
+          const otherUsers = activeUsers.filter((id) => id !== currentUserId);
 
-      //     if (otherUsers.length > 1) {
-      //       setIsOtherUserEditing(true);
-      //     } else {
-      //       setIsOtherUserEditing(false);
-      //     }
-      //   }
-      // });
+          if (otherUsers.length > 1) {
+            setIsOtherUserEditing(true);
+          } else {
+            setIsOtherUserEditing(false);
+          }
+        }
+      });
 
-      // // Cleanup listener
-      // return () => unsubscribe();
+      // Cleanup listener
+      return () => unsubscribe();
     }
   }, [inspectionId]);
 

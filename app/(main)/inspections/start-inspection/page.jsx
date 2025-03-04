@@ -79,9 +79,11 @@ const InspectionContent = () => {
   const [allHandlers, setAllHandlers] = useState([]);
   const [selectedHandler, setSelectedHandler] = useState("");
   const [handlers, setHandlers] = useState([]);
+  const [incidentHandlers, setIncidentHandlers] = useState([]);
   const [disabledHandlers, setDisabledHandlers] = useState([""]);
+  const [theDueDate, setTheDueDate] = useState("");
 
-  const filteredHandlers = handlers;
+  const filteredHandlers = incidentHandlers;
 
   useEffect(() => {
     const fetchData = async () => {
@@ -93,7 +95,7 @@ const InspectionContent = () => {
         value: doc.email,
         label: doc.email,
       }));
-      setHandlers(usersData);
+      setIncidentHandlers(usersData);
     };
     fetchData();
   }, []);
@@ -108,7 +110,9 @@ const InspectionContent = () => {
 
         if (docSnap.exists()) {
           setInspectionDetails(docSnap.data());
+          setHandlers(docSnap.data().handlers);
           console.log("inspection", docSnap.data());
+          console.log("handler", docSnap.data().handlers);
         } else {
           setError("No such inspection found!");
         }
@@ -439,87 +443,89 @@ const InspectionContent = () => {
         console.warn("No flagged issues to process.");
         return;
       }
-
-      const usersFlaggedIssues = [];
       const issuesToCreate = [];
       const startingSerialNumber = await getNextIssueSerialNumber();
       const organizationId = await fetchOrganizationId();
       let nextSerialNumber = startingSerialNumber;
 
-      // Step 1: Filter matching escalations
-      const matchingEscalations = escalationsData.filter((escalation) => {
-        if (escalation.id !== inspectionDetails.type) return false;
+      const formattedSerialNumber = `ESC-${String(nextSerialNumber).padStart(
+        3,
+        "0"
+      )}`;
+      nextSerialNumber++;
 
-        return escalation.categoryData.some((category) => {
-          if (category.category !== inspectionDetails.category) return false;
+      const filteredEscalationsDate = escalationsData.filter(
+        (escalation) => escalation.id === inspectionDetails.type
+      );
 
-          return flaggedIssues.every((issue) =>
-            category.savedEntries.some((entry) =>
-              entry.questions.includes(issue.question)
-            )
-          );
-        });
-      });
+      let dueDate = null;
 
-      if (matchingEscalations.length === 0) {
-        toast.warning("No matching escalations found.");
-        console.warn("No matching escalations found.");
-        return;
-      }
-
-      // Step 2: Process matching escalations and create issues
-      matchingEscalations.forEach((escalation) => {
+      if (filteredEscalationsDate.length > 0) {
+        const escalation = filteredEscalationsDate[0]; // Get the first matched escalation
         const target = escalation.target || {};
         const resolutionDays = parseInt(target.resolutionDays || 0, 10);
         const resolutionHours = parseInt(target.resolutionHours || 0, 10);
         const resolutionMinutes = parseInt(target.resolutionMinutes || 0, 10);
 
         const baseDueDate = new Date();
-        const dueDate = new Date(
+        dueDate = new Date(
           baseDueDate.getTime() +
             resolutionDays * 24 * 60 * 60 * 1000 +
             resolutionHours * 60 * 60 * 1000 +
             resolutionMinutes * 60 * 1000
         );
+      } else {
+        console.error("No escalations found.");
+      }
 
-        escalation.categoryData.forEach((category) => {
-          category.savedEntries.forEach((entry) => {
-            const matchedIssues = flaggedIssues.filter((issue) =>
-              entry.questions.includes(issue.question)
-            );
+      const matchingEscalations = handlers.map((escalation) => {
+        const matchedIssues = flaggedIssues
+          .map((issue) => issue.question)
+          .filter((question) => escalation.questions.includes(question));
 
-            const formattedSerialNumber = `ESC-${String(
-              nextSerialNumber
-            ).padStart(3, "0")}`;
-            nextSerialNumber++;
+        // const matchedIssues = flaggedIssues.filter((issue) =>
+        //   escalation.questions.includes(issue.question)
+        // );
 
-            if (matchedIssues.length > 0) {
-              usersFlaggedIssues.push({
-                user: entry.user,
-                flaggedIssues: matchedIssues,
-              });
+        console.log("matchedIssues", matchedIssues )
 
-              issuesToCreate.push({
-                facility: {
-                  name: inspectionDetails.facility.name,
-                  value: inspectionDetails.facility.value,
-                },
-                type: inspectionDetails.type,
-                status: "pending",
-                serialNumber: formattedSerialNumber,
-                dueDate: dueDate.toISOString(),
-                inspectionId,
-                flaggedAt: new Date(),
-                createdAt: new Date(),
-                assignee: entry.user,
-                comment: incidentComments || "",
-                flaggedIssues: matchedIssues,
-                organizationId: organizationId,
-              });
+        return matchedIssues.length > 0
+          ? {
+              ...escalation,
+              handler: escalation.handler,
+              questions: matchedIssues,
             }
+          : null;
+      }).filter(Boolean); // Remove null values
+
+      console.log("matchingEscalations", matchingEscalations);
+
+      if (matchingEscalations.length > 0) {
+        matchingEscalations.forEach((escalation) => {
+          issuesToCreate.push({
+            facility: {
+              name: inspectionDetails.facility.name,
+              value: inspectionDetails.facility.value,
+            },
+            type: inspectionDetails.type,
+            status: "pending",
+            serialNumber: formattedSerialNumber,
+            dueDate,
+            inspectionId,
+            flaggedAt: new Date(),
+            createdAt: new Date(),
+            issueHandler: escalation.handler,
+            comment: incidentComments || "",
+            flaggedIssues: escalation.questions,
+            organizationId: organizationId,
+            category: inspectionDetails.category,
+            isReassigned: "no",
           });
+
+          console.log("issuesToCreate", issuesToCreate);
         });
-      });
+      }
+
 
       // Step 3: Save issues to the database
       if (issuesToCreate.length > 0) {
@@ -539,7 +545,7 @@ const InspectionContent = () => {
                 "Content-Type": "application/json",
               },
               body: JSON.stringify({
-                assignee: issue.assignee,
+                assignee: issue.issueHandler,
                 dueDate: issue.dueDate,
               }),
             })
@@ -622,7 +628,7 @@ const InspectionContent = () => {
               },
               body: JSON.stringify({
                 reportee: report.reportee,
-                serialNumber: report.serialNumber
+                serialNumber: report.serialNumber,
               }),
             })
           );
@@ -1132,10 +1138,22 @@ const InspectionContent = () => {
                           key={index}
                           className="flex flex-col gap-2 p-4 rounded-lg bg-[#F9F9FA]"
                         >
-                          <label htmlFor="comment" className="font-bold text-[#D22779]">Comment</label>
+                          <label
+                            htmlFor="comment"
+                            className="font-bold text-[#D22779]"
+                          >
+                            Comment
+                          </label>
                           <div id="comment">{incident.comment}</div>
-                          <label htmlFor="selectedHandler" className="font-bold text-[#D22779]">Reportee</label>
-                          <div id="selectedHandler">{incident.selectedHandler}</div>
+                          <label
+                            htmlFor="selectedHandler"
+                            className="font-bold text-[#D22779]"
+                          >
+                            Reportee
+                          </label>
+                          <div id="selectedHandler">
+                            {incident.selectedHandler}
+                          </div>
 
                           {/* Display Uploaded Images */}
                           <div className="flex gap-4 mt-2">

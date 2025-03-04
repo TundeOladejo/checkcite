@@ -84,6 +84,7 @@ export default function TableComponent({
   isReportTable = false,
   hasPagination = true,
   isInspectionTable = false,
+  isAssigneeObject = true
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
@@ -357,7 +358,10 @@ export default function TableComponent({
                               item.key === "reportedAt" ||
                               item.key === "description" ||
                               item.key === "inspectionCount" ||
-                              item.key === "categoryStatus"
+                              item.key === "categoryStatus" ||
+                              item.key === "category" ||
+                              item.key === "issueHandler" ||
+                              item.key === "isReassigned"
                               ? row[item.key]
                               : row[item.key].replace(/-/g, " ")}
                           </span>
@@ -506,6 +510,7 @@ export default function TableComponent({
         modalOpen={modalOpen}
         setModalOpen={setModalOpen}
         isSingleFacility={isSingleFacility}
+        isObject={isAssigneeObject}
       />
       <EditDataModal
         dialogBtnTitle="Edit Record"

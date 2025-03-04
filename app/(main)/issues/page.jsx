@@ -20,13 +20,18 @@ import TableComponent from "@/components/TableComponent";
 import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
 import { db } from "@/lib/firebase";
 import { collection, getDocs, updateDoc, doc } from "firebase/firestore";
+import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
+import convertTimestampToISO from "@/utils/formatTimeStamp";
 
 const tableConfigs = {
   issues: [
     { key: "serialNumber", label: "Issue ID" },
     { key: "facility", label: "Facility" },
+    { key: "issueHandler", label: "Assignee" },
     { key: "dueDate", label: "Due Date" },
+    { key: "category", label: "Category" },
     { key: "status", label: "Status" },
+    { key: "isReassigned", label: "Reassigned?" },
   ],
 };
 
@@ -36,6 +41,7 @@ const tableModalConfigs = {
     dataFields: [
       { label: "Email", key: "assignees" },
       { label: "Due Date", key: "dueDate" },
+      { label: "Assignee", key: "issueHandler" },
       { label: "Status", key: "status" },
     ],
   },
@@ -64,34 +70,27 @@ const Page = () => {
     setUserRole(role);
     setUserEmail(email);
 
-    const fetchIssues = async () => {
+    const fetchIssuesData = async () => {
       try {
+        const orgId = await fetchOrganizationId();
         const issuesCollection = collection(db, "issues");
         const issuesSnapshot = await getDocs(issuesCollection);
         const issuesList = issuesSnapshot.docs.map((doc) => {
           const data = doc.data();
-          const assignees = Array.isArray(data.assignees)
-            ? data.assignees.map((assignee) => assignee.name).join(", ")
-            : "Unassigned";
+
+          // Convert Firestore Timestamp to a JavaScript Date object
+          const dueDate = data.dueDate ? new Date(data.dueDate.seconds * 1000) : null;
 
           return {
             id: doc.id,
             ...data,
-            assignees,
+            dueDate: dueDate.toLocaleString(), // Replace the Timestamp with a Date object
           };
         });
 
-        const currentDate = new Date().toISOString().split("T")[0];
-        const updatedIssues = await Promise.all(
-          issuesList.map(async (issue) => {
-          const scheduleDate = new Date(issue.dueDate)
-            .toISOString()
-            .split("T")[0];
-          return issue;
-        })
-      );
+        console.log("issuesList", issuesList);
 
-      setIssues(updatedIssues);
+        setIssues(issuesList);
       } catch (error) {
         console.error("Error fetching issues:", error);
       } finally {
@@ -99,7 +98,7 @@ const Page = () => {
       }
     };
 
-    fetchIssues();
+    fetchIssuesData();
   }, []);
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
@@ -110,8 +109,9 @@ const Page = () => {
       (issue) =>
         issue.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
         issue.facility?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        issue.assignees?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        issue.issueHandler.toLowerCase().includes(searchTerm.toLowerCase()) ||
         issue.dueDate.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        issue.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
         issue.status.toLowerCase().includes(searchTerm.toLowerCase())
     )
     .filter((issue) => !selectedType || issue.status === selectedType);
@@ -205,6 +205,7 @@ const Page = () => {
             emptyStatusDescription="All assigned issues are found and managed here."
             isSingleFacility={true}
             isIssueTable={true}
+            isAssigneeObject={false}
           />
         )}
       </div>

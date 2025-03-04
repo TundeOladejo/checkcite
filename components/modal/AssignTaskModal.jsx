@@ -16,6 +16,7 @@ import getStatusClass from "@/lib/getStatusClass";
 import { IoCloudUpload } from "react-icons/io5";
 import { Input } from "@/components/ui/input";
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { fetchAssignees } from "@/lib/fetchAssignees";
 
 const AssignTaskModal = ({
   rowId,
@@ -32,6 +33,9 @@ const AssignTaskModal = ({
   const [loading, setLoading] = useState(false);
   const [previewUrls, setPreviewUrls] = useState({});
   const [userRole, setUserRole] = useState("");
+  const [showReassignUI, setShowReassignUI] = useState(false);
+  const [selectedHandler, setSelectedHandler] = useState("");
+  const [handlers, setHandlers] = useState([]);
 
   // Fetch data from Firestore
   const fetchInspectionDetails = async () => {
@@ -53,6 +57,25 @@ const AssignTaskModal = ({
     }
     setUserRole(role);
   };
+
+  useEffect(() => {
+    // Fetch handlers from your backend or use a predefined list
+    const fetchHandlers = async () => {
+      try {
+        const fetchedData = await fetchAssignees();
+        const assigneesData = fetchedData.map((doc) => ({
+          id: doc.id,
+          name: doc.name || doc.email,
+          facilities: doc.facilities || [],
+        }));
+        setHandlers(assigneesData);
+      } catch (error) {
+        console.error("Error fetching handlers: ", error);
+      }
+    };
+
+    fetchHandlers();
+  }, []);
 
   useEffect(() => {
     fetchInspectionDetails();
@@ -181,6 +204,66 @@ const AssignTaskModal = ({
       updatedComments[index].status === "done" ? "not-done" : "done";
     setIncidentComments(updatedComments);
     saveIncidentStatusToFirebase(updatedComments);
+  };
+
+  const getHandlerName = (handlerId) => {
+    const handler = handlers.find((h) => h.id === handlerId);
+    return handler ? handler.name : "Unknown Handler";
+  };
+
+  const handleReassignIssue = async () => {
+    if (!selectedHandler) {
+      toast.error("Please select a handler.");
+      return;
+    }
+
+    try {
+      const docRef = doc(db, "issues", rowId);
+      const currentDueDate = inspectionDetails.dueDate;
+      const dueDate = new Date(currentDueDate.seconds * 1000);
+
+      // Add 1 day to the due date
+      dueDate.setDate(dueDate.getDate() + 1);
+
+      const newDueDate = {
+        seconds: Math.floor(dueDate.getTime() / 1000),
+        nanoseconds: 0,
+      };
+
+      await updateDoc(docRef, {
+        issueHandler: selectedHandler,
+        isReassigned: "yes",
+        dueDate: newDueDate,
+      });
+
+      // Send notification emails
+      sendNotificationEmail(inspectionDetails.issueHandler, selectedHandler);
+
+      toast.success("Issue reassigned successfully.");
+      setShowReassignUI(false);
+      fetchInspectionDetails(); // Refresh the inspection details
+    } catch (error) {
+      console.error("Error reassigning issue: ", error);
+      toast.error("Failed to reassign issue.");
+    }
+  };
+
+  const sendNotificationEmail = (previousHandlerId, newHandlerId) => {
+    const previousHandler = handlers.find((h) => h.id === previousHandlerId);
+    const newHandler = handlers.find((h) => h.id === newHandlerId);
+
+    if (!previousHandler || !newHandler) {
+      console.error("Handler not found.");
+      return;
+    }
+
+    const previousHandlerEmail = previousHandler.email;
+    const newHandlerEmail = newHandler.email;
+
+    // Implement your email sending logic here
+    console.log(
+      `Sending email to ${previousHandlerEmail} and ${newHandlerEmail}`
+    );
   };
 
   const saveIncidentStatusToFirebase = async (updatedComments) => {
@@ -323,15 +406,15 @@ const AssignTaskModal = ({
               {flaggedIssues.map((issue, index) => (
                 <div key={index}>
                   <h2 className="font-bold text-lg capitalize bg-gray-100 px-4 py-2">
-                    {issue.category}
+                    {inspectionDetails.category}
                   </h2>
                   <ul className="mt-2 list-disc list-inside p-4">
-                    <li>{issue.question}</li>
-                    <p className="my-4">
+                    <li>{issue}</li>
+                    {/* <p className="my-4">
                       <span className="px-4 py-2 rounded-lg border text-[#D22727] bg-[#FCF2F7] border-[#F9E5E5]">
                         {issue.reason}
                       </span>
-                    </p>
+                    </p> */}
                     {issue.note && (
                       <li>
                         <strong>Note/Comment:</strong> {issue.note}
@@ -493,6 +576,50 @@ const AssignTaskModal = ({
               <Table>
                 <TableBody>
                   <TableRow className="border-none">
+                    <TableCell className="font-bold">Assignee</TableCell>
+                    <TableCell>
+                      {getHandlerName(inspectionDetails.issueHandler)}
+                    </TableCell>
+                  </TableRow>
+
+                  <TableRow className="border-none">
+                    {inspectionDetails.status !== "resolved" && (
+                      <TableCell>
+                        <Button
+                          onClick={() => setShowReassignUI(!showReassignUI)}
+                          className={showReassignUI ? "hidden" : ""}
+                        >
+                          Reassign Issue
+                        </Button>
+                        {showReassignUI && (
+                          <div className="mt-2">
+                            <select
+                              value={selectedHandler}
+                              onChange={(e) =>
+                                setSelectedHandler(e.target.value)
+                              }
+                              className="border p-2 rounded"
+                            >
+                              <option value="">Select a handler</option>
+                              {handlers.map((handler) => (
+                                <option key={handler.id} value={handler.id}>
+                                  {handler.name}
+                                </option>
+                              ))}
+                            </select>
+                            <Button
+                              className="mt-2"
+                              onClick={handleReassignIssue}
+                            >
+                              Save
+                            </Button>
+                          </div>
+                        )}
+                      </TableCell>
+                    )}
+                  </TableRow>
+
+                  <TableRow className="border-none">
                     <TableCell className="font-bold">Status</TableCell>
                     <TableCell>
                       <span
@@ -507,6 +634,10 @@ const AssignTaskModal = ({
                   <TableRow className="border-none">
                     <TableCell className="font-bold">Facility Name</TableCell>
                     <TableCell>{issueFacility}</TableCell>
+                  </TableRow>
+                  <TableRow className="border-none">
+                    <TableCell className="font-bold">Category</TableCell>
+                    <TableCell>{inspectionDetails.category}</TableCell>
                   </TableRow>
                   <TableRow className="border-none">
                     <TableCell className="font-bold">Due Date</TableCell>
