@@ -39,7 +39,6 @@ const AssignTaskModal = ({
 
   // Fetch data from Firestore
   const fetchInspectionDetails = async () => {
-    const role = localStorage.getItem("userRole");
     if (open && rowId) {
       try {
         const docRef = doc(db, "issues", rowId);
@@ -47,15 +46,27 @@ const AssignTaskModal = ({
 
         if (docSnap.exists()) {
           const data = docSnap.data();
+
+          // Transform flaggedIssues from strings to objects
+          const flaggedIssues = data.flaggedIssues.map((issue) => {
+            // Ensure issue is an object
+            if (typeof issue === 'string') {
+              return {
+                issue, // Store the string in a `description` property
+                incidentImages: [], // Initialize an empty array for images
+              };
+            }
+            return issue; // If it's already an object, return it as is
+          });
+
           setInspectionDetails(data);
-          setFlaggedIssues(data.flaggedIssues || []);
+          setFlaggedIssues(flaggedIssues); // Use the transformed array
           setIncidentComments(data.incidentComments || []);
         }
       } catch (error) {
         console.error("Error fetching document: ", error);
       }
     }
-    setUserRole(role);
   };
 
   useEffect(() => {
@@ -106,7 +117,11 @@ const AssignTaskModal = ({
     setFlaggedIssues((prevIssues) => {
       const updatedIssues = [...prevIssues];
 
-      // Ensure the current issue has an incidentImages property
+      // Ensure the current issue is an object and has an incidentImages property
+      if (typeof updatedIssues[issueIndex] !== 'object' || updatedIssues[issueIndex] === null) {
+        updatedIssues[issueIndex] = { issue: updatedIssues[issueIndex], incidentImages: [] };
+      }
+
       if (!updatedIssues[issueIndex].incidentImages) {
         updatedIssues[issueIndex].incidentImages = [];
       }
@@ -422,7 +437,7 @@ const AssignTaskModal = ({
                     {inspectionDetails.category}
                   </h2>
                   <ul className="mt-2 list-disc list-inside p-4">
-                    <li>{issue}</li>
+                    <li>{issue.issue}</li>
                     {/* <p className="my-4">
                       <span className="px-4 py-2 rounded-lg border text-[#D22727] bg-[#FCF2F7] border-[#F9E5E5]">
                         {issue.reason}
@@ -595,9 +610,9 @@ const AssignTaskModal = ({
                     </TableCell>
                   </TableRow>
 
-                  <TableRow className="border-none">
+                  <TableRow className="border-none mt-1">
                     {inspectionDetails.status !== "resolved" && (
-                      <TableCell>
+                      <TableCell className="w-full">
                         <Button
                           onClick={() => setShowReassignUI(!showReassignUI)}
                           className={showReassignUI ? "hidden" : ""}
