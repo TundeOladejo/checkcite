@@ -19,14 +19,14 @@ export function DateRangePicker({ className }) {
   });
 
   return (
-    <div className={cn("grid gap-2", className)}>
+    <div className={cn("grid gap-2 text-sm", className)}>
       <Popover>
         <PopoverTrigger asChild>
           <Button
             id="date"
             variant={"outline"}
             className={cn(
-              "w-[300px] justify-start text-left font-normal",
+              "w-full justify-start text-left font-normal px-2 h-12",
               !date && "text-muted-foreground"
             )}
           >
@@ -45,7 +45,7 @@ export function DateRangePicker({ className }) {
             )}
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-0" align="start">
+        <PopoverContent className="w-auto px-2" align="start">
           <Calendar
             initialFocus
             mode="range"

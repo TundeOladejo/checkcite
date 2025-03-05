@@ -21,10 +21,16 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
-  ChartConfig,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  SelectGroup,
+  SelectLabel,
+} from "@/components/ui/select";
+import {
   ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
@@ -43,9 +49,10 @@ import { fetchIssueCounts } from "@/lib/fetchIssueCounts";
 import { fetchInspectionStats } from "@/lib/fetchInspectionStats";
 import { fetchFacilities } from "@/lib/fetchFacilities";
 import CustomIcons from "@/components/CustomIcons";
-import { useNextStep } from 'nextstepjs';
+import { useNextStep } from "nextstepjs";
 import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
-// import { DateRangePicker } from "@/components/DateRangePicker";
+import { DateRangePicker } from "@/components/DateRangePicker";
+import { fetchFacilityTypes } from "@/lib/fetchFacilityTypes";
 
 const lineChartConfig = {
   resolved: {
@@ -75,25 +82,43 @@ const Page = () => {
   );
   const [pieChartConfig, setPieChartConfig] = useState({});
   const [facilityTypes, setFacilityTypes] = useState([]);
-  const [percentageChanges, setPercentageChanges] = useState([]);
+  const [facilityTypeOptions, setFacilityTypeOptions] = useState([]);
   const [selectedPeriod, setSelectedPeriod] = useState("monthly");
-  const { startNextStep, closeNextStep, currentTour, currentStep, setCurrentStep, isNextStepVisible } = useNextStep();
+  const [activePeriod, setActivePeriod] = useState("monthly");
+  const [overallQualityScore, setOverallQualityScore] = useState(0);
+  const [previousOverallQualityScore, setPreviousOverallQualityScore] =
+    useState(0);
+  const [percentageChange, setPercentageChange] = useState("0%");
+  const {
+    startNextStep,
+    closeNextStep,
+    currentTour,
+    currentStep,
+    setCurrentStep,
+    isNextStepVisible,
+  } = useNextStep();
   const [isTourCompleted, setIsTourCompleted] = useState(false);
-  const [userId, setUserId] = useState("")
+  const [userId, setUserId] = useState("");
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const { facilityTypeAverages, facilityTypePercentageChanges } =
-          await fetchInspectionStats();
+        const {
+          facilityTypeAverages,
+          overallQualityScore,
+          previousOverallQualityScore,
+          percentageChange,
+        } = await fetchInspectionStats(activePeriod);
         setFacilityTypes(facilityTypeAverages);
-        setPercentageChanges(facilityTypePercentageChanges);
+        setOverallQualityScore(overallQualityScore);
+        setPreviousOverallQualityScore(previousOverallQualityScore);
+        setPercentageChange(percentageChange);
       } catch (error) {
         console.error("Error fetching facility stats:", error);
       }
     };
     fetchData();
-  }, []);
+  }, [activePeriod]);
 
   useEffect(() => {
     const initializeTour = async () => {
@@ -101,7 +126,7 @@ const Page = () => {
         const data = localStorage.getItem("userData");
         const userData = JSON.parse(data);
         const dataId = userData.userId;
-        const dataRole = userData.role
+        const dataRole = userData.role;
         setUserId(dataId);
 
         if (!dataId) {
@@ -125,7 +150,6 @@ const Page = () => {
           } else {
             startNextStep("firsttour");
           }
-
         }
       } catch (error) {
         console.error("Error initializing tour:", error);
@@ -135,8 +159,18 @@ const Page = () => {
     initializeTour();
   }, []);
 
-  const handlePeriodChange = (period) => {
-    setSelectedPeriod(period);
+  const handlePeriodChange = async (period) => {
+    setActivePeriod(period); // Set the active period
+    const {
+      facilityTypeAverages,
+      overallQualityScore,
+      previousOverallQualityScore,
+      percentageChange,
+    } = await fetchInspectionStats(period);
+    setFacilityTypes(facilityTypeAverages);
+    setOverallQualityScore(overallQualityScore);
+    setPreviousOverallQualityScore(previousOverallQualityScore);
+    setPercentageChange(percentageChange);
   };
 
   useEffect(() => {
@@ -166,18 +200,35 @@ const Page = () => {
       }
     };
 
+    const fetchFacilitiesTypeData = async () => {
+      try {
+        const data = await fetchFacilityTypes();
+        setFacilityTypeOptions(data);
+      } catch (error) {
+        console.error("Error fetching pass/fail data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchFacilitiesData();
+    fetchFacilitiesTypeData();
   }, []);
 
-  const mappedFacilities = facilities.map(facility => ({
-    value: facility.value,
-    name: facility.name
+  const mappedFacilities = facilities.map((facility) => ({
+    value: facility.id,
+    name: facility.facilityName,
+  }));
+
+  const mappedFacilityTypes = facilityTypeOptions.map((facility) => ({
+    value: facility.id,
+    name: facility.typeName,
   }));
 
   const seenNames = new Set();
   const mappedLocation = facilities
-    .map(facility => ({
-      value: facility.value,
+    .map((facility) => ({
+      value: facility.id,
       name: facility.location,
     }))
     .filter(({ name }) => {
@@ -191,19 +242,13 @@ const Page = () => {
   itemsDropdown = [
     {
       value: "All Facilities",
-      label: "Facilities",
+      label: "All Facilities",
       options: mappedFacilities,
     },
     {
       value: "Select Facility Type",
-      label: "Facility",
-      options: [
-        { value: "branch", name: "Branch" },
-        { value: "charge-station", name: "Charge Station" },
-        { value: "swap-station", name: "Swap Station" },
-        { value: "head-office", name: "Head Office" },
-        { value: "cafe-one", name: "Cafe One" },
-      ],
+      label: "Facility Type",
+      options: mappedFacilityTypes,
     },
     {
       value: "Select Location",
@@ -259,10 +304,12 @@ const Page = () => {
         const orgId = await fetchOrganizationId();
         const inspectionsCollection = collection(db, "inspections");
         const inspectionsSnapshot = await getDocs(inspectionsCollection);
-        const inspectionsList = inspectionsSnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        })).filter((issue) => issue.organizationId === orgId);
+        const inspectionsList = inspectionsSnapshot.docs
+          .map((doc) => ({
+            id: doc.id,
+            ...doc.data(),
+          }))
+          .filter((issue) => issue.organizationId === orgId);
         setInspections(inspectionsList);
       } catch (error) {
         console.error("Error fetching inspections:", error);
@@ -276,10 +323,12 @@ const Page = () => {
         const orgId = await fetchOrganizationId();
         const issuesCollection = collection(db, "issues");
         const issuesSnapshot = await getDocs(issuesCollection);
-        const issuesList = issuesSnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        })).filter((issue) => issue.organizationId === orgId);
+        const issuesList = issuesSnapshot.docs
+          .map((doc) => ({
+            id: doc.id,
+            ...doc.data(),
+          }))
+          .filter((issue) => issue.organizationId === orgId);
         setIssues(issuesList);
       } catch (error) {
         console.error("Error fetching inspections:", error);
@@ -442,23 +491,35 @@ const Page = () => {
             </div>
             <div className="grid col-span-1 gap-4">
               <div className="flex gap-2 md:justify-end">
-                {/* <Button
-                  variant="outline"
-                  className="text-sm"
+                <Button
+                  variant={activePeriod === "daily" ? "secondary" : "outline"}
+                  className={`text-sm ${
+                    activePeriod === "daily"
+                      ? "bg-[#D22779] text-white hover:text-[#D22779]"
+                      : ""
+                  }`}
                   onClick={() => handlePeriodChange("daily")}
                 >
                   Today
                 </Button>
                 <Button
-                  variant="outline"
-                  className="text-sm"
+                  variant={activePeriod === "weekly" ? "secondary" : "outline"}
+                  className={`text-sm ${
+                    activePeriod === "weekly"
+                      ? "bg-[#D22779] text-white hover:text-[#D22779]"
+                      : ""
+                  }`}
                   onClick={() => handlePeriodChange("weekly")}
                 >
                   This Week
-                </Button> */}
+                </Button>
                 <Button
-                  variant="secondary"
-                  className="text-sm bg-[#D22779] text-white hover:text-[#D22779]"
+                  variant={activePeriod === "monthly" ? "secondary" : "outline"}
+                  className={`text-sm ${
+                    activePeriod === "monthly"
+                      ? "bg-[#D22779] text-white hover:text-[#D22779]"
+                      : ""
+                  }`}
                   onClick={() => handlePeriodChange("monthly")}
                 >
                   This Month
@@ -468,11 +529,38 @@ const Page = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 mt-10">
-          {percentageChanges.map((facilityType, index) => (
+        <div className="my-10">
+          <div className="border-y text-center">
+            <p className="p-4 px-6 capitalize">Overall Quality Score</p>
+            <div className="flex justify-center font-bold text-5xl pb-4">
+              {overallQualityScore}%{" "}
+              <span>
+                <Badge
+                  className={`${
+                    parseFloat(overallQualityScore) >
+                    parseFloat(previousOverallQualityScore)
+                      ? "bg-[#F0FBF4] text-[#01B348]" // Green
+                      : "bg-[#FFEBEB] text-[#FF0000]" // Red
+                  }`}
+                >
+                  {parseFloat(overallQualityScore) >
+                  parseFloat(previousOverallQualityScore) ? (
+                    <FaCaretUp />
+                  ) : (
+                    <FaCaretDown />
+                  )}{" "}
+                  {percentageChange} from last month
+                </Badge>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 mt-5">
+          {facilityTypes.map((facilityType, index) => (
             <div
-              className={`${index > 0 ? "border-l" : ""} ${index === percentageChanges.length - 1 ? "border-l" : ""
-                }`}
+              className={`${index > 0 ? "border-l" : ""} ${
+                index === facilityTypes.length - 1 ? "border-l" : ""
+              }`}
               key={index}
             >
               <p className="p-4 px-6 border-b capitalize">
@@ -480,25 +568,15 @@ const Page = () => {
               </p>
               <div className="flex flex-col gap-2 pt-6 p-4">
                 <p className="font-bold text-5xl">
-                  {facilityType.currentAverage}
+                  {facilityType.averageScore}
                 </p>
-                <span>
-                  <Badge
-                    className={`${facilityType.currentAverage > facilityType.previousAverage
-                        ? "bg-[#F0FBF4] text-[#01B348]" // Green
-                        : "bg-[#FFEBEB] text-[#FF0000]" // Red
-                      }`}
-                  >
-                    {facilityType.currentAverage > facilityType.previousAverage ? <FaCaretUp /> : <FaCaretDown />} from {facilityType.previousAverage} last month
-                  </Badge>
-                </span>
               </div>
             </div>
           ))}
         </div>
       </div>
 
-      {/* <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-4 items-center">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-2 mt-4 items-center">
         {itemsDropdown.map((item, index) => (
           <div className="" key={index}>
             <Select
@@ -534,7 +612,7 @@ const Page = () => {
             Reset
           </button>
         </div>
-      </div> */}
+      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mt-4">
         <div className="col-span-2 border rounded-lg">
