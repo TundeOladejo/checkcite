@@ -53,6 +53,7 @@ import { useNextStep } from "nextstepjs";
 import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 import { DateRangePicker } from "@/components/DateRangePicker";
 import { fetchFacilityTypes } from "@/lib/fetchFacilityTypes";
+import { fetchLocations } from "@/lib/fetchLocations";
 
 const lineChartConfig = {
   resolved: {
@@ -69,6 +70,7 @@ let itemsDropdown = [];
 
 const Page = () => {
   const [facilities, setFacilities] = useState([]);
+  const [locations, setLocations] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
   const [inspections, setInspections] = useState([]);
@@ -78,7 +80,7 @@ const Page = () => {
   const [barChartData, setBarChartData] = useState([]);
   const [lineChartData, setLineChartData] = useState([]);
   const [selectedValues, setSelectedValues] = useState(
-    itemsDropdown.map(() => "") // Initialize with empty strings or default values
+    itemsDropdown.map(() => "")
   );
   const [pieChartConfig, setPieChartConfig] = useState({});
   const [facilityTypes, setFacilityTypes] = useState([]);
@@ -99,6 +101,13 @@ const Page = () => {
   } = useNextStep();
   const [isTourCompleted, setIsTourCompleted] = useState(false);
   const [userId, setUserId] = useState("");
+  const [selectedFacility, setSelectedFacility] = useState(""); // Track selected facility
+  const [selectedFacilityType, setSelectedFacilityType] = useState(""); // Track selected facility type
+  const [selectedLocation, setSelectedLocation] = useState(""); // Track selected location
+  const [selectedDateRange, setSelectedDateRange] = useState({
+    from: null,
+    to: null,
+  });
 
   useEffect(() => {
     const fetchData = async () => {
@@ -159,6 +168,23 @@ const Page = () => {
     initializeTour();
   }, []);
 
+  // Handle filter changes
+  const handleFacilityChange = (value) => {
+    setSelectedFacility(value);
+  };
+
+  const handleFacilityTypeChange = (value) => {
+    setSelectedFacilityType(value);
+  };
+
+  const handleLocationChange = (value) => {
+    setSelectedLocation(value);
+  };
+
+  const handleDateRangeChange = (range) => {
+    setSelectedDateRange(range);
+  };
+
   const handlePeriodChange = async (period) => {
     setActivePeriod(period); // Set the active period
     const {
@@ -174,10 +200,10 @@ const Page = () => {
   };
 
   useEffect(() => {
-    const fetchIssuesByStatusData = async () => {
+    const fetchFacilitiesData = async () => {
       try {
-        const data = await fetchIssuesByStatus();
-        setLineChartData(data);
+        const data = await fetchFacilities();
+        setFacilities(data);
       } catch (error) {
         console.error("Error fetching pass/fail data:", error);
       } finally {
@@ -185,14 +211,10 @@ const Page = () => {
       }
     };
 
-    fetchIssuesByStatusData();
-  }, []);
-
-  useEffect(() => {
-    const fetchFacilitiesData = async () => {
+    const fetchLocationsData = async () => {
       try {
-        const data = await fetchFacilities();
-        setFacilities(data);
+        const data = await fetchLocations();
+        setLocations(data);
       } catch (error) {
         console.error("Error fetching pass/fail data:", error);
       } finally {
@@ -213,7 +235,30 @@ const Page = () => {
 
     fetchFacilitiesData();
     fetchFacilitiesTypeData();
+    fetchLocationsData();
   }, []);
+
+  const fetchDataWithFilters = async () => {
+    const filters = {
+      facility: selectedFacility,
+      facilityType: selectedFacilityType,
+      location: selectedLocation,
+      dateRange: selectedDateRange,
+    };
+
+    const issueCounts = await fetchIssueCounts(filters);
+    const scores = await fetchScores(filters);
+    const issuesByStatus = await fetchIssuesByStatus(filters);
+
+    // Update state with filtered data
+    setPieChartData(issueCounts);
+    setBarChartData(scores);
+    setLineChartData(issuesByStatus);
+  };
+
+  useEffect(() => {
+    fetchDataWithFilters();
+  }, [selectedDateRange]);
 
   const mappedFacilities = facilities.map((facility) => ({
     value: facility.id,
@@ -226,10 +271,10 @@ const Page = () => {
   }));
 
   const seenNames = new Set();
-  const mappedLocation = facilities
-    .map((facility) => ({
-      value: facility.id,
-      name: facility.location,
+  const mappedLocation = locations
+    .map((location) => ({
+      value: location.id,
+      name: location.address,
     }))
     .filter(({ name }) => {
       if (seenNames.has(name)) {
@@ -256,47 +301,6 @@ const Page = () => {
       options: mappedLocation,
     },
   ];
-
-  useEffect(() => {
-    const fetchIssueCountsData = async () => {
-      try {
-        const data = await fetchIssueCounts(); // Get the data from fetchIssueCounts
-        setPieChartData(data); // Set pie chart data directly from fetched data
-
-        const dynamicConfig = data.reduce((config, item, index) => {
-          const color = `hsl(${data.fill})`; // Dynamic color for each category
-          config[item.label.toLowerCase().replace(/\s+/g, "")] = {
-            label: item.label,
-            fill: color,
-          };
-          return config;
-        }, {});
-
-        setPieChartConfig(dynamicConfig); // Set the chart configuration with dynamic colors
-      } catch (error) {
-        console.error("Error fetching issue counts:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchIssueCountsData();
-  }, []);
-
-  useEffect(() => {
-    const fetchScoreData = async () => {
-      try {
-        const data = await fetchScores();
-        setBarChartData(data);
-      } catch (error) {
-        console.error("Error fetching pass/fail data:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchScoreData();
-  }, []);
 
   useEffect(() => {
     const fetchInspections = async () => {
@@ -356,6 +360,36 @@ const Page = () => {
     fetchInspectionScores(); // Call the new function
   }, []);
 
+  useEffect(() => {
+    const fetchData = async () => {
+      const filters = {
+        facility: selectedFacility,
+        facilityType: selectedFacilityType,
+        location: selectedLocation,
+        dateRange: selectedDateRange,
+      };
+
+      const issueCounts = await fetchIssueCounts(filters);
+      const scores = await fetchScores(filters);
+      const issuesByStatus = await fetchIssuesByStatus(filters);
+
+      setPieChartData(issueCounts);
+      setBarChartData(scores);
+      setLineChartData(issuesByStatus);
+    };
+
+    fetchData();
+  }, [
+    selectedFacility,
+    selectedFacilityType,
+    selectedLocation,
+    selectedDateRange,
+  ]);
+
+  useEffect(() => {
+    fetchDataWithFilters();
+  }, [selectedFacility, selectedFacilityType, selectedLocation, selectedDateRange]);
+
   const barChartConfig = {
     fail: {
       label: "Fail",
@@ -386,8 +420,12 @@ const Page = () => {
     setSelectedValues(newSelectedValues);
   };
 
+  // Reset all filters
   const handleReset = () => {
-    setSelectedValues(itemsDropdown.map(() => "")); // Reset to empty strings or initial values
+    setSelectedFacility("");
+    setSelectedFacilityType("");
+    setSelectedLocation("");
+    setSelectedDateRange({ from: null, to: null });
   };
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
@@ -577,37 +615,76 @@ const Page = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-2 mt-4 items-center">
-        {itemsDropdown.map((item, index) => (
-          <div className="" key={index}>
-            <Select
-              value={selectedValues[index]}
-              onValueChange={(value) => handleSelectChange(index, value)}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder={item.value} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectLabel>{item.label}</SelectLabel>
-                  {item.options.map((option, index) => (
-                    <SelectItem value={option.value} key={index}>
-                      {option.name}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </div>
-        ))}
-
+        {/* Facility Filter */}
         <div>
-          <DateRangePicker />
+          <Select value={selectedFacility} onValueChange={handleFacilityChange}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="All Facilities" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectLabel>Facility</SelectLabel>
+                {mappedFacilities.map((facility, index) => (
+                  <SelectItem value={facility.value} key={index}>
+                    {facility.name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
         </div>
 
+        {/* Facility Type Filter */}
+        <div>
+          <Select
+            value={selectedFacilityType}
+            onValueChange={handleFacilityTypeChange}
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="Select Facility Type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectLabel>Facility Type</SelectLabel>
+                {mappedFacilityTypes.map((type, index) => (
+                  <SelectItem value={type.value} key={index}>
+                    {type.name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Location Filter */}
+        <div>
+          <Select value={selectedLocation} onValueChange={handleLocationChange}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="Select Location" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectLabel>Location</SelectLabel>
+                {mappedLocation.map((location, index) => (
+                  <SelectItem value={location.value} key={index}>
+                    {location.name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Date Range Picker */}
+        <div>
+          <DateRangePicker onDateRangeChange={handleDateRangeChange} />
+        </div>
+
+        {/* Reset Button */}
         <div className="md:col-span-1 mt-4 md:mt-0">
           <button
             className="bg-red-500 text-white font-bold py-2 px-4 rounded w-full"
-            onClick={handleReset} // Call your reset function here
+            onClick={handleReset}
           >
             Reset
           </button>

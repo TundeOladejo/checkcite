@@ -12,11 +12,19 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export function DateRangePicker({ className }) {
+export function DateRangePicker({ className, onDateRangeChange }) {
   const [date, setDate] = useState({
     from: new Date(2024, 0, 20),
     to: addDays(new Date(2024, 0, 20), 20),
   });
+
+  const handleDateChange = (range) => {
+    const newRange = range || { from: null, to: null }; // Handle null/undefined range
+    setDate(newRange);
+    if (onDateRangeChange) {
+      onDateRangeChange({ start: newRange.from, end: newRange.to }); // Pass the selected date range to the parent component
+    }
+  };
 
   return (
     <div className={cn("grid gap-2 text-sm", className)}>
@@ -51,7 +59,7 @@ export function DateRangePicker({ className }) {
             mode="range"
             defaultMonth={date?.from}
             selected={date}
-            onSelect={setDate}
+            onSelect={handleDateChange}
             numberOfMonths={2}
           />
         </PopoverContent>
