@@ -10,10 +10,8 @@ import { Button } from "@/components/ui/button";
 import { CircleHelp } from "lucide-react";
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useNextStep } from "nextstepjs";
@@ -161,10 +159,16 @@ export default function Layout({ params, children }) {
   // useNotification(userEmail);
   if (!filteredNavLinks.length) return null;
 
+  const shouldHideHeaderAndSidebar =
+    pathname.startsWith("/inspections/start-inspection") ||
+    pathname.startsWith("/inspections/create-inspection");
+
   return (
     <div className="grid w-full h-svh md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] overflow-hidden">
       {/* Sidebar */}
-      <div className="hidden border-r bg-white md:block">
+      <div className={`hidden border-r bg-white md:block ${
+          shouldHideHeaderAndSidebar ? "hidden" : "border-r bg-white sm:block "
+        }`}>
         <div className="flex flex-col gap-2 h-full">
           <div className="flex h-14 items-center border-b py-4 px-4 lg:h-[60px] lg:px-6">
             <Link href="/" className="flex items-center gap-2 font-semibold">
@@ -229,7 +233,9 @@ export default function Layout({ params, children }) {
       {/* Main Content */}
       <div className="flex flex-col h-screen overflow-hidden">
         {/* Fixed Header */}
-        <div className="shrink-0">
+        <div className={`shrink-0 ${
+            shouldHideHeaderAndSidebar ? "hidden md:block" : ""
+          }`}>
           <MainHeader data={filteredNavLinks} />
         </div>
 

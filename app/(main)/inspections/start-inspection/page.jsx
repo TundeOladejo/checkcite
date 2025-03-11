@@ -35,6 +35,7 @@ import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { fetchEscalations } from "@/lib/fetchEscalations";
 import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 import { fetchUsers } from "@/lib/fetchUsers";
+import { FiArrowLeft } from "react-icons/fi";
 
 const Page = () => {
   return (
@@ -788,11 +789,19 @@ const InspectionContent = () => {
 
   return (
     <section>
-      <div className="w-full mx-auto flex flex-col justify-center mt-10 border max-w-[740px] rounded-lg">
-        <p className="font-bold text-xl capitalize text-center mt-8">
+      <p className="flex gap-8 border-b md:hidden pb-4 items-center">
+      <Button variant="outline" size="icon" onClick={() => router.back()} className="flex">
+        <FiArrowLeft className="h-4 w-4" />
+      </Button>
+
+      <span className="font-bold">Start Inspection</span>
+      </p>
+
+      <div className="w-full mx-auto flex flex-col justify-center mt-6 md:mt-10 md:border max-w-[740px] rounded-lg">
+        <p className="font-bold text-xl capitalize md:text-center md:mt-8">
           Facility Inspection Checklist
         </p>
-        <div className="flex flex-col justify-center px-10">
+        <div className="flex flex-col justify-center md:px-10">
           {/* Inspection details */}
           <table className="table-auto w-full my-10">
             <tbody>
