@@ -111,6 +111,7 @@ const CreateInspection = () => {
   const [selectedHandler, setSelectedHandler] = useState(""); // Selected handler
   const [assignedQuestions, setAssignedQuestions] = useState({});
   const [savedEntries, setSavedEntries] = useState([]); // Saved assignments
+  const [formCategories, setFormCategories] = useState([]);
 
   // Add current user to activeUsers array
   const addUserToActiveUsers = async (inspectionId, userId) => {
@@ -160,12 +161,14 @@ const CreateInspection = () => {
 
             // Pre-fill filteredQuestions with questions not already in entries
             if (createdData.filteredQuestions) {
-              const questionsNotInEntries = createdData.filteredQuestions.filter(
-                (question) =>
-                  !Object.values(createdData.entries || {}).some((entryArray) =>
-                    entryArray.some((entry) => entry.question === question)
-                  )
-              );
+              const questionsNotInEntries =
+                createdData.filteredQuestions.filter(
+                  (question) =>
+                    !Object.values(createdData.entries || {}).some(
+                      (entryArray) =>
+                        entryArray.some((entry) => entry.question === question)
+                    )
+                );
               setFilteredQuestions(questionsNotInEntries);
             }
 
@@ -226,6 +229,19 @@ const CreateInspection = () => {
       };
     }
   }, [inspectionId]);
+
+  useEffect(() => {
+    const getFormCategories = async () => {
+      try {
+        const formCategories = await fetchCategories();
+        setFormCategories(formCategories);
+      } catch (error) {
+        console.error("Error fetching categories:", error);
+      }
+    };
+
+    getFormCategories();
+  });
 
   useEffect(() => {
     const getFacilities = async () => {
@@ -314,6 +330,8 @@ const CreateInspection = () => {
           const questions = inspectionType ? inspectionType.questions : [];
           setFilteredQuestions(questions);
         }
+      } else if (!checklist || (checklist == null && !inspectionId)) {
+        setSelectedQuestionType("custom");
       } else {
         const inspectionType = checklist.inspectionType.find(
           (inspection) => inspection.type === formValues.category
@@ -793,29 +811,20 @@ const CreateInspection = () => {
   };
 
   const getVisibleTypes = (type) => {
+    const categoriesData = formCategories.map((doc) => ({
+      value: doc.value,
+      label: doc.category,
+    }));
+
+    const categoryValues = categoriesData.map((category) => category.value);
+
     switch (type) {
-      case "security":
-        return ["security"];
-      case "equipment-&-appliances":
-        return ["equipment-&-appliances"];
-      case "buildings-&-surroundings":
-        return ["buildings-&-surroundings"];
-      case "personnel-&-ambience":
-        return ["personnel-&-ambience"];
-      case "health,-safety,-&-environment":
-        return ["health,-safety,-&-environment"];
-      case "general":
-        return ["general"];
       case "full-audit":
-        return [
-          "security",
-          "equipment-&-appliances",
-          "buildings-&-surroundings",
-          "personnel-&-ambience",
-          "health,-safety,-&-environment",
-          "general",
-        ];
+        return categoryValues;
       default:
+        if (categoryValues.includes(type)) {
+          return [type];
+        }
         return [];
     }
   };
