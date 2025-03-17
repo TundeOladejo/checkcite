@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import ExportReport from "@/components/dashboard-comps/ExportReport";
 
 import {
   Pie,
@@ -54,6 +55,8 @@ import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 import { DateRangePicker } from "@/components/DateRangePicker";
 import { fetchFacilityTypes } from "@/lib/fetchFacilityTypes";
 import { fetchLocations } from "@/lib/fetchLocations";
+import { toast } from "sonner";
+import { Progress } from "@/components/ui/progress";
 
 const lineChartConfig = {
   resolved: {
@@ -91,14 +94,7 @@ const Page = () => {
   const [previousOverallQualityScore, setPreviousOverallQualityScore] =
     useState(0);
   const [percentageChange, setPercentageChange] = useState("0%");
-  const {
-    startNextStep,
-    closeNextStep,
-    currentTour,
-    currentStep,
-    setCurrentStep,
-    isNextStepVisible,
-  } = useNextStep();
+  const { startNextStep, } = useNextStep();
   const [isTourCompleted, setIsTourCompleted] = useState(false);
   const [userId, setUserId] = useState("");
   const [selectedFacility, setSelectedFacility] = useState(""); // Track selected facility
@@ -198,7 +194,6 @@ const Page = () => {
     setPreviousOverallQualityScore(previousOverallQualityScore);
     setPercentageChange(percentageChange);
   };
-
   useEffect(() => {
     const fetchFacilitiesData = async () => {
       try {
@@ -266,7 +261,7 @@ const Page = () => {
   }));
 
   const mappedFacilityTypes = facilityTypeOptions.map((facility) => ({
-    value: facility.id,
+    value: facility.value,
     name: facility.typeName,
   }));
 
@@ -334,6 +329,7 @@ const Page = () => {
           }))
           .filter((issue) => issue.organizationId === orgId);
         setIssues(issuesList);
+        console.log("issuesList", issuesList);
       } catch (error) {
         console.error("Error fetching inspections:", error);
       } finally {
@@ -388,7 +384,12 @@ const Page = () => {
 
   useEffect(() => {
     fetchDataWithFilters();
-  }, [selectedFacility, selectedFacilityType, selectedLocation, selectedDateRange]);
+  }, [
+    selectedFacility,
+    selectedFacilityType,
+    selectedLocation,
+    selectedDateRange,
+  ]);
 
   const barChartConfig = {
     fail: {
@@ -420,7 +421,6 @@ const Page = () => {
     setSelectedValues(newSelectedValues);
   };
 
-  // Reset all filters
   const handleReset = () => {
     setSelectedFacility("");
     setSelectedFacilityType("");
@@ -497,22 +497,12 @@ const Page = () => {
           </p>
         </div>
 
-        <div className="">
-          <div className="flex justify-between md:justify-end gap-4">
-            <div className="flex justify-between md:justify-end gap-4">
-              <Button
-                asChild
-                variant="outline"
-                className="border-[#D22779] text-[#D22779] rounded-lg"
-                size="xl"
-              >
-                <span className="flex gap-2">
-                  <CustomIcons name="download" /> <span>Export Data</span>
-                </span>
-              </Button>
-            </div>
-          </div>
-        </div>
+        <ExportReport combinedData={combinedData}
+          issues={issues}
+          mappedFacilities={mappedFacilities}
+          mappedFacilityTypes={mappedFacilityTypes}
+          mappedLocation={mappedLocation} overallQualityScore={overallQualityScore} />
+
       </div>
 
       <div className="border rounded-md">
@@ -677,7 +667,7 @@ const Page = () => {
 
         {/* Date Range Picker */}
         <div>
-          <DateRangePicker onDateRangeChange={handleDateRangeChange} />
+          <DateRangePicker value={selectedDateRange} onDateRangeChange={handleDateRangeChange} />
         </div>
 
         {/* Reset Button */}
@@ -708,7 +698,7 @@ const Page = () => {
                   config={pieChartConfig}
                   className="mx-auto aspect-square max-h-[250px]"
                 >
-                  <PieChart width={500} height={500}>
+                  <PieChart id="pie-chart" width={500} height={500}>
                     <ChartTooltip
                       cursor={false}
                       content={<ChartTooltipContent hideLabel />}
@@ -776,6 +766,7 @@ const Page = () => {
               <CardContent>
                 <ChartContainer config={lineChartConfig}>
                   <LineChart
+                    id="line-chart"
                     accessibilityLayer
                     data={issuesChartData}
                     margin={{

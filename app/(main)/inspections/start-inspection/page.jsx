@@ -521,6 +521,7 @@ const InspectionContent = () => {
             organizationId: organizationId,
             category: inspectionDetails.category,
             isReassigned: "no",
+            inspectionAssignee: inspectionDetails.assignee
           });
 
           console.log("issuesToCreate", issuesToCreate);

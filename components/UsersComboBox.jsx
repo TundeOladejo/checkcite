@@ -28,13 +28,16 @@ const UsersComboBox = ({
   const [open, setOpen] = React.useState(false);
   const [searchTerm, setSearchTerm] = React.useState(searchQuery || "");
 
-  // Add support for multiple selected values
+  // Ensure `value` is always an array
+  const selectedValues = Array.isArray(value) ? value : [value];
+
+  // Handle selection
   const handleSelect = (currentValue) => {
     if (multiple) {
       // Add or remove the selected value based on whether it's already selected
-      const updatedValues = value.includes(currentValue)
-        ? value.filter((v) => v !== currentValue)
-        : [...value, currentValue];
+      const updatedValues = selectedValues.includes(currentValue)
+        ? selectedValues.filter((v) => v !== currentValue)
+        : [...selectedValues, currentValue];
       onSelect(updatedValues); // Send the updated list of selected values
     } else {
       onSelect(currentValue); // For single select, just select the value
@@ -52,11 +55,11 @@ const UsersComboBox = ({
           className="w-full justify-between text-sm px-3"
           size="xl"
         >
-          {value.length > 0
-            ? value
+          {selectedValues.length > 0
+            ? selectedValues
                 .map((selectedValue) => {
                   const selectedItem = comboBoxData.find(
-                    (item) => item.name === selectedValue
+                    (item) => item.value === selectedValue
                   );
                   return selectedItem ? selectedItem.name : "";
                 })
@@ -81,14 +84,14 @@ const UsersComboBox = ({
                 )
                 .map((item) => (
                   <CommandItem
-                    key={item.name}
-                    value={item.name}
-                    onSelect={() => handleSelect(item.name)}
+                    key={item.value}
+                    value={item.value}
+                    onSelect={() => handleSelect(item.value)}
                   >
                     <Check
                       className={cn(
                         "mr-2 p-0.5 rounded h-4 w-4",
-                        value.includes(item.name)
+                        selectedValues.includes(item.value)
                           ? "opacity-100 text-white bg-[#D22779]"
                           : "opacity-50 bg-slate-200 text-slate-200"
                       )}
