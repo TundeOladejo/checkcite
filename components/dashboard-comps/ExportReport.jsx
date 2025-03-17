@@ -15,7 +15,9 @@ import {
 import jsPDF from "jspdf";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
-import UsersComboBox from "@/components/UsersComboBox"; // Import the UsersComboBox component
+import UsersComboBox from "@/components/UsersComboBox";
+import { formatDate } from "@/utils/formatDate";
+import { assign } from "nodemailer/lib/shared";
 
 const ExportReport = ({
   combinedData,
@@ -39,6 +41,7 @@ const ExportReport = ({
   const [selectedReportTypes, setSelectedReportTypes] = useState([]); // Array for report types
   const [selectedExportFormat, setSelectedExportFormat] = useState("PDF");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [exportData, setExportData] = useState(null);
 
   // Handle filter changes
   const handleFacilityChange = (values) => {
@@ -69,6 +72,7 @@ const ExportReport = ({
     setSelectedReportTypes([]);
     setSelectedExportFormat("PDF");
     setSelectedDateRange({ from: null, to: null });
+    setExportError(null);
     toast.success("Filters have been reset.");
   };
 
@@ -117,10 +121,12 @@ const ExportReport = ({
           const matchesLocation = selectedLocations.length > 0
             ? selectedLocations.includes(issue.address)
             : true;
-          const matchesDateRange =
+            const matchesDateRange =
             selectedDateRange.from && selectedDateRange.to
-              ? new Date(issue.createdAt) >= new Date(selectedDateRange.from) &&
-                new Date(issue.createdAt) <= new Date(selectedDateRange.to)
+              ? new Date(issue.createdAt.seconds * 1000) >=
+                  new Date(selectedDateRange.from) &&
+                new Date(issue.createdAt.seconds * 1000) <=
+                  new Date(selectedDateRange.to)
               : true;
 
           return (
@@ -164,163 +170,176 @@ const ExportReport = ({
 
   // Generate the report based on selected filters
   const generateReport = () => {
-    if (selectedReportTypes.length === 0) return [];
-
-    switch (selectedReportTypes[0]) {
-      case "Inspection Report":
-        return combinedData
-          .filter((inspection) => {
-            const matchesFacility = selectedFacilities.length > 0
-              ? selectedFacilities.includes(inspection.facility?.id)
+    if (selectedReportTypes.length === 0) return {};
+  
+    const reportData = {
+      inspectionReport: [],
+      issueReport: [],
+      maintenanceReport: [],
+    };
+  
+    if (selectedReportTypes.includes("Inspection Report")) {
+      reportData.inspectionReport = combinedData
+        .filter((inspection) => {
+          const matchesFacility = selectedFacilities.length > 0
+            ? selectedFacilities.includes(inspection.facility?.id)
+            : true;
+          const matchesFacilityType = selectedFacilityTypes.length > 0
+            ? selectedFacilityTypes.includes(inspection.type)
+            : true;
+          const matchesLocation = selectedLocations.length > 0
+            ? selectedLocations.includes(inspection.location?.id)
+            : true;
+          const matchesDateRange =
+            selectedDateRange.from && selectedDateRange.to
+              ? new Date(inspection.schedule) >=
+                  new Date(selectedDateRange.from) &&
+                new Date(inspection.schedule) <= new Date(selectedDateRange.to)
               : true;
-            const matchesFacilityType = selectedFacilityTypes.length > 0
-              ? selectedFacilityTypes.includes(inspection.type)
-              : true;
-            const matchesLocation = selectedLocations.length > 0
-              ? selectedLocations.includes(inspection.location?.id)
-              : true;
-            const matchesDateRange =
-              selectedDateRange.from && selectedDateRange.to
-                ? new Date(inspection.schedule) >=
-                    new Date(selectedDateRange.from) &&
-                  new Date(inspection.schedule) <= new Date(selectedDateRange.to)
-                : true;
-
-            return (
-              matchesFacility &&
-              matchesFacilityType &&
-              matchesLocation &&
-              matchesDateRange
-            );
-          })
-          .map((inspection) => ({
-            "Inspection ID": inspection.id,
-            Facility: inspection.facility?.name || "N/A",
-            "Facility Type": inspection.facilityType?.typeName || "N/A",
-            Location: inspection.location?.address || "N/A",
-            Date: inspection.schedule || "N/A",
-            Status: inspection.status || "N/A",
-            Score: inspection.score || "N/A",
-          }));
-
-      case "Issue Report":
-        return issues
-          .filter((issue) => {
-            const matchesFacility = selectedFacilities.length > 0
-              ? selectedFacilities.includes(issue.facility?.id)
-              : true;
-            const matchesFacilityType = selectedFacilityTypes.length > 0
-              ? selectedFacilityTypes.includes(issue.facilityType?.id)
-              : true;
-            const matchesLocation = selectedLocations.length > 0
-              ? selectedLocations.includes(issue.location?.id)
-              : true;
-            const matchesDateRange =
-              selectedDateRange.from && selectedDateRange.to
-                ? new Date(issue.date) >= new Date(selectedDateRange.from) &&
-                  new Date(issue.date) <= new Date(selectedDateRange.to)
-                : true;
-
-            return (
-              matchesFacility &&
-              matchesFacilityType &&
-              matchesLocation &&
-              matchesDateRange
-            );
-          })
-          .map((issue) => ({
-            "Issue ID": issue.id,
-            Facility: issue.facility?.name || "N/A",
-            "Facility Type": issue.facilityType?.typeName || "N/A",
-            Location: issue.location?.address || "N/A",
-            Date: issue.date || "N/A",
-            Status: issue.status || "N/A",
-            Description: issue.description || "N/A",
-          }));
-
-      case "Maintenance Report":
-        return maintenanceData
-          .filter((maintenance) => {
-            const matchesFacility = selectedFacilities.length > 0
-              ? selectedFacilities.includes(maintenance.facility?.id)
-              : true;
-            const matchesFacilityType = selectedFacilityTypes.length > 0
-              ? selectedFacilityTypes.includes(maintenance.facilityType?.id)
-              : true;
-            const matchesLocation = selectedLocations.length > 0
-              ? selectedLocations.includes(maintenance.location?.id)
-              : true;
-            const matchesDateRange =
-              selectedDateRange.from && selectedDateRange.to
-                ? new Date(maintenance.date) >=
-                    new Date(selectedDateRange.from) &&
-                  new Date(maintenance.date) <= new Date(selectedDateRange.to)
-                : true;
-
-            return (
-              matchesFacility &&
-              matchesFacilityType &&
-              matchesLocation &&
-              matchesDateRange
-            );
-          })
-          .map((maintenance) => ({
-            "Maintenance ID": maintenance.id,
-            Facility: maintenance.facility?.name || "N/A",
-            "Facility Type": maintenance.facilityType?.typeName || "N/A",
-            Location: maintenance.location?.address || "N/A",
-            Date: maintenance.date || "N/A",
-            Status: maintenance.status || "N/A",
-            Description: maintenance.description || "N/A",
-          }));
-
-      default:
-        return [];
+  
+          return (
+            matchesFacility &&
+            matchesFacilityType &&
+            matchesLocation &&
+            matchesDateRange
+          );
+        })
+        .map((inspection) => ({
+          serialNumber: inspection.serialNumber,
+          facility: inspection.facility?.name || "N/A",
+          assignee: inspection.assignee?.name || "N/A",
+          type: inspection.type || "N/A",
+          location: inspection.address || "N/A",
+          date: inspection.schedule || "N/A",
+          status: inspection.status || "N/A",
+          score: inspection.score || "N/A",
+        }));
     }
+  
+    if (selectedReportTypes.includes("Issue Report")) {
+      reportData.issueReport = issues
+        .filter((issue) => {
+          const matchesFacility = selectedFacilities.length > 0
+            ? selectedFacilities.includes(issue.facility?.id)
+            : true;
+          const matchesFacilityType = selectedFacilityTypes.length > 0
+            ? selectedFacilityTypes.includes(issue.type)
+            : true;
+          const matchesLocation = selectedLocations.length > 0
+            ? selectedLocations.includes(issue.location?.id)
+            : true;
+          const matchesDateRange =
+            selectedDateRange.from && selectedDateRange.to
+              ? new Date(issue.createdAt.seconds * 1000) >=
+                  new Date(selectedDateRange.from) &&
+                new Date(issue.createdAt.seconds * 1000) <=
+                  new Date(selectedDateRange.to)
+              : true;
+  
+          return (
+            matchesFacility &&
+            matchesFacilityType &&
+            matchesLocation &&
+            matchesDateRange
+          );
+        })
+        .map((issue) => ({
+          facility: issue.facility?.name || "N/A",
+          type: issue.type || "N/A",
+          location: issue.location?.address || "N/A",
+          date: issue.createdAt || "N/A",
+          status: issue.status || "N/A",
+          description: issue.description || "N/A",
+          issueId: issue.serialNumber,
+          questions: issue.flaggedIssues, // Array of questions
+          issueHandler: issue.issueHandler,
+          issueInspector: "N/A", // Add logic to fetch inspector if available
+          notes: issue.comment || "N/A", // Array of notes
+          image: issue.image || null,
+        }));
+    }
+  
+    if (selectedReportTypes.includes("Maintenance Report")) {
+      reportData.maintenanceReport = combinedData
+        .filter((maintenance) => {
+          const matchesFacility = selectedFacilities.length > 0
+            ? selectedFacilities.includes(maintenance.facility?.id)
+            : true;
+          const matchesFacilityType = selectedFacilityTypes.length > 0
+            ? selectedFacilityTypes.includes(maintenance.type)
+            : true;
+          const matchesLocation = selectedLocations.length > 0
+            ? selectedLocations.includes(maintenance.location?.id)
+            : true;
+          const matchesDateRange =
+            selectedDateRange.from && selectedDateRange.to
+              ? new Date(maintenance.date) >=
+                  new Date(selectedDateRange.from) &&
+                new Date(maintenance.date) <= new Date(selectedDateRange.to)
+              : true;
+  
+          return (
+            matchesFacility &&
+            matchesFacilityType &&
+            matchesLocation &&
+            matchesDateRange
+          );
+        })
+        .map((maintenance) => ({
+          "Maintenance ID": maintenance.id,
+          Facility: maintenance.facility?.name || "N/A",
+          "Facility Type": maintenance.type || "N/A",
+          Location: maintenance.location?.address || "N/A",
+          Date: formatTimestamp(maintenance.createdAt) || "N/A",
+          Status: maintenance.status || "N/A",
+          Description: maintenance.description || "N/A",
+        }));
+    }
+    return reportData;
   };
 
   const downloadReport = async (report) => {
     const doc = new jsPDF();
-
+  
     // Add content to the first page
     const imgData = "/checkcite.png";
     doc.addImage(imgData, "PNG", 10, 5, 50, 15);
-
+  
     const teamName = "Imperium";
     doc.setFontSize(36);
     doc.text(teamName, 10, 40);
-
+  
     const reportTitle = "Status Report";
     doc.setFontSize(64);
     doc.setTextColor("#D22779");
     doc.text(reportTitle, 10, 140);
-
+  
     const generatedBy = "Babatunde Oladejo";
     doc.setFontSize(18);
     doc.setTextColor("#333333");
     doc.text(generatedBy, 10, 260);
-
+  
     const generatedByRole = "Admin";
     doc.setFontSize(14);
     doc.setTextColor("#4E5D6C");
     doc.text(generatedByRole, 10, 265);
-
+  
     const reportDate = `${new Date().toISOString().split("T")[0]}`;
     doc.setFont("Lekton", "normal");
     doc.setFontSize(12);
     doc.text(reportDate, 180, 290);
-
+  
     doc.setFontSize(14);
     doc.text(teamName, 10, 310);
-
+  
     // Add a new page for the Summary section
     doc.addPage();
-
+  
     // Add content to the second page
     doc.setFontSize(24);
     doc.setTextColor("#333333");
     doc.text("Summary", 10, 20);
-
+  
     // Center "Overall Summary for Each Site"
     doc.setFontSize(18);
     doc.setTextColor("#4E5D6C");
@@ -329,7 +348,7 @@ const ExportReport = ({
     const textWidth = doc.getTextWidth(summaryText);
     const xCoordinate = (pageWidth - textWidth) / 2;
     doc.text(summaryText, xCoordinate, 40);
-
+  
     // Center the scoreSummary
     doc.setFontSize(58);
     doc.setTextColor("#333333");
@@ -337,7 +356,7 @@ const ExportReport = ({
     const scoreTextWidth = doc.getTextWidth(scoreSummary);
     const scoreXCoordinate = (pageWidth - scoreTextWidth) / 2;
     doc.text(`${scoreSummary}%`, scoreXCoordinate, 60);
-
+  
     // Add the 4 records in two rows (centered)
     const records = [
       { heading: "Total Sites Monitored", value: "10" },
@@ -345,76 +364,127 @@ const ExportReport = ({
       { heading: "Total Closed Issues Raised", value: "18" },
       { heading: "Total Open Issues Raised", value: "7" },
     ];
-
+  
     const startY = 90; // Starting y-coordinate for the records
     const rowHeight = 30; // Vertical spacing between rows
     const columnWidth = 90; // Horizontal spacing between columns
-
+  
     // Calculate the total width of the two columns
     const totalWidth = 2 * columnWidth; // Two columns
     const startX = (pageWidth - totalWidth) / 2; // Centered starting x-coordinate
-
+  
     doc.setFontSize(14);
     doc.setTextColor("#333333");
-
+  
     records.forEach((record, index) => {
       const row = Math.floor(index / 2); // Determine the row (0 or 1)
       const col = index % 2; // Determine the column (0 or 1)
-
+  
       const x = startX + col * columnWidth; // Calculate x-coordinate based on column
       const y = startY + row * rowHeight; // Calculate y-coordinate based on row
-
+  
       // Draw the underlined heading
       doc.setFont(undefined, "bold"); // Set font to bold for the heading
       doc.text(record.heading, x, y);
       const headingWidth = doc.getTextWidth(record.heading);
       doc.line(x, y + 2, x + headingWidth, y + 2); // Draw a line under the heading
-
+  
       // Draw the value
       doc.setFont(undefined, "normal"); // Reset font to normal for the value
       doc.text(record.value, x, y + 10);
     });
 
-    // Add a new page for the Detailed Report of Open Issues
-    doc.addPage();
+    if (selectedReportTypes.includes("Inspection Report")) {
+      // Add a new page for the Detailed Report of Inspections
+      doc.addPage();
+  
+      // Add content to the third page
+      doc.setFontSize(24);
+      doc.setTextColor("#333333");
+      doc.text("Detailed Report of Inspections", 10, 20);
+  
+      // Fetch inspection data
+      const exportData = generateReport();
+      const inspectionsList = exportData.inspectionReport;
+  
+      let currentY = 40; // Starting y-coordinate for the first inspection
+  
+      inspectionsList.forEach((inspection, index) => {
+        // Add Serial Number
+        doc.setFontSize(16);
+        doc.setFont(undefined, "bold");
+        doc.text(`Serial Number: ${inspection.serialNumber}`, 10, currentY);
+        currentY += 10; // Move to the next line
+  
+        // Add Facility Name
+        doc.setFontSize(14);
+        doc.text(`Facility Name: ${inspection.facility}`, 10, currentY);
+        currentY += 10; // Move to the next line
+  
+        // Add Facility Type
+        doc.setFontSize(14);
+        doc.text(`Facility Type: ${inspection.type}`, 10, currentY);
+        currentY += 10; // Move to the next line
+  
+        // Add Location
+        doc.setFontSize(14);
+        doc.text(`Location: ${inspection.location}`, 10, currentY);
+        currentY += 10; // Move to the next line
+  
+        // Add Date
+        doc.setFontSize(14);
+        doc.text(`Date: ${inspection.date}`, 10, currentY);
+        currentY += 10; // Move to the next line
+  
+        // Add Status
+        doc.setFontSize(14);
+        doc.text(`Status: ${inspection.status}`, 10, currentY);
+        currentY += 10; // Move to the next line
+  
+        // Add Score
+        doc.setFontSize(14);
+        doc.text(`Score: ${inspection.score}`, 10, currentY);
+        currentY += 10; // Move to the next line
+  
+        // Add spacing between inspections
+        currentY += 10;
+      });
+    }
 
+    if (selectedReportTypes.includes("Issue Report")) {
+      // Add a new page for the Detailed Report of Open Issues
+    doc.addPage();
+  
     // Add content to the third page
     doc.setFontSize(24);
     doc.setTextColor("#333333");
     doc.text("Detailed Report of Open Issues", 10, 20);
-
+  
     // Fetch issues data
-    const issuesList = issues; // Fetch issues data
+    const exportData = generateReport();
+    const issuesList = exportData.issueReport;
     const openIssues = issuesList
-      .filter((issue) => issue.status === "pending") // Filter only open issues
-      .map((issue) => ({
-        issueId: issue.serialNumber,
-        questions: issue.flaggedIssues, // Array of questions
-        issueHandler: issue.issueHandler,
-        issueInspector: "N/A", // Add logic to fetch inspector if available
-        notes: issue.comment || "N/A", // Array of notes
-        image: issue.image || null,
-      }));
-
+      .filter((issue) => issue.status === "pending")
+  
     let currentY = 40; // Starting y-coordinate for the first issue
-
+  
     openIssues.forEach((issue, index) => {
       // Add Issue ID
       doc.setFontSize(16);
       doc.setFont(undefined, "bold");
       doc.text(`Issue ID: ${issue.issueId}`, 10, currentY);
       currentY += 10; // Move to the next line
-
+  
       // Add Issue Handler
       doc.setFontSize(14);
       doc.text(`Issue Handler: ${issue.issueHandler}`, 10, currentY);
       currentY += 10; // Move to the next line
-
+  
       // Add Issue Inspector
       doc.setFontSize(14);
       doc.text(`Issue Inspector: ${issue.issueInspector}`, 10, currentY);
       currentY += 10; // Move to the next line
-
+  
       // Add Questions (each on a new line with bullet points and wrapping)
       doc.text(`Questions`, 10, currentY);
       currentY += 10; // Move to the next line
@@ -429,7 +499,7 @@ const ExportReport = ({
         doc.text(wrappedLines, 10, currentY);
         currentY += 10 * wrappedLines.length; // Move down based on the number of lines
       });
-
+  
       // Add Notes (each on a new line with bullet points and wrapping)
       doc.setFontSize(14);
       doc.setFont(undefined, "bold");
@@ -446,7 +516,7 @@ const ExportReport = ({
         doc.text(wrappedLines, 10, currentY);
         currentY += 10 * wrappedLines.length; // Move down based on the number of lines
       });
-
+  
       // Add Image (if available)
       if (issue.image) {
         const img = new Image();
@@ -454,11 +524,12 @@ const ExportReport = ({
         doc.addImage(img, "JPEG", 10, currentY, 50, 50); // Adjust size as needed
         currentY += 60; // Move down after adding the image
       }
-
+  
       // Add spacing between issues
       currentY += 10;
     });
-
+    }
+  
     // Save the PDF
     doc.save("issue_report.pdf");
   };
@@ -469,29 +540,44 @@ const ExportReport = ({
       toast.error("Please select a report type.");
       return;
     }
-
+  
     setExporting(true);
     setExportReady(false);
     setExportError(null);
-
+  
     try {
       const hasData = checkDataAvailability();
       if (!hasData) {
         setExportError("No data to export.");
         return;
       }
-
+  
       // Simulate progress updates
       for (let i = 0; i <= 100; i += 10) {
         setExportProgress(i);
         await new Promise((resolve) => setTimeout(resolve, 300));
       }
-
+  
+      // Generate the report and set exportData
       const report = generateReport();
+      console.log("Generated Report:", report); // Debugging
+      setExportData(report); // Set exportData here
+  
+      // Ensure exportData is set before proceeding
+      if (!report) {
+        console.error("Report is null or undefined.");
+        toast.error("No data available to export.");
+        return;
+      }
+  
+      // Wait for the state to update (optional, if needed)
+      await new Promise((resolve) => setTimeout(resolve, 0));
+  
+      // Now call downloadReport
+      downloadReport(report);
+  
       setExportReady(true);
       toast.success("Export is ready for download.");
-
-      downloadReport(report);
       setIsDialogOpen(false);
     } catch (error) {
       setExportError("An error occurred during export.");
