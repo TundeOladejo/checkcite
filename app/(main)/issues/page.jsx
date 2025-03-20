@@ -77,20 +77,17 @@ const Page = () => {
         const issuesSnapshot = await getDocs(issuesCollection);
         const issuesList = issuesSnapshot.docs.map((doc) => {
           const data = doc.data();
-
-          // Convert Firestore Timestamp to a JavaScript Date object
-          const dueDate = data.dueDate ? new Date(data.dueDate.seconds * 1000) : null;
-
           return {
             id: doc.id,
             ...data,
-            dueDate: dueDate.toLocaleString(), // Replace the Timestamp with a Date object
+            dueDate: convertTimestampToISO(data.dueDate) || "N/A",
           };
         });
+        const issues = issuesList.filter((issue) => issue.organizationId === orgId)
 
-        console.log("issuesList", issuesList);
+        console.log("issuesList", issues);
 
-        setIssues(issuesList);
+        setIssues(issues);
       } catch (error) {
         console.error("Error fetching issues:", error);
       } finally {
