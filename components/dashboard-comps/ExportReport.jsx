@@ -19,6 +19,7 @@ import UsersComboBox from "@/components/UsersComboBox";
 import html2pdf from 'html2pdf.js';
 import convertTimestampToISO from "@/utils/formatTimeStamp";
 import getUniqueObjectsWithCount from "@/utils/getUniquefacilities";
+import { fetchAssignees } from "@/lib/fetchAssignees";
 
 const ExportReport = ({
   combinedData,
@@ -178,8 +179,18 @@ const ExportReport = ({
   };
 
   // Generate the report based on selected filters
-  const generateReport = () => {
+  const generateReport = async () => {
     if (selectedReportTypes.length === 0) return {};
+
+    // Fetch all assignees
+    const fetchedData = await fetchAssignees();
+    const handlers = fetchedData.map((doc) => ({
+      id: doc.id,
+      name: doc.name || doc.email,
+    }));
+
+    // Create a map for quick lookup
+    const handlerMap = new Map(handlers.map((h) => [h.id, h.name]));
 
     const reportData = {
       inspectionReport: [],
@@ -260,7 +271,7 @@ const ExportReport = ({
           description: issue.description || "N/A",
           issueId: issue.serialNumber,
           questions: issue.flaggedIssues, // Array of questions
-          issueHandler: issue.issueHandler,
+          issueHandler: handlerMap.get(issue.issueHandler) || issue.issueHandler,
           issueInspector: "N/A", // Add logic to fetch inspector if available
           notes: issue.comment || [], // Array of notes
           image: issue.image || null,
@@ -308,7 +319,7 @@ const ExportReport = ({
 
   const downloadReport = async () => {
     // Generate the report data
-    const reportData = generateReport();
+    const reportData = await generateReport();
     const storedUserData = localStorage.getItem("userData");
     const parsedData = JSON.parse(storedUserData);
     const dateOfExport = getExportDate();
@@ -432,7 +443,7 @@ const ExportReport = ({
             <p class="text-lg font-bold">${issue.facility}</p>
             <p><strong>Serial Number:</strong> ${issue.issueId}</p>
             <p><strong>Inspected By:</strong> ${issue.issueInspector.split("@")[0]}</p>
-            <p><strong>Handled By:</strong> ${issue.issueHandler.split("@")[0]}</p>
+            <p><strong>Handled By:</strong> ${issue.issueHandler}</p>
             <p>${convertTimestampToISO(issue.date)}</p>
             <p class="capitalize">${issue.type}</p>
             ${issue.questions ? `
@@ -562,7 +573,7 @@ const ExportReport = ({
       }
 
       // Generate the report and set exportData
-      const report = generateReport();
+      const report = await generateReport();
       console.log("Generated Report:", report); // Debugging
       setExportData(report); // Set exportData here
 
