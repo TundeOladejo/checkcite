@@ -342,8 +342,8 @@ const ExportReport = ({
     // Add a cover page
     reportContainer.innerHTML = `
     <div class="pt-4">
-      <img src="/check.svg" alt="Logo" class="mb-4" />
-      <h1 class="text-2xl font-black">${parsedData.organizationName}</h1>
+      <img src="/checkcite.svg" alt="Logo" class="h-20 mb-4" />
+      <h1 class="text-4xl font-bold">${parsedData.organizationName}</h1>
       <h2 class="text-8xl font-bold mt-16 mb-8">Inspection Report</h2><br>
       <p class="text-xl mt-8 capitalize"> <span class="font-bold">For:</span> ${selectedFacilityTypes}</p>
       <p class="text-xl mt-2">${dateOfExport}</p>
@@ -432,10 +432,12 @@ const ExportReport = ({
           </div>
           <div class="cols-span-3">
             <p class="font-bold text-lg">Issues Overview</p>
-            <p>
-              <span>Facility Name</span> :  
-              <span>5</span>
+             ${pendingIssuesOverview.map((facility) => `
+              <p>
+              <span>${facility.facility}</span> :  
+              <span>${facility.noOfInspections}</span>
             </p>
+            `).join('')}
           </div>
         </div>
         ${reportData.issueReport.map((issue, index) => `
@@ -489,44 +491,44 @@ const ExportReport = ({
     }
 
     // Add detailed issue reports with page breaks
-    if (reportData.issueReport.length > 0) {
-      reportContainer.innerHTML += `
-      <div style="page-break-before: always;" class="mt-8">
-        <h3 class="text-2xl font-bold">Detailed Report of Issues</h3>
-        ${reportData.issueReport.map((issue, index) => `
-          <div class="mt-4">
-            <p class="text-lg font-bold">Issue ID: ${issue.issueId}</p>
-            <p><strong>Facility:</strong> ${issue.facility}</p>
-            <p><strong>Type:</strong> ${issue.type}</p>
-            <p><strong>Location:</strong> ${issue.location}</p>
-            <p><strong>Status:</strong> ${issue.status}</p>
-            <p><strong>Description:</strong> ${issue.description}</p>
-            ${issue.questions ? `
-              <div class="mt-2">
-                <p class="font-bold">Questions:</p>
-                <ul class="list-disc pl-5">
-                  ${issue.questions.map((question) => `
-                    <li>${question}</li>
-                  `).join('')}
-                </ul>
-              </div>
-            ` : ''}
-            ${issue.notes ? `
-              <div class="mt-2">
-                <p class="font-bold">Notes:</p>
-                <ul class="list-disc pl-5">
-                  ${issue.notes.map((note) => `
-                    <li>${note}</li>
-                  `).join('')}
-                </ul>
-              </div>
-            ` : ''}
-          </div>
-          ${index < reportData.issueReport.length - 1 ? '<hr class="my-4">' : ''}
-        `).join('')}
-      </div>
-    `;
-    }
+    // if (reportData.issueReport.length > 0) {
+    //   reportContainer.innerHTML += `
+    //   <div style="page-break-before: always;" class="mt-8">
+    //     <h3 class="text-2xl font-bold">Detailed Report of Issues</h3>
+    //     ${reportData.issueReport.map((issue, index) => `
+    //       <div class="mt-4">
+    //         <p class="text-lg font-bold">Issue ID: ${issue.issueId}</p>
+    //         <p><strong>Facility:</strong> ${issue.facility}</p>
+    //         <p><strong>Type:</strong> ${issue.type}</p>
+    //         <p><strong>Location:</strong> ${issue.location}</p>
+    //         <p><strong>Status:</strong> ${issue.status}</p>
+    //         <p><strong>Description:</strong> ${issue.description}</p>
+    //         ${issue.questions ? `
+    //           <div class="mt-2">
+    //             <p class="font-bold">Questions:</p>
+    //             <ul class="list-disc pl-5">
+    //               ${issue.questions.map((question) => `
+    //                 <li>${question}</li>
+    //               `).join('')}
+    //             </ul>
+    //           </div>
+    //         ` : ''}
+    //         ${issue.notes ? `
+    //           <div class="mt-2">
+    //             <p class="font-bold">Notes:</p>
+    //             <ul class="list-disc pl-5">
+    //               ${issue.notes.map((note) => `
+    //                 <li>${note}</li>
+    //               `).join('')}
+    //             </ul>
+    //           </div>
+    //         ` : ''}
+    //       </div>
+    //       ${index < reportData.issueReport.length - 1 ? '<hr class="my-4">' : ''}
+    //     `).join('')}
+    //   </div>
+    // `;
+    // }
 
     // Append the report container to the body
     document.body.appendChild(reportContainer);
