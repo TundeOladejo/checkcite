@@ -44,7 +44,7 @@ export async function POST(req) {
 
     // Send the invitation email with the password (email transport setup remains the same)
     const transporter = nodemailer.createTransport({
-      host: "das104.truehost.cloud",
+      host: process.env.MAIL_HOST,
       port: 465,
       secure: true,
       auth: {
@@ -54,7 +54,7 @@ export async function POST(req) {
     });
 
     const mailOptions = {
-      from: process.env.EMAIL_USERNAME,
+      from: `"Checkcite" ${process.env.EMAIL_USERNAME}`,
       to: email,
       subject: "Invitation to Join CheckCITE",
       html: `
