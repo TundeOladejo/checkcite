@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import convertTimestampToISO from "@/utils/formatTimeStamp";
 
 const transporter = nodemailer.createTransport({
-  host: "das104.truehost.cloud",
+  host: process.env.MAIL_HOST,
   port: 465,
   secure: true,
   auth: {
@@ -43,7 +43,7 @@ export async function POST(req) {
     };
 
     const mailOptions = {
-      from: process.env.EMAIL_USERNAME,
+      from: `"Checkcite" ${process.env.EMAIL_USERNAME}`,
       to: `${assignee}, ${previousAssignee}`,
       subject: "Issue Assignment Update – Action Required",
       html: `

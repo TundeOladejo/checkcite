@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/firebaseAdmin"; // Import the Firestore instance from the Firebase Admin SDK
 
 const transporter = nodemailer.createTransport({
-  host: "das104.truehost.cloud",
+  host: process.env.MAIL_HOST,
   port: 465,
   secure: true,
   auth: {
@@ -14,7 +14,7 @@ const transporter = nodemailer.createTransport({
 
 async function sendOtpToEmail(email, otp) {
   const mailOptions = {
-    from: process.env.EMAIL_USERNAME,
+    from: `"Checkcite" ${process.env.EMAIL_USERNAME}`,
     to: email,
     subject: "Your OTP Code for Secure Access",
     html: `
