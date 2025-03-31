@@ -15,6 +15,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useNextStep } from "nextstepjs";
+import { db } from "@/lib/firebase";
+import { query, collection, where, getDocs } from "firebase/firestore";
 
 const navLinks = [
   {
@@ -34,6 +36,12 @@ const navLinks = [
     icon: <CustomIcons name="facilityIcon" />,
     href: "/facilities",
     id: "tour1-step7",
+  },
+  {
+    label: "DVI",
+    icon: <CustomIcons name="facilityIcon" />,
+    href: "/dvi",
+    id: "",
   },
   {
     label: "Locations",
@@ -87,49 +95,57 @@ export default function Layout({ params, children }) {
     isNextStepVisible,
   } = useNextStep();
 
-  useEffect(() => {
+useEffect(() => {
+  const fetchOrganizationData = async () => {
     const storedUserRole = localStorage.getItem("userRole");
     const storedUserEmail = localStorage.getItem("userEmail");
+    const userData = JSON.parse(localStorage.getItem("userData"));
+    const organizationId = userData?.organizationId;
 
-    if (storedUserEmail) {
-      setUserEmail(storedUserEmail);
+    if (storedUserEmail) setUserEmail(storedUserEmail);
+    if (storedUserRole) setUserRole(storedUserRole);
+
+    // Only continue if the role requires it
+    if (["admin", "supervisor", "inspector"].includes(storedUserRole) && organizationId) {
+      try {
+        // Query organizations where organizationId field matches
+        const q = query(
+          collection(db, "organizations"),
+          where("organizationId", "==", organizationId)
+        );
+        const querySnapshot = await getDocs(q);
+
+        let hasDviAccess = false;
+        querySnapshot.forEach((doc) => {
+          hasDviAccess = doc.data()?.hasDvi || false;
+        });
+
+        // Save to localStorage
+        localStorage.setItem("hasDviAccess", JSON.stringify(hasDviAccess));
+
+        // Filter nav links
+        const filteredLinks = navLinks.filter((link) => {
+          if (link.label === "DVI") {
+            return hasDviAccess && ["admin", "supervisor", "inspector"].includes(storedUserRole);
+          }
+          if (storedUserRole === "super-admin") return link.label === "Dashboard" || link.label === "Organizations";
+          if (storedUserRole === "admin") return link.label !== "Organizations";
+          if (storedUserRole === "handler") return link.label === "Issues";
+          if (storedUserRole === "supervisor") return !["Organizations", "Locations", "Facilities", "Categories"].includes(link.label);
+          if (storedUserRole === "inspector") return ["Inspections", "Issues"].includes(link.label);
+          return false;
+        });
+
+        setFilteredNavLinks(filteredLinks);
+      } catch (error) {
+        console.error("Error fetching organization data:", error);
+      }
     }
+  };
 
-    if (storedUserRole) {
-      setUserRole(storedUserRole);
+  fetchOrganizationData();
+}, []);
 
-      const filteredLinks = navLinks.filter((link) => {
-        if (storedUserRole === "super-admin") {
-          // Super admin can only view Dashboard and Organizations
-          return link.label === "Dashboard" || link.label === "Organizations";
-        }
-        if (storedUserRole === "admin") {
-          // Admin has access to all except Organizations
-          return link.label !== "Organizations";
-        }
-        if (storedUserRole === "handler") {
-          // Handler only has access to Issues
-          return link.label === "Issues";
-        }
-        if (storedUserRole === "supervisor") {
-          // Inspector access restrictions
-          return (
-            link.label !== "Organizations" &&
-            link.label !== "Locations" &&
-            link.label !== "Facilities" &&
-            link.label !== "Category"
-          );
-        }
-        if (storedUserRole === "inspector") {
-          // Inspector access restrictions
-          return link.label === "Inspections" || link.label === "Issues";
-        }
-        return false; // Default deny access if role is unrecognized
-      });
-
-      setFilteredNavLinks(filteredLinks);
-    }
-  }, []);
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
