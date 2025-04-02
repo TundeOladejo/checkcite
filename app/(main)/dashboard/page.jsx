@@ -94,7 +94,9 @@ const Page = () => {
   const [previousOverallQualityScore, setPreviousOverallQualityScore] =
     useState(0);
   const [percentageChange, setPercentageChange] = useState("0%");
-  const { startNextStep, } = useNextStep();
+  const [nextStepActions, setNextStepActions] = useState({
+    startNextStep: () => {}
+  });
   const [isTourCompleted, setIsTourCompleted] = useState(false);
   const [userId, setUserId] = useState("");
   const [selectedFacility, setSelectedFacility] = useState(""); // Track selected facility
@@ -142,18 +144,18 @@ const Page = () => {
         const userDocRef = doc(db, "tour-guide", dataId);
         const userDoc = await getDoc(userDocRef);
         if (userDoc.exists() && userDoc.data().tourCompleted) {
-          setIsTourCompleted(true); // Tour was already completed
+          setIsTourCompleted(true);
         } else {
           if (dataRole === "supervisor") {
-            startNextStep("supervisor");
+            nextStepActions.startNextStep("supervisor");
           }
           if (dataRole === "handler") {
-            startNextStep("handler");
+            nextStepActions.startNextStep("handler");
           }
           if (dataRole === "inspector") {
-            startNextStep("inspector");
+            nextStepActions.startNextStep("inspector");
           } else {
-            startNextStep("firsttour");
+            nextStepActions.startNextStep("firsttour");
           }
         }
       } catch (error) {
@@ -162,7 +164,7 @@ const Page = () => {
     };
 
     initializeTour();
-  }, []);
+  }, [nextStepActions.startNextStep]);
 
   // Handle filter changes
   const handleFacilityChange = (value) => {

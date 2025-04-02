@@ -365,13 +365,13 @@ const ExportReport = ({
             <p class="font-bold text-lg">Facilities Inspected</p>
             ${facilitiesInspected.map((facility) => `
               <p>
-              <span>${facility.facility}</span> :  
+              <span>${facility.facility}</span> :
               <span>${facility.noOfInspections}</span>
             </p>
-            `).join('')} 
+            `).join('')}
           </div>
         </div>` : ""}
-        
+
         <div class="grid grid-cols-4 gap-8 mt-4">
           <div class="col-span-1">
             <p class="pb-4 font-bold text-lg">All Issues</p>
@@ -381,7 +381,7 @@ const ExportReport = ({
             <p class="font-bold text-lg">Issues Overview</p>
             ${allIsuesOverview.map((facility) => `
               <p>
-              <span>${facility.facility}</span> :  
+              <span>${facility.facility}</span> :
               <span>${facility.noOfInspections}</span>
             </p>
             `).join('')}
@@ -396,7 +396,7 @@ const ExportReport = ({
             <p class="font-bold text-lg">Issues Overview</p>
             ${pendingIssuesOverview.map((facility) => `
               <p>
-              <span>${facility.facility}</span> :  
+              <span>${facility.facility}</span> :
               <span>${facility.noOfInspections}</span>
             </p>
             `).join('')}
@@ -411,7 +411,7 @@ const ExportReport = ({
             <p class="font-bold text-lg">Issues Overview</p>
             ${closedIssuesOverview.map((facility) => `
               <p>
-              <span>${facility.facility}</span> :  
+              <span>${facility.facility}</span> :
               <span>${facility.noOfInspections}</span>
             </p>
             `).join('')}
@@ -434,7 +434,7 @@ const ExportReport = ({
             <p class="font-bold text-lg">Issues Overview</p>
              ${pendingIssuesOverview.map((facility) => `
               <p>
-              <span>${facility.facility}</span> :  
+              <span>${facility.facility}</span> :
               <span>${facility.noOfInspections}</span>
             </p>
             `).join('')}
@@ -679,20 +679,6 @@ const ExportReport = ({
                 />
               </div>
 
-              {/* Location Filter */}
-              <div className="col-span-2 md:col-span-1">
-                <label className="block text-sm font-medium mb-2">Locations</label>
-                <UsersComboBox
-                  comboBoxData={mappedLocation.map((location) => ({
-                    name: location.name,
-                    value: location.value,
-                  }))}
-                  value={selectedLocations}
-                  onSelect={handleLocationChange}
-                  multiple
-                />
-              </div>
-
               {/* Date Range Picker */}
               <div className="col-span-2 md:col-span-1">
                 <label className="block text-sm font-medium mb-2">Date Range</label>
@@ -708,7 +694,7 @@ const ExportReport = ({
                   comboBoxData={[
                     { name: "Inspection Report", value: "Inspection Report" },
                     { name: "Issue Report", value: "Issue Report" },
-                    { name: "Maintenance Report", value: "Maintenance Report" },
+                    // { name: "Maintenance Report", value: "Maintenance Report" },
                   ]}
                   value={selectedReportTypes}
                   onSelect={handleReportTypeChange}
