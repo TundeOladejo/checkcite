@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import CustomIcons from "@/components/CustomIcons";
 import { DateRangePicker } from "@/components/DateRangePicker";
@@ -52,6 +52,11 @@ const ExportReport = ({
     if (storedUserData) {
       setUserData(JSON.parse(storedUserData));
     }
+
+    // Dynamically import html2pdf
+    import('html2pdf.js').then((module) => {
+      setHtml2pdf(() => module.default);
+    });
   }, []);
 
 
@@ -327,7 +332,8 @@ const ExportReport = ({
 
   const downloadReport = async () => {
     // Generate the report data
-    const reportData = (await import('html2pdf.js')).default;
+    if (!html2pdf || !userData) return;
+    const reportData = await generateReport();
     // const storedUserData = localStorage.getItem("userData");
     const parsedData = userData;
     const dateOfExport = getExportDate();
