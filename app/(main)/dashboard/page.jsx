@@ -50,13 +50,15 @@ import { fetchIssueCounts } from "@/lib/fetchIssueCounts";
 import { fetchInspectionStats } from "@/lib/fetchInspectionStats";
 import { fetchFacilities } from "@/lib/fetchFacilities";
 import CustomIcons from "@/components/CustomIcons";
-import { useNextStep } from "nextstepjs";
 import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 import { DateRangePicker } from "@/components/DateRangePicker";
 import { fetchFacilityTypes } from "@/lib/fetchFacilityTypes";
 import { fetchLocations } from "@/lib/fetchLocations";
 import { toast } from "sonner";
 import { Progress } from "@/components/ui/progress";
+import dynamic from 'next/dynamic';
+
+const NextStep = dynamic(() => import('nextstepjs'), { ssr: false });
 
 const lineChartConfig = {
   resolved: {
@@ -163,7 +165,9 @@ const Page = () => {
       }
     };
 
-    initializeTour();
+    if (NextStep) {
+      initializeTour();  // Only execute this code after NextStep is available
+    }
   }, [nextStepActions.startNextStep]);
 
   // Handle filter changes
