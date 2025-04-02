@@ -243,7 +243,7 @@ useEffect(() => {
                         <Button
                           variant="ghost"
                           className="w-full"
-                          onClick={startTour}
+                          // onClick={startTour}
                         >
                           Tour Guide
                         </Button>
