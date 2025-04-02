@@ -12,11 +12,9 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import jsPDF from "jspdf";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import UsersComboBox from "@/components/UsersComboBox";
-import html2pdf from 'html2pdf.js';
 import convertTimestampToISO from "@/utils/formatTimeStamp";
 import getUniqueObjectsWithCount from "@/utils/getUniquefacilities";
 import { fetchAssignees } from "@/lib/fetchAssignees";
