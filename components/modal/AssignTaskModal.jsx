@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { FaRegTrashAlt } from "react-icons/fa";
 import {
@@ -26,6 +27,7 @@ const AssignTaskModal = ({
   issueDueDate,
   setShowAssignTaskModal,
 }) => {
+  const router = useRouter();
   const [inspectionDetails, setInspectionDetails] = useState(null);
   const [flaggedIssues, setFlaggedIssues] = useState([]);
   const [incidentComments, setIncidentComments] = useState([]);
@@ -256,7 +258,7 @@ const AssignTaskModal = ({
 
       toast.success("Issue reassigned successfully.");
       setShowReassignUI(false);
-      fetchInspectionDetails(); // Refresh the inspection details
+      fetchInspectionDetails();
     } catch (error) {
       console.error("Error reassigning issue: ", error);
       toast.error("Failed to reassign issue.");
@@ -290,8 +292,6 @@ const AssignTaskModal = ({
         inspectionID: inspectionDetails.serialNumber,
       }),
     });
-
-    toast.success("Issue reassigned successfully!");
   };
 
   const saveIncidentStatusToFirebase = async (updatedComments) => {

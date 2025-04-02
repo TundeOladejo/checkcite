@@ -40,6 +40,7 @@ import {
 import AssignTaskModal from "./modal/AssignTaskModal";
 import ViewIssueModal from "./modal/ViewIssueModal";
 import ReportModal from "./modal/ReportModal";
+import { toast } from "sonner";
 
 // Utility function to generate a random color
 const getRandomColor = () => {
@@ -84,7 +85,9 @@ export default function TableComponent({
   isReportTable = false,
   hasPagination = true,
   isInspectionTable = false,
-  isAssigneeObject = true
+  isAssigneeObject = true,
+  addDviToFirebase,
+  removeDviFromFirebase,
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
@@ -100,6 +103,8 @@ export default function TableComponent({
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [inspectionId, setInspectionId] = useState("");
   const router = useRouter(); // Initialize the router
+  const [showDVIDialog, setShowDVIDialog] = useState(false);
+  const [dviAction, setDviAction] = useState(""); // 'add' or 'remove'
 
   const totalPages = Math.ceil(dataRows.length / itemsPerPage);
   const visiblePages = 5;
@@ -140,6 +145,33 @@ export default function TableComponent({
 
   const handleViewInspection = (inspectionId) => {
     router.push(`/inspections/view-inspection?id=${inspectionId}`);
+  };
+
+  const openDVIDialog = (row, action) => {
+    setSelectedRow(row);
+    setDviAction(action);
+    setShowDVIDialog(true);
+  };
+
+  const handleDviAction = async () => {
+    try {
+      let success = false;
+      if (dviAction === 'add') {
+        success = await addDviToFirebase(selectedRow.id);
+      } else {
+        success = await removeDviFromFirebase(selectedRow.id);
+      }
+
+      if (success) {
+        // Show success message
+        toast.success(`DVI ${dviAction === 'add' ? 'added' : 'removed'} successfully!`);
+        setShowDVIDialog(false);
+        // Optionally refresh your data here
+      }
+    } catch (error) {
+      console.error('Error performing DVI action:', error);
+      toast.error(`Failed to ${dviAction} DVI: ${error.message}`);
+    }
   };
 
   const viewIssue = (row, issueFacility, issueDueDate, inspectionId) => {
@@ -257,20 +289,20 @@ export default function TableComponent({
                       {
                         userRole !== "vendor" && isIssueTable
                           ? viewIssue(
-                            row.id,
-                            row.facility.name,
-                            row.dueDate,
-                            row.inspectionId
-                          )
+                              row.id,
+                              row.facility.name,
+                              row.dueDate,
+                              row.inspectionId
+                            )
                           : userRole !== "vendor" && isInspectionTable
-                            ? handleViewInspection(row.id)
-                            : userRole !== "vendor" && isReportTable
-                              ? viewReport(
-                                row.id,
-                                row.facility.name,
-                                row.inspectionId
-                              )
-                              : handleViewDetails(row);
+                          ? handleViewInspection(row.id)
+                          : userRole !== "vendor" && isReportTable
+                          ? viewReport(
+                              row.id,
+                              row.facility.name,
+                              row.inspectionId
+                            )
+                          : handleViewDetails(row);
                       }
                     }}
                   >
@@ -303,7 +335,7 @@ export default function TableComponent({
                               </span>
                             </div>
                           </div>
-                        ) : (item.key === "facility" && isSingleFacility) ||
+                        )  : (item.key === "facility" && isSingleFacility) ||
                           item.key === "assignee" ? (
                           <div className="flex items-center gap-3">
                             <span
@@ -313,6 +345,12 @@ export default function TableComponent({
                               {row[item.key].name}
                             </span>
                           </div>
+                        ) : item.key === "hasDvi" ? (
+                          <span className={`px-2 py-1 rounded-full text-xs ${
+                            row[item.key] ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                          }`}>
+                            {row[item.key] ? 'DVI Enabled' : 'No DVI'}
+                          </span>
                         ) : item.key === "email" ? (
                           <div className="flex items-center gap-3">
                             {/* Avatar with initial */}
@@ -339,29 +377,31 @@ export default function TableComponent({
                           </div>
                         ) : (
                           <span
-                            className={`${item.key === "status"
+                            className={`${
+                              item.key === "status"
                                 ? `${getStatusClass(
-                                  row[item.key]
-                                )} px-2 md:px-4 py-2 rounded-lg border`
+                                    row[item.key]
+                                  )} px-2 md:px-4 py-2 rounded-lg border`
                                 : ""
-                              } whitespace-normal overflow-hidden`}
+                            } whitespace-normal overflow-hidden`}
                           >
                             {item.key === "id" ||
-                              item.key === "schedule" ||
-                              item.key === "dueDate" ||
-                              item.key === "score" ||
-                              item.key === "role_name" ||
-                              item.key === "users_num" ||
-                              item.key === "created_on" ||
-                              item.key === "organizationName" ||
-                              item.key === "serialNumber" ||
-                              item.key === "reportedAt" ||
-                              item.key === "description" ||
-                              item.key === "inspectionCount" ||
-                              item.key === "categoryStatus" ||
-                              item.key === "category" ||
-                              item.key === "issueHandler" ||
-                              item.key === "isReassigned"
+                            item.key === "schedule" ||
+                            item.key === "dueDate" ||
+                            item.key === "score" ||
+                            item.key === "role_name" ||
+                            item.key === "users_num" ||
+                            item.key === "created_on" ||
+                            item.key === "organizationName" ||
+                            item.key === "serialNumber" ||
+                            item.key === "reportedAt" ||
+                            item.key === "description" ||
+                            item.key === "inspectionCount" ||
+                            item.key === "categoryStatus" ||
+                            item.key === "category" ||
+                            item.key === "issueHandler" ||
+                            item.key === "isReassigned" ||
+                            item.key === "hasDvi"
                               ? row[item.key]
                               : row[item.key].replace(/-/g, " ")}
                           </span>
@@ -373,7 +413,7 @@ export default function TableComponent({
                       <TableCell>
                         {userRole === "inspector" ? (
                           row.status === "completed" ||
-                            row.status === "flagged" ? null : (
+                          row.status === "flagged" ? null : (
                             <Button
                               className="bg-[#D22779]"
                               onClick={(e) => {
@@ -385,31 +425,9 @@ export default function TableComponent({
                               Start Inspection
                             </Button>
                           )
-                        ) : (
-                          row.status === "flagged" || row.status === "completed" || row.status === "past-due" ? (<DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button
-                                aria-haspopup="true"
-                                size="icon"
-                                variant="ghost"
-                              >
-                                <MoreVertical className="h-4 w-4" />
-                                <span className="sr-only">Toggle menu</span>
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                              <DropdownMenuItem
-                                className="cursor-pointer"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  openDeleteDialog(row);
-                                }}
-                              >
-                                Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>) : (
+                        ) : row.status === "flagged" ||
+                          row.status === "completed" ||
+                          row.status === "past-due" ? (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button
@@ -427,13 +445,64 @@ export default function TableComponent({
                                 className="cursor-pointer"
                                 onClick={(e) => {
                                   e.stopPropagation();
+                                  openDeleteDialog(row);
+                                }}
+                              >
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        ) : (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                aria-haspopup="true"
+                                size="icon"
+                                variant="ghost"
+                              >
+                                <MoreVertical className="h-4 w-4" />
+                                <span className="sr-only">Toggle menu</span>
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                              {userRole == "super-admin" && (
+                                <>
+                                  {!row.hasDvi ? (
+                                    <DropdownMenuItem
+                                      className="cursor-pointer"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        openDVIDialog(row, "add");
+                                      }}
+                                    >
+                                      Add DVI
+                                    </DropdownMenuItem>
+                                  ) : (
+                                    <DropdownMenuItem
+                                      className="cursor-pointer"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        openDVIDialog(row, "remove");
+                                      }}
+                                    >
+                                      Remove DVI
+                                    </DropdownMenuItem>
+                                  )}
+                                </>
+                              )}
+
+                              <DropdownMenuItem
+                                className="cursor-pointer"
+                                onClick={(e) => {
+                                  e.stopPropagation();
                                   {
                                     userRole === "vendor" && isInspectionTable
                                       ? viewInspection(row.id)
                                       : userRole === "admin" &&
                                         isInspectionTable
-                                        ? editInspection(row.id)
-                                        : handleEdit(row);
+                                      ? editInspection(row.id)
+                                      : handleEdit(row);
                                   }
                                 }}
                               >
@@ -450,7 +519,7 @@ export default function TableComponent({
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
-                        ))}
+                        )}
                       </TableCell>
                     ) : null}
                   </TableRow>
@@ -559,6 +628,29 @@ export default function TableComponent({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog open={showDVIDialog} onOpenChange={setShowDVIDialog}>
+  <DialogContent>
+    <DialogHeader>
+      <DialogTitle>
+        {dviAction === 'add' ? 'Add DVI' : 'Remove DVI'}
+      </DialogTitle>
+      <DialogDescription>
+        {dviAction === 'add'
+          ? 'This will enable DVI for this organization. Continue?'
+          : 'This will disable DVI for this organization. Continue?'}
+      </DialogDescription>
+    </DialogHeader>
+    <DialogFooter>
+      <Button variant="ghost" onClick={() => setShowDVIDialog(false)}>
+        Cancel
+      </Button>
+      <Button onClick={handleDviAction}>
+        {dviAction === 'add' ? 'Add DVI' : 'Remove DVI'}
+      </Button>
+    </DialogFooter>
+  </DialogContent>
+</Dialog>
     </div>
   );
 }

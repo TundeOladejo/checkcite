@@ -25,6 +25,7 @@ import {
   getDocs,
   doc,
   deleteDoc,
+  setDoc,
   updateDoc,
 } from "firebase/firestore";
 import { toast } from "sonner";
@@ -34,6 +35,7 @@ const tableConfigs = {
     { key: "email", label: "Name" },
     { key: "role", label: "Role" },
     { key: "organizationName", label: "Organization Name" },
+    { key: "hasDvi", label: "DVI" },
   ],
 };
 
@@ -44,6 +46,7 @@ const tableModalConfigs = {
     dataFields: [
       { label: "Role", key: "role" },
       { label: "Organization Name", key: "organizationName" },
+      { label: "DVI", key: "hasDvi" },
     ],
   },
 };
@@ -91,11 +94,11 @@ const Page = () => {
 
   const handleDelete = async (row) => {
     const docRef = doc(db, "organizations", row.id); // Get the document reference using the row ID
-  
+
     try {
       // Delete the document from Firestore
       await deleteDoc(docRef);
-  
+
       // Call the API route to delete the user from Firebase Authentication
       const response = await fetch('/api/delete-user', {
         method: 'DELETE',
@@ -104,20 +107,54 @@ const Page = () => {
         },
         body: JSON.stringify({ uid: row.userId }), // Pass the user's UID
       });
-  
+
       if (!response.ok) {
         throw new Error('Failed to delete user from Firebase Authentication');
       }
-  
+
       // Update the local state by removing the deleted invite
       setOrganizations((prevOrganizations) =>
         prevOrganizations.filter((organization) => organization.id !== row.id)
       );
-  
+
       toast.success('Record deleted successfully.');
     } catch (error) {
       console.error('Error deleting document or user:', error);
       toast.error('Failed to delete user. Please try again.');
+    }
+  };
+
+  const addDviToFirebase = async (itemId) => {
+    const docRef = doc(db, 'organizations', itemId);
+
+    try {
+      await updateDoc(docRef, {
+        hasDvi: true,
+        dviAddedAt: new Date().toISOString(),
+        // Include any other required fields
+        itemId: itemId, // Good practice to store the ID as a field
+      }, { merge: true }); // merge: true will update if exists, create if not
+      await fetchUsers();
+      return true;
+    } catch (error) {
+      console.error("Error adding DVI:", error);
+      throw error;
+    }
+  };
+
+  const removeDviFromFirebase = async (itemId) => {
+    const docRef = doc(db, 'organizations', itemId);
+
+    try {
+      await updateDoc(docRef, {
+        hasDvi: false,
+        dviRemovedAt: new Date().toISOString(),
+      });
+      await fetchUsers();
+      return true;
+    } catch (error) {
+      console.error("Error removing DVI:", error);
+      throw error;
     }
   };
 
@@ -221,6 +258,9 @@ const Page = () => {
             dataFields={tableModalConfigs.usersFields}
             handleDelete={handleDelete}
             handleUpdate={handleUpdate}
+            addDviToFirebase={addDviToFirebase}
+            removeDviFromFirebase={removeDviFromFirebase}
+            userRole={userRole}
             hasAction={true}
             inputs={organizationConfigs}
             emptyStatusIcon={

@@ -22,6 +22,7 @@ import { db } from "@/lib/firebase";
 import { collection, getDocs, updateDoc, doc } from "firebase/firestore";
 import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 import convertTimestampToISO from "@/utils/formatTimeStamp";
+import { fetchAssignees } from "@/lib/fetchAssignees";
 
 const tableConfigs = {
   issues: [
@@ -77,20 +78,16 @@ const Page = () => {
         const issuesSnapshot = await getDocs(issuesCollection);
         const issuesList = issuesSnapshot.docs.map((doc) => {
           const data = doc.data();
-
-          // Convert Firestore Timestamp to a JavaScript Date object
-          const dueDate = data.dueDate ? new Date(data.dueDate.seconds * 1000) : null;
-
           return {
             id: doc.id,
             ...data,
-            dueDate: dueDate.toLocaleString(), // Replace the Timestamp with a Date object
+            dueDate: convertTimestampToISO(data.dueDate) || "N/A",
+            issueHandler: getHandlerName(data.issueHandler)
           };
         });
+        const issues = issuesList.filter((issue) => issue.organizationId === orgId)
 
-        console.log("issuesList", issuesList);
-
-        setIssues(issuesList);
+        setIssues(issues);
       } catch (error) {
         console.error("Error fetching issues:", error);
       } finally {
@@ -100,6 +97,27 @@ const Page = () => {
 
     fetchIssuesData();
   }, []);
+
+  const getHandlerName = async (handlerId) => {
+    // Check if handlerId is null or undefined
+    if (!handlerId) {
+      console.warn("handlerId is null or undefined");
+      return handlerId;
+    }
+
+    // If handlerId includes '@', return it as is
+    if (handlerId.includes('@')) {
+      return handlerId;
+    }
+
+    const fetchedData = await fetchAssignees();
+    const handlers = fetchedData.map((doc) => ({
+          id: doc.id,
+          name: doc.name || doc.email,
+        }));
+    const handler = handlers.find((h) => h.id === handlerId);
+    return handler ? handler.name : handlerId;
+  };
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
   const handleTypeChange = (type) => setSelectedType(type);
