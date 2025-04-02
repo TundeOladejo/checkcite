@@ -46,6 +46,7 @@ const ExportReport = ({
   const [exportData, setExportData] = useState(null);
   const [exportDateRange, setExportDateRange] = useState(null);
   const [userData, setUserData] = useState(null);
+  const [html2pdf, setHtml2pdf] = useState(null);
 
   useEffect(() => {
     const storedUserData = localStorage.getItem("userData");
