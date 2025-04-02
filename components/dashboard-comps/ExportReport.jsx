@@ -45,6 +45,14 @@ const ExportReport = ({
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [exportData, setExportData] = useState(null);
   const [exportDateRange, setExportDateRange] = useState(null);
+  const [userData, setUserData] = useState(null);
+
+  useEffect(() => {
+    const storedUserData = localStorage.getItem("userData");
+    if (storedUserData) {
+      setUserData(JSON.parse(storedUserData));
+    }
+  }, []);
 
 
   // Handle filter changes
@@ -319,9 +327,9 @@ const ExportReport = ({
 
   const downloadReport = async () => {
     // Generate the report data
-    const reportData = await generateReport();
-    const storedUserData = localStorage.getItem("userData");
-    const parsedData = JSON.parse(storedUserData);
+    const reportData = (await import('html2pdf.js')).default;
+    // const storedUserData = localStorage.getItem("userData");
+    const parsedData = userData;
     const dateOfExport = getExportDate();
     const filteredPendingIssues = reportData.issueReport.filter((issue) => issue.status === "pending");
     const filteredClosedIssues = reportData.issueReport.filter((issue) => issue.status === "resolved");
