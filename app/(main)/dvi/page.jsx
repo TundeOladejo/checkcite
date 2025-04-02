@@ -25,7 +25,7 @@ const Page = () => {
             ) : null }
 
             <TabsTrigger value="inspections">Inspections</TabsTrigger>
-            <TabsTrigger value="issues">DVI Isues</TabsTrigger>
+            <TabsTrigger value="issues">DVI Issues</TabsTrigger>
           </TabsList>
 
           {/* Facilities Tab */}
