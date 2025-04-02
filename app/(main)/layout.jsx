@@ -14,17 +14,9 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-// import dynamic from 'next/dynamic';
+import { useNextStep } from "nextstepjs";
 import { db } from "@/lib/firebase";
 import { query, collection, where, getDocs } from "firebase/firestore";
-
-// const TourManager = dynamic(
-//   () => import('@/components/TourManager'),
-//   {
-//     ssr: false,
-//     loading: () => null
-//   }
-// );
 
 const navLinks = [
   {
@@ -94,7 +86,14 @@ export default function Layout({ params, children }) {
   const [userRole, setUserRole] = useState("");
   const [userEmail, setUserEmail] = useState("");
   const [filteredNavLinks, setFilteredNavLinks] = useState(navLinks);
-  // const [tourManager, setTourManager] = useState(null);
+  const {
+    startNextStep,
+    closeNextStep,
+    currentTour,
+    currentStep,
+    setCurrentStep,
+    isNextStepVisible,
+  } = useNextStep();
 
 useEffect(() => {
   const fetchOrganizationData = async () => {
@@ -102,12 +101,6 @@ useEffect(() => {
     const storedUserEmail = localStorage.getItem("userEmail");
     const userData = JSON.parse(localStorage.getItem("userData"));
     const organizationId = userData?.organizationId;
-
-    // const startTour = () => {
-    //   if (tourManager) {
-    //     tourManager.startTour();
-    //   }
-    // };
 
     if (storedUserEmail) setUserEmail(storedUserEmail);
     if (storedUserRole) setUserRole(storedUserRole);
@@ -167,17 +160,17 @@ useEffect(() => {
     }
   }, []);
 
-  // const startTour = () => {
-  //   if (userRole === "admin") {
-  //     startNextStep("firsttour");
-  //   }
-  //   if (userRole === "supervisor") {
-  //     startNextStep("supervisor");
-  //   }
-  //   if (userRole === "inspector") {
-  //     startNextStep("inspector");
-  //   }
-  // };
+  const startTour = () => {
+    if (userRole === "admin") {
+      startNextStep("firsttour");
+    }
+    if (userRole === "supervisor") {
+      startNextStep("supervisor");
+    }
+    if (userRole === "inspector") {
+      startNextStep("inspector");
+    }
+  };
 
   // useNotification(userEmail);
   if (!filteredNavLinks.length) return null;
@@ -188,10 +181,6 @@ useEffect(() => {
 
   return (
     <div className="grid w-full h-svh md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] overflow-hidden">
-      {/* <TourManager
-        userRole={userRole}
-        ref={(ref) => setTourManager(ref)}
-      /> */}
       {/* Sidebar */}
       <div className={`hidden border-r bg-white md:block ${
           shouldHideHeaderAndSidebar ? "hidden" : "border-r bg-white sm:block "
@@ -243,7 +232,7 @@ useEffect(() => {
                         <Button
                           variant="ghost"
                           className="w-full"
-                          // onClick={startTour}
+                          onClick={startTour}
                         >
                           Tour Guide
                         </Button>

@@ -93,8 +93,8 @@ const Page = () => {
   const [previousOverallQualityScore, setPreviousOverallQualityScore] =
     useState(0);
   const [percentageChange, setPercentageChange] = useState("0%");
-  const [NextStep, setNextStep] = useState(null);
-  const [isTourCompleted, setIsTourCompleted] = useState(false);
+  // const [NextStep, setNextStep] = useState(null);
+  // const [isTourCompleted, setIsTourCompleted] = useState(false);
   const [userId, setUserId] = useState("");
   const [selectedFacility, setSelectedFacility] = useState(""); // Track selected facility
   const [selectedFacilityType, setSelectedFacilityType] = useState(""); // Track selected facility type
@@ -124,56 +124,56 @@ const Page = () => {
     fetchData();
   }, [activePeriod]);
 
-  useEffect(() => {
-    // Dynamically import NextStep only on client side
-    import('nextstepjs').then((module) => {
-      setNextStep(module.default);
-    });
-  }, []);
+  // useEffect(() => {
+  //   // Dynamically import NextStep only on client side
+  //   import('nextstepjs').then((module) => {
+  //     setNextStep(module.default);
+  //   });
+  // }, []);
 
-  useEffect(() => {
-    const initializeTour = async () => {
-      // Only run in browser environment
-      if (typeof window === 'undefined') return;
+  // useEffect(() => {
+  //   const initializeTour = async () => {
+  //     // Only run in browser environment
+  //     if (typeof window === 'undefined') return;
 
-      try {
-        const data = localStorage.getItem("userData");
-        if (!data) return;
+  //     try {
+  //       const data = localStorage.getItem("userData");
+  //       if (!data) return;
 
-        const userData = JSON.parse(data);
-        const dataId = userData.userId;
-        const dataRole = userData.role;
-        setUserId(dataId);
+  //       const userData = JSON.parse(data);
+  //       const dataId = userData.userId;
+  //       const dataRole = userData.role;
+  //       setUserId(dataId);
 
-        if (!dataId) return;
+  //       if (!dataId) return;
 
-        // Dynamically import nextstepjs only on client side
-        const NextStep = (await import('nextstepjs')).default;
+  //       // Dynamically import nextstepjs only on client side
+  //       const NextStep = (await import('nextstepjs')).default;
 
-        const userDocRef = doc(db, "tour-guide", dataId);
-        const userDoc = await getDoc(userDocRef);
+  //       const userDocRef = doc(db, "tour-guide", dataId);
+  //       const userDoc = await getDoc(userDocRef);
 
-        if (userDoc.exists() && userDoc.data().tourCompleted) {
-          setIsTourCompleted(true);
-          return;
-        }
+  //       if (userDoc.exists() && userDoc.data().tourCompleted) {
+  //         setIsTourCompleted(true);
+  //         return;
+  //       }
 
-        if (dataRole === "supervisor") {
-          NextStep.startNextStep("supervisor");
-        } else if (dataRole === "handler") {
-          NextStep.startNextStep("handler");
-        } else if (dataRole === "inspector") {
-          NextStep.startNextStep("inspector");
-        } else {
-          NextStep.startNextStep("firsttour");
-        }
-      } catch (error) {
-        console.error("Error initializing tour:", error);
-      }
-    };
+  //       if (dataRole === "supervisor") {
+  //         NextStep.startNextStep("supervisor");
+  //       } else if (dataRole === "handler") {
+  //         NextStep.startNextStep("handler");
+  //       } else if (dataRole === "inspector") {
+  //         NextStep.startNextStep("inspector");
+  //       } else {
+  //         NextStep.startNextStep("firsttour");
+  //       }
+  //     } catch (error) {
+  //       console.error("Error initializing tour:", error);
+  //     }
+  //   };
 
-    initializeTour();
-  }, []);
+  //   initializeTour();
+  // }, []);
 
   // Handle filter changes
   const handleFacilityChange = (value) => {
