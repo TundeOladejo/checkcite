@@ -56,9 +56,6 @@ import { fetchFacilityTypes } from "@/lib/fetchFacilityTypes";
 import { fetchLocations } from "@/lib/fetchLocations";
 import { toast } from "sonner";
 import { Progress } from "@/components/ui/progress";
-import dynamic from 'next/dynamic';
-
-const NextStep = dynamic(() => import('nextstepjs'), { ssr: false });
 
 const lineChartConfig = {
   resolved: {
@@ -96,9 +93,7 @@ const Page = () => {
   const [previousOverallQualityScore, setPreviousOverallQualityScore] =
     useState(0);
   const [percentageChange, setPercentageChange] = useState("0%");
-  const [nextStepActions, setNextStepActions] = useState({
-    startNextStep: () => {}
-  });
+  const [NextStep, setNextStep] = useState(null);
   const [isTourCompleted, setIsTourCompleted] = useState(false);
   const [userId, setUserId] = useState("");
   const [selectedFacility, setSelectedFacility] = useState(""); // Track selected facility
@@ -130,8 +125,18 @@ const Page = () => {
   }, [activePeriod]);
 
   useEffect(() => {
+    // Dynamically import NextStep only on client side
+    import('nextstepjs').then((module) => {
+      setNextStep(module.default);
+    });
+  }, []);
+
+  useEffect(() => {
     const initializeTour = async () => {
       try {
+        // Only run if NextStep is available
+        if (!NextStep) return;
+
         const data = localStorage.getItem("userData");
         const userData = JSON.parse(data);
         const dataId = userData.userId;
@@ -149,15 +154,15 @@ const Page = () => {
           setIsTourCompleted(true);
         } else {
           if (dataRole === "supervisor") {
-            nextStepActions.startNextStep("supervisor");
+            NextStep.startNextStep("supervisor");
           }
           if (dataRole === "handler") {
-            nextStepActions.startNextStep("handler");
+            NextStep.startNextStep("handler");
           }
           if (dataRole === "inspector") {
-            nextStepActions.startNextStep("inspector");
+            NextStep.startNextStep("inspector");
           } else {
-            nextStepActions.startNextStep("firsttour");
+            NextStep.startNextStep("firsttour");
           }
         }
       } catch (error) {
@@ -165,10 +170,8 @@ const Page = () => {
       }
     };
 
-    if (NextStep) {
-      initializeTour();  // Only execute this code after NextStep is available
-    }
-  }, [nextStepActions.startNextStep]);
+    initializeTour();
+  }, [NextStep]);
 
   // Handle filter changes
   const handleFacilityChange = (value) => {
