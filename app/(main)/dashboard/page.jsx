@@ -133,37 +133,39 @@ const Page = () => {
 
   useEffect(() => {
     const initializeTour = async () => {
-      try {
-        // Only run if NextStep is available
-        if (!NextStep) return;
+      // Only run in browser environment
+      if (typeof window === 'undefined') return;
 
+      try {
         const data = localStorage.getItem("userData");
+        if (!data) return;
+
         const userData = JSON.parse(data);
         const dataId = userData.userId;
         const dataRole = userData.role;
         setUserId(dataId);
 
-        if (!dataId) {
-          console.warn("User ID not found in localStorage");
-          return;
-        }
+        if (!dataId) return;
+
+        // Dynamically import nextstepjs only on client side
+        const NextStep = (await import('nextstepjs')).default;
 
         const userDocRef = doc(db, "tour-guide", dataId);
         const userDoc = await getDoc(userDocRef);
+
         if (userDoc.exists() && userDoc.data().tourCompleted) {
           setIsTourCompleted(true);
+          return;
+        }
+
+        if (dataRole === "supervisor") {
+          NextStep.startNextStep("supervisor");
+        } else if (dataRole === "handler") {
+          NextStep.startNextStep("handler");
+        } else if (dataRole === "inspector") {
+          NextStep.startNextStep("inspector");
         } else {
-          if (dataRole === "supervisor") {
-            NextStep.startNextStep("supervisor");
-          }
-          if (dataRole === "handler") {
-            NextStep.startNextStep("handler");
-          }
-          if (dataRole === "inspector") {
-            NextStep.startNextStep("inspector");
-          } else {
-            NextStep.startNextStep("firsttour");
-          }
+          NextStep.startNextStep("firsttour");
         }
       } catch (error) {
         console.error("Error initializing tour:", error);
@@ -171,7 +173,7 @@ const Page = () => {
     };
 
     initializeTour();
-  }, [NextStep]);
+  }, []);
 
   // Handle filter changes
   const handleFacilityChange = (value) => {
