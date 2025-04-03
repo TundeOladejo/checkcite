@@ -24,7 +24,7 @@ export function ComboBox({ comboBoxData, searchQuery, value, onSelect }) {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+      <PopoverTrigger asChild className="my-2">
         <Button
           variant="outline"
           role="combobox"

@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Dialog } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { DialogContent, DialogOverlay } from "@radix-ui/react-dialog";
 
 export default function TableModal({
@@ -71,6 +72,7 @@ export default function TableModal({
             </div>
           </CardHeader>
 
+          <ScrollArea className="h-[400px] px-5 mb-4">
           <CardContent className="p-6 text-sm capitalize">
             {fields.dataFields.map((field, index) => (
               <>
@@ -115,6 +117,7 @@ export default function TableModal({
               </>
             ))}
           </CardContent>
+          </ScrollArea>
 
           <CardFooter className="flex justify-end">
             <Button

@@ -1,10 +1,12 @@
-import { getStates } from 'nigeria-states-lga-select';
-import { fetchLocations } from '@/lib/fetchLocations';
-import { fetchFacilityTypes } from '@/lib/fetchFacilityTypes';
-import { useEffect, useState } from 'react';
+import { getStates } from "nigeria-states-lga-select";
+import { fetchLocations } from "@/lib/fetchLocations";
+import { fetchFacilityTypes } from "@/lib/fetchFacilityTypes";
+import { useEffect, useState } from "react";
+import { vehicleBodyTypes } from "@/utils/vehicleBodyTypes";
 
 const AddDataConfigs = () => {
   const [locations, setLocations] = useState([]);
+  const [bodyTypes, setVehicleBodyTypes] = useState([]);
   const [facilityTypes, setFacilityTypes] = useState([]);
   const [statesArray, setStatesArray] = useState([]);
 
@@ -13,11 +15,14 @@ const AddDataConfigs = () => {
       try {
         // Fetch locations
         const fetchedLocations = await fetchLocations();
-        const locationsData = fetchedLocations.map(doc => ({
+        const locationsData = fetchedLocations.map((doc) => ({
           value: doc.id,
           name: doc.address,
         }));
         setLocations(locationsData);
+
+        const fetchVehicleBodyTypes = vehicleBodyTypes
+        setVehicleBodyTypes(fetchVehicleBodyTypes)
 
         // Get states and convert to array format
         const states = getStates();
@@ -29,7 +34,7 @@ const AddDataConfigs = () => {
 
         // fetch facility types
         const fetchedTypes = await fetchFacilityTypes();
-        const typesData = fetchedTypes.map(doc => ({
+        const typesData = fetchedTypes.map((doc) => ({
           value: doc.value,
           label: doc.typeName,
         }));
@@ -134,7 +139,7 @@ const AddDataConfigs = () => {
       name: "description",
       label: "Description",
       placeholder: "Description",
-      required: false
+      required: false,
     },
     {
       type: "select",
@@ -149,7 +154,122 @@ const AddDataConfigs = () => {
     },
   ];
 
-  return { addLocationConfigs, addFacilityConfigs, addFacilityTypeConfigs, addCategoryConfigs };
+  const addVehicleConfigs = [
+    {
+      type: "text",
+      id: "make",
+      name: "make",
+      label: "Make",
+      placeholder: "Enter vehicle make",
+      required: true,
+    },
+    {
+      type: "text",
+      id: "model",
+      name: "model",
+      label: "Model",
+      placeholder: "Enter vehicle model",
+      required: true,
+    },
+    {
+      type: "text",
+      id: "year",
+      name: "year",
+      label: "Model Year",
+      placeholder: "Enter model year",
+      required: true,
+    },
+    {
+      type: "select",
+      id: "gearBox",
+      name: "gearBox",
+      label: "Gear Box",
+      options: [
+        { value: "manual", label: "Manual" },
+        { value: "automatic", label: "Automatic" },
+      ],
+      required: true,
+    },
+    {
+      type: "text",
+      id: "engineHorsePower",
+      name: "engineHorsePower",
+      label: "Engine Horse Power",
+      placeholder: "Enter horse power",
+    },
+    {
+      type: "combobox",
+      id: "bodyType",
+      name: "bodyType",
+      label: "Body Type",
+      comboBoxData: bodyTypes,
+      required: true,
+    },
+    {
+      type: "text",
+      id: "bodyColor",
+      name: "bodyColor",
+      label: "Body Color",
+      placeholder: "Enter body color",
+      required: true,
+    },
+    {
+      type: "text",
+      id: "mileage",
+      name: "mileage",
+      label: "Mileage",
+      placeholder: "Enter vehicle mileage",
+      required: true,
+    },
+    {
+      type: "text",
+      id: "wheelBase",
+      name: "wheelBase",
+      label: "Wheel Base",
+      placeholder: "Enter wheel base",
+    },
+    {
+      type: "select",
+      id: "condition",
+      name: "condition",
+      label: "Condition",
+      options: [
+        { value: "local", label: "Local Used" },
+        { value: "foreign", label: "Foreign Used" },
+      ],
+      required: true,
+    },
+    {
+      type: "text",
+      id: "chasis",
+      name: "chasis",
+      label: "Chasis",
+      placeholder: "Enter chasis number",
+      required: true,
+    },
+    {
+      type: "text",
+      id: "driveWheel",
+      name: "driveWheel",
+      label: "Drive Wheel",
+      placeholder: "Enter drive wheel",
+    },
+    {
+      type: "combobox",
+      id: "location",
+      name: "location",
+      label: "Location",
+      comboBoxData: locations,
+    },
+  ];
+
+  return {
+    addLocationConfigs,
+    addFacilityConfigs,
+    addFacilityTypeConfigs,
+    addCategoryConfigs,
+    addVehicleConfigs,
+  };
 };
 
 export default AddDataConfigs;

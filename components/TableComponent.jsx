@@ -156,7 +156,7 @@ export default function TableComponent({
   const handleDviAction = async () => {
     try {
       let success = false;
-      if (dviAction === 'add') {
+      if (dviAction === "add") {
         success = await addDviToFirebase(selectedRow.id);
       } else {
         success = await removeDviFromFirebase(selectedRow.id);
@@ -164,12 +164,14 @@ export default function TableComponent({
 
       if (success) {
         // Show success message
-        toast.success(`DVI ${dviAction === 'add' ? 'added' : 'removed'} successfully!`);
+        toast.success(
+          `DVI ${dviAction === "add" ? "added" : "removed"} successfully!`
+        );
         setShowDVIDialog(false);
         // Optionally refresh your data here
       }
     } catch (error) {
-      console.error('Error performing DVI action:', error);
+      console.error("Error performing DVI action:", error);
       toast.error(`Failed to ${dviAction} DVI: ${error.message}`);
     }
   };
@@ -335,7 +337,7 @@ export default function TableComponent({
                               </span>
                             </div>
                           </div>
-                        )  : (item.key === "facility" && isSingleFacility) ||
+                        ) : (item.key === "facility" && isSingleFacility) ||
                           item.key === "assignee" ? (
                           <div className="flex items-center gap-3">
                             <span
@@ -346,10 +348,14 @@ export default function TableComponent({
                             </span>
                           </div>
                         ) : item.key === "hasDvi" ? (
-                          <span className={`px-2 py-1 rounded-full text-xs ${
-                            row[item.key] ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
-                          }`}>
-                            {row[item.key] ? 'DVI Enabled' : 'No DVI'}
+                          <span
+                            className={`px-2 py-1 rounded-full text-xs ${
+                              row[item.key]
+                                ? "bg-green-100 text-green-800"
+                                : "bg-gray-100 text-gray-800"
+                            }`}
+                          >
+                            {row[item.key] ? "DVI Enabled" : "No DVI"}
                           </span>
                         ) : item.key === "email" ? (
                           <div className="flex items-center gap-3">
@@ -401,7 +407,20 @@ export default function TableComponent({
                             item.key === "category" ||
                             item.key === "issueHandler" ||
                             item.key === "isReassigned" ||
-                            item.key === "hasDvi"
+                            item.key === "hasDvi" ||
+                            item.key === "createdAt" ||
+                            item.key === "make" ||
+                            item.key === "model" ||
+                            item.key === "year" ||
+                            item.key === "bodyType" ||
+                            item.key === "condition" ||
+                            item.key === "gearBox" ||
+                            item.key === "engineHorsePower" ||
+                            item.key === "bodyColor" ||
+                            item.key === "mileage" ||
+                            item.key === "wheelBase" ||
+                            item.key === "chasis" ||
+                            item.key === "driveWheel"
                               ? row[item.key]
                               : row[item.key].replace(/-/g, " ")}
                           </span>
@@ -630,27 +649,27 @@ export default function TableComponent({
       </Dialog>
 
       <Dialog open={showDVIDialog} onOpenChange={setShowDVIDialog}>
-  <DialogContent>
-    <DialogHeader>
-      <DialogTitle>
-        {dviAction === 'add' ? 'Add DVI' : 'Remove DVI'}
-      </DialogTitle>
-      <DialogDescription>
-        {dviAction === 'add'
-          ? 'This will enable DVI for this organization. Continue?'
-          : 'This will disable DVI for this organization. Continue?'}
-      </DialogDescription>
-    </DialogHeader>
-    <DialogFooter>
-      <Button variant="ghost" onClick={() => setShowDVIDialog(false)}>
-        Cancel
-      </Button>
-      <Button onClick={handleDviAction}>
-        {dviAction === 'add' ? 'Add DVI' : 'Remove DVI'}
-      </Button>
-    </DialogFooter>
-  </DialogContent>
-</Dialog>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {dviAction === "add" ? "Add DVI" : "Remove DVI"}
+            </DialogTitle>
+            <DialogDescription>
+              {dviAction === "add"
+                ? "This will enable DVI for this organization. Continue?"
+                : "This will disable DVI for this organization. Continue?"}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setShowDVIDialog(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleDviAction}>
+              {dviAction === "add" ? "Add DVI" : "Remove DVI"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
