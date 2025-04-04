@@ -4,6 +4,7 @@ import "./globals.css";
 import { NextStepProvider, NextStep } from 'nextstepjs';
 import ShadcnCustomCard from "@/components/ShadcnCustomCard";
 import StepsCard from "@/components/StepsCard";
+import Analytics from "./analytics";
 
 // Switzer font imported from local files
 const switzerFont = localFont({
@@ -24,6 +25,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body className={`${switzerFont.variable} antialiased`}>
+      <Analytics />
       <NextStepProvider>
       <NextStep steps={StepsCard} cardComponent={ShadcnCustomCard}>
         <main>{children}</main>
