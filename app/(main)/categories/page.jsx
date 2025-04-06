@@ -115,6 +115,11 @@ const Page = () => {
 
   const handleUpdate = async (updatedData) => {
     if (!updatedData || !updatedData.id) return;
+
+    if (updatedData.category) {
+      updatedData.value = updatedData.category.toLowerCase().replace(/\s+/g, '-');
+    }
+
     const categoryRef = doc(db, "categories", updatedData.id);
     try {
       // Update the document with the data from updatedData

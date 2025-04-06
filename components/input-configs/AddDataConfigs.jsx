@@ -85,6 +85,17 @@ const AddDataConfigs = () => {
     },
   ];
 
+  const addDviTypeConfigs = [
+    {
+      type: "text",
+      id: "typeName",
+      name: "typeName",
+      label: "DVI Type Name",
+      placeholder: "Enter dvi type name",
+      required: true,
+    },
+  ];
+
   const addFacilityConfigs = [
     {
       type: "text",
@@ -125,6 +136,36 @@ const AddDataConfigs = () => {
   ];
 
   const addCategoryConfigs = [
+    {
+      type: "text",
+      id: "category",
+      name: "category",
+      label: "Category Name",
+      placeholder: "Enter category name",
+      required: true,
+    },
+    {
+      type: "textarea",
+      id: "description",
+      name: "description",
+      label: "Description",
+      placeholder: "Description",
+      required: false,
+    },
+    {
+      type: "select",
+      id: "categoryStatus",
+      name: "categoryStatus",
+      label: "Status",
+      options: [
+        { value: "active", label: "Active" },
+        { value: "inactive", label: "Inactive" },
+      ],
+      required: true,
+    },
+  ];
+
+  const addDviCategoryConfigs = [
     {
       type: "text",
       id: "category",
@@ -267,6 +308,8 @@ const AddDataConfigs = () => {
     addLocationConfigs,
     addFacilityConfigs,
     addFacilityTypeConfigs,
+    addDviTypeConfigs,
+    addDviCategoryConfigs,
     addCategoryConfigs,
     addVehicleConfigs,
   };

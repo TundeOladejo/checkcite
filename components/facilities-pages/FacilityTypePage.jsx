@@ -108,6 +108,11 @@ const FacilityTypePage = () => {
 
   const handleUpdate = async (updatedData) => {
     if (!updatedData || !updatedData.id) return;
+
+    if (updatedData.typeName) {
+      updatedData.value = updatedData.typeName.toLowerCase().replace(/\s+/g, '-');
+    }
+
     const facilityTypeRef = doc(db, "facilityTypes", updatedData.id);
     try {
       // Update the document with the data from updatedData
