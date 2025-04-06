@@ -25,9 +25,9 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body className={`${switzerFont.variable} antialiased`}>
-      <Analytics />
       <NextStepProvider>
       <NextStep steps={StepsCard} cardComponent={ShadcnCustomCard}>
+      <Analytics />
         <main>{children}</main>
         <Toaster richColors position="top-right" />
         </NextStep>

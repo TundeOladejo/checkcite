@@ -10,15 +10,25 @@ export default function Analytics() {
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    const url = `${pathname}?${searchParams.toString()}`;
+    const trackPageView = async () => {
+      if (typeof window === 'undefined') return;
 
-    if (analytics) {
-      logEvent(analytics, 'page_view', {
-        page_path: url,
-        page_location: window.location.href,
-        page_title: document.title,
-      });
-    }
+      try {
+        const currentAnalytics = await analytics; // Wait for the Promise to resolve
+        if (currentAnalytics) {
+          const url = `${pathname}?${searchParams.toString()}`;
+          logEvent(currentAnalytics, 'page_view', {
+            page_path: url,
+            page_location: window.location.href,
+            page_title: document.title,
+          });
+        }
+      } catch (error) {
+        console.error('Analytics error:', error);
+      }
+    };
+
+    trackPageView();
   }, [pathname, searchParams]);
 
   return null;
