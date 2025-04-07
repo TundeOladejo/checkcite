@@ -129,12 +129,12 @@ const AddDataModal = ({
           </span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[400px] p-0">
+      <DialogContent className="sm:max-w-[400px] p-0 max-h-[500px] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="border-b p-5">{dialogTitle}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <ScrollArea className="h-[500px] px-5 mb-4">
+          <ScrollArea className="h-auto px-5 mb-4">
             {inputs.map((input, index) => (
               <div key={index}>
                 <Label htmlFor={input.id}>{input.label}{input.required == true && (<span className="text-red-600">*</span>)}</Label>
