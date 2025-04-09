@@ -160,17 +160,17 @@ const CreateInspection = () => {
             setSavedEntries(createdData.handlers || []);
 
             // Pre-fill filteredQuestions with questions not already in entries
-            if (createdData.filteredQuestions) {
-              const questionsNotInEntries =
-                createdData.filteredQuestions.filter(
-                  (question) =>
-                    !Object.values(createdData.entries || {}).some(
-                      (entryArray) =>
-                        entryArray.some((entry) => entry.question === question)
-                    )
-                );
-              setFilteredQuestions(questionsNotInEntries);
-            }
+            // if (createdData.filteredQuestions) {
+            //   const questionsNotInEntries =
+            //     createdData.filteredQuestions.filter(
+            //       (question) =>
+            //         !Object.values(createdData.entries || {}).some(
+            //           (entryArray) =>
+            //             entryArray.some((entry) => entry.question === question)
+            //         )
+            //     );
+            //   setFilteredQuestions(questionsNotInEntries);
+            // }
 
             // Pre-fill selectedAssigneeValue
             setSelectedAssigneeValue(createdData.assignee?.name || "");
@@ -338,7 +338,7 @@ const CreateInspection = () => {
         );
         const questions = inspectionType ? inspectionType.questions : [];
         setIsChecklistQuestions(questions);
-        setFilteredQuestions([]);
+        setFilteredQuestions(questions);
       }
     } else {
       setFilteredQuestions([]);
@@ -370,11 +370,9 @@ const CreateInspection = () => {
         return Object.keys(prevEntries).reduce((newEntries, category) => {
           newEntries[category] =
             category === selectedCategory ? prevEntries[category] : [];
-          return newEntries;
+          return newEntries[category];
         }, {});
       });
-
-      setFilteredQuestions([]);
     }
   }, [formValues.category, inspectionId]);
   // Add inspectionId to dependencies
@@ -929,6 +927,10 @@ const CreateInspection = () => {
                     <p className="text-sm px-3 py-2 capitalize">
                       {inspectionId ? formValues.type : type || ""}
                     </p>
+                  ) : field.name === "category" && inspectionId ? (
+                    <p className="text-sm px-3 py-2 capitalize">
+                      {inspectionId ? formValues.category : ""}
+                    </p>
                   ) : (
                     <Select
                       value={formValues.category} // Pre-select the value
@@ -1160,7 +1162,7 @@ const CreateInspection = () => {
                     </div>
 
                     {selectedQuestionType === "custom" && (
-                      <div className="flex gap-2 mt-4 border-y items-center">
+                      <div className="flex gap-2 p-2 mt-4 border-y items-center">
                         <input
                           type="text"
                           placeholder="Enter question"
@@ -1203,9 +1205,9 @@ const CreateInspection = () => {
                     )}
 
                     {selectedQuestionType === "checklist" && inspectionId && (
-                      <div className="flex gap-2 mt-4 border-y items-center">
+                      <div className="grid grid-cols-5 p-2 gap-2 mt-4 border-y items-center">
                         <select
-                          className="border-left p-2 border rounded"
+                          className="border-left p-2 border rounded col-span-3"
                           value={questions[type]}
                           onChange={(e) => {
                             setQuestions((prev) => ({
@@ -1232,7 +1234,7 @@ const CreateInspection = () => {
                           ))}
                         </select>
                         <select
-                          className="border-left p-2 border rounded"
+                          className="border-left p-2 border rounded col-span-1"
                           value={selectedAnswerTypes[type] || ""}
                           onChange={(e) =>
                             setSelectedAnswerTypes((prev) => ({
@@ -1248,6 +1250,7 @@ const CreateInspection = () => {
                             </option>
                           ))}
                         </select>
+                        <div className="col-span-1">
                         <button
                           onClick={() => handleAddEntry(type)}
                           className="bg-[#D22779] text-white p-2 rounded"
@@ -1257,6 +1260,7 @@ const CreateInspection = () => {
                         >
                           <FaPlus />
                         </button>
+                        </div>
                       </div>
                     )}
 
