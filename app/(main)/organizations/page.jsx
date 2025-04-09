@@ -126,14 +126,27 @@ const Page = () => {
 
   const addDviToFirebase = async (itemId) => {
     const docRef = doc(db, 'organizations', itemId);
-
+    const organization = users.find(org => org.id === itemId);
+  
     try {
       await updateDoc(docRef, {
         hasDvi: true,
         dviAddedAt: new Date().toISOString(),
-        // Include any other required fields
-        itemId: itemId, // Good practice to store the ID as a field
-      }, { merge: true }); // merge: true will update if exists, create if not
+        itemId: itemId,
+      }, { merge: true });
+      
+      // Send email notification
+      await fetch('/api/send-dvi-access', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: organization.email,
+          organizationName: organization.organizationName
+        }),
+      });
+  
       await fetchUsers();
       return true;
     } catch (error) {
@@ -141,15 +154,29 @@ const Page = () => {
       throw error;
     }
   };
-
+  
   const removeDviFromFirebase = async (itemId) => {
     const docRef = doc(db, 'organizations', itemId);
-
+    const organization = users.find(org => org.id === itemId);
+  
     try {
       await updateDoc(docRef, {
         hasDvi: false,
         dviRemovedAt: new Date().toISOString(),
       });
+      
+      // Send email notification
+      await fetch('/api/revoke-dvi-access', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: organization.email,
+          organizationName: organization.organizationName
+        }),
+      });
+  
       await fetchUsers();
       return true;
     } catch (error) {

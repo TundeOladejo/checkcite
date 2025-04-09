@@ -48,7 +48,7 @@ const tableModalConfigs = {
     dataFields: [
       { label: "Description", key: "description" },
       { label: "Number Of Inspections", key: "inspectionCount" },
-      { label: "Status", key: "status" },
+      { label: "Status", key: "categoryStatus" },
     ],
   },
 };
