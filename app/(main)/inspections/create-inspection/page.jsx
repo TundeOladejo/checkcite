@@ -99,7 +99,6 @@ const CreateInspection = () => {
   const [allAssignees, setAllAssignees] = useState([]);
   const [type, setType] = useState(null);
   const [filteredQuestions, setFilteredQuestions] = useState([]);
-  const [selectedFacility, setSelectedFacility] = useState(null);
   const [selectedAssigneeValue, setSelectedAssigneeValue] = useState(null);
   const [isOtherUserEditing, setIsOtherUserEditing] = useState(false);
   const [isChecklistQuestions, setIsChecklistQuestions] = useState([]);
@@ -112,22 +111,6 @@ const CreateInspection = () => {
   const [assignedQuestions, setAssignedQuestions] = useState({});
   const [savedEntries, setSavedEntries] = useState([]); // Saved assignments
   const [formCategories, setFormCategories] = useState([]);
-
-  // Add current user to activeUsers array
-  const addUserToActiveUsers = async (inspectionId, userId) => {
-    const inspectionRef = doc(db, "inspections", inspectionId);
-    await updateDoc(inspectionRef, {
-      activeUsers: arrayUnion(userId),
-    });
-  };
-
-  // Remove current user from activeUsers array
-  const removeUserFromActiveUsers = async (inspectionId, userId) => {
-    const inspectionRef = doc(db, "inspections", inspectionId);
-    await updateDoc(inspectionRef, {
-      activeUsers: arrayRemove(userId),
-    });
-  };
 
   useEffect(() => {
     if (inspectionId) {
@@ -159,19 +142,6 @@ const CreateInspection = () => {
             // Pre-fill handlers
             setSavedEntries(createdData.handlers || []);
 
-            // Pre-fill filteredQuestions with questions not already in entries
-            // if (createdData.filteredQuestions) {
-            //   const questionsNotInEntries =
-            //     createdData.filteredQuestions.filter(
-            //       (question) =>
-            //         !Object.values(createdData.entries || {}).some(
-            //           (entryArray) =>
-            //             entryArray.some((entry) => entry.question === question)
-            //         )
-            //     );
-            //   setFilteredQuestions(questionsNotInEntries);
-            // }
-
             // Pre-fill selectedAssigneeValue
             setSelectedAssigneeValue(createdData.assignee?.name || "");
 
@@ -192,41 +162,6 @@ const CreateInspection = () => {
         }
       };
       fetchInspection();
-
-      // Monitor active users in real-time
-      const unsubscribe = onSnapshot(docRef, (doc) => {
-        const data = doc.data();
-        if (data.activeUsers) {
-          const activeUsers = data.activeUsers || [];
-          const currentUserId = JSON.parse(
-            localStorage.getItem("userData")
-          ).userId;
-          const otherUsers = activeUsers.filter((id) => id !== currentUserId);
-
-          if (otherUsers.length > 1) {
-            setIsOtherUserEditing(true);
-          } else {
-            setIsOtherUserEditing(false);
-          }
-        }
-      });
-
-      // Cleanup listener
-      return () => unsubscribe();
-    }
-  }, [inspectionId]);
-
-  useEffect(() => {
-    if (inspectionId) {
-      const storedUserData = JSON.parse(localStorage.getItem("userData"));
-
-      const userId = storedUserData.userId; // Replace with the actual user ID
-      addUserToActiveUsers(inspectionId, userId);
-
-      // Cleanup function to remove the user when they leave
-      return () => {
-        removeUserFromActiveUsers(inspectionId, userId);
-      };
     }
   }, [inspectionId]);
 
