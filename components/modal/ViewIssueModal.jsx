@@ -18,7 +18,8 @@ const ViewIssueModal = ({
   setSelectedRow,
   modalOpen,
   setModalOpen,
-  isSingleFacility
+  isSingleFacility,
+  issueCollectionName = "completed-inspection"
 }) => {
   const [inspectionDetails, setInspectionDetails] = useState(null);
   const [assignees, setAssignees] = useState([]);
@@ -29,7 +30,7 @@ const ViewIssueModal = ({
     const fetchInspectionDetails = async () => {
       if (modalOpen && row?.id) {
         try {
-          const docRef = doc(db, "completed-inspection", row.id);
+          const docRef = doc(db, issueCollectionName, row.id);
           const docSnap = await getDoc(docRef);
 
           if (docSnap.exists()) {

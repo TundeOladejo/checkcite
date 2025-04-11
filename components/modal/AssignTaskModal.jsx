@@ -26,6 +26,9 @@ const AssignTaskModal = ({
   issueFacility,
   issueDueDate,
   setShowAssignTaskModal,
+  issueCollectionName,
+  issueImageCollectionName,
+  completedInspectionCollectionName
 }) => {
   const router = useRouter();
   const [inspectionDetails, setInspectionDetails] = useState(null);
@@ -43,7 +46,7 @@ const AssignTaskModal = ({
   const fetchInspectionDetails = async () => {
     if (open && rowId) {
       try {
-        const docRef = doc(db, "issues", rowId);
+        const docRef = doc(db, issueCollectionName, rowId);
         const docSnap = await getDoc(docRef);
 
         if (docSnap.exists()) {
@@ -183,14 +186,14 @@ const AssignTaskModal = ({
       const uploadedImageUrls = [];
 
       for (const image of issue.incidentImages) {
-        const imageRef = ref(storage, `issues/${rowId}/${index}/${image.name}`);
+        const imageRef = ref(storage, `${issueImageCollectionName}/${rowId}/${index}/${image.name}`);
         await uploadBytes(imageRef, image.file);
         const downloadURL = await getDownloadURL(imageRef);
         uploadedImageUrls.push(downloadURL);
       }
 
       // Update Firestore with image URLs for the specific issue
-      const docRef = doc(db, "issues", rowId);
+      const docRef = doc(db, issueCollectionName, rowId);
       const updatedIssues = [...flaggedIssues];
       updatedIssues[index].incidentImages = uploadedImageUrls;
 
@@ -235,7 +238,7 @@ const AssignTaskModal = ({
     }
 
     try {
-      const docRef = doc(db, "issues", rowId);
+      const docRef = doc(db, issueCollectionName, rowId);
       const currentDueDate = inspectionDetails.dueDate;
       const dueDate = new Date(currentDueDate.seconds * 1000);
 
@@ -296,7 +299,7 @@ const AssignTaskModal = ({
 
   const saveIncidentStatusToFirebase = async (updatedComments) => {
     try {
-      const docRef = doc(db, "issues", rowId);
+      const docRef = doc(db, issueCollectionName, rowId);
       await updateDoc(docRef, {
         incidentComments: updatedComments,
       });
@@ -308,8 +311,8 @@ const AssignTaskModal = ({
 
   const saveStatusToFirebase = async (updatedIssues) => {
     try {
-      const docRef = doc(db, "completed-inspection", inspectionId);
-      const issueRef = doc(db, "issues", rowId);
+      const docRef = doc(db, completedInspectionCollectionName, inspectionId);
+      const issueRef = doc(db, issueCollectionName, rowId);
       await updateDoc(docRef, {
         flaggedIssues: updatedIssues,
       });
@@ -373,7 +376,7 @@ const AssignTaskModal = ({
       }));
 
       // Update the issue with the determined status
-      const issueRef = doc(db, "issues", rowId);
+      const issueRef = doc(db, issueCollectionName, rowId);
       await setDoc(issueRef, {
         issueHandler: inspectionDetails.issueHandler,
         dueDate: inspectionDetails.dueDate,
@@ -391,7 +394,7 @@ const AssignTaskModal = ({
       });
 
       // Update the completed inspection to "resolved" or "pending"
-      const inspectionRef = doc(db, "completed-inspection", inspectionId);
+      const inspectionRef = doc(db, completedInspectionCollectionName, inspectionId);
       await updateDoc(inspectionRef, {
         status, // Use the dynamically determined status
         resolvedAt: new Date(),

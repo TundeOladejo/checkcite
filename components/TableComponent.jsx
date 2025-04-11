@@ -88,6 +88,11 @@ export default function TableComponent({
   isAssigneeObject = true,
   addDviToFirebase,
   removeDviFromFirebase,
+  routeUrl = "inspections",
+  isIssueTableWithDvi = false,
+  issueCollectionName = "issues",
+  issueImageCollectionName = "issues",
+  completedInspectionCollectionName = "completed-inspection"
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
@@ -144,7 +149,7 @@ export default function TableComponent({
   };
 
   const handleViewInspection = (inspectionId) => {
-    router.push(`/inspections/view-inspection?id=${inspectionId}`);
+    router.push(`/${routeUrl}/view-inspection?id=${inspectionId}`);
   };
 
   const openDVIDialog = (row, action) => {
@@ -237,15 +242,15 @@ export default function TableComponent({
   };
 
   const startInspection = (inspectionId) => {
-    router.push(`/inspections/start-inspection?id=${inspectionId}`);
+    router.push(`/${routeUrl}/start-inspection?id=${inspectionId}`);
   };
 
   const viewInspection = (inspectionId) => {
-    router.push(`/inspections/start-inspection?id=${inspectionId}`);
+    router.push(`/${routeUrl}/view-inspection?id=${inspectionId}`);
   };
 
   const editInspection = (inspectionId) => {
-    router.push(`/inspections/create-inspection?id=${inspectionId}`);
+    router.push(`/${routeUrl}/create-inspection?id=${inspectionId}`);
   };
 
   return (
@@ -296,7 +301,13 @@ export default function TableComponent({
                               row.dueDate,
                               row.inspectionId
                             )
-                          : userRole !== "vendor" && isInspectionTable
+                          : userRole !== "vendor" && isIssueTableWithDvi
+                          ? viewIssue(
+                              row.id,
+                              row.location.name,
+                              row.dueDate,
+                              row.inspectionId
+                            ):  userRole !== "vendor" && isInspectionTable
                           ? handleViewInspection(row.id)
                           : userRole !== "vendor" && isReportTable
                           ? viewReport(
@@ -338,7 +349,7 @@ export default function TableComponent({
                             </div>
                           </div>
                         ) : (item.key === "facility" && isSingleFacility) ||
-                          item.key === "assignee" ? (
+                          item.key === "assignee" || item.key === "location" ? (
                           <div className="flex items-center gap-3">
                             <span
                               className="text-sm whitespace-normal break-words overflow-hidden text-ellipsis"
@@ -619,6 +630,9 @@ export default function TableComponent({
         issueFacility={selectedRowIssueFacility}
         issueDueDate={selectedRowIssueDueDate}
         inspectionId={inspectionId}
+        issueCollectionName={issueCollectionName}
+        issueImageCollectionName={issueImageCollectionName}
+        completedInspectionCollectionName={completedInspectionCollectionName}
       />
 
       <ReportModal

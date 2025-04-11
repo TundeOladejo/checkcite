@@ -177,7 +177,9 @@ useEffect(() => {
 
   const shouldHideHeaderAndSidebar =
     pathname.startsWith("/inspections/start-inspection") ||
-    pathname.startsWith("/inspections/create-inspection");
+    pathname.startsWith("/inspections/create-inspection") ||
+    pathname.startsWith("/dvi/start-inspection") ||
+    pathname.startsWith("/dvi/create-inspection");
 
   return (
     <div className="grid w-full h-svh md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] overflow-hidden">
