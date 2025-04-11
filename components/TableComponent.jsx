@@ -420,7 +420,8 @@ export default function TableComponent({
                             item.key === "mileage" ||
                             item.key === "wheelBase" ||
                             item.key === "chasis" ||
-                            item.key === "driveWheel"
+                            item.key === "driveWheel" ||
+                            item.key === "vin"
                               ? row[item.key]
                               : row[item.key].replace(/-/g, " ")}
                           </span>

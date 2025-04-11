@@ -39,7 +39,7 @@ const tableConfigs = {
     { key: "make", label: "Make" },
     { key: "model", label: "Model" },
     { key: "year", label: "Year" },
-    { key: "gearBox", label: "Gear Box" },
+    { key: "vin", label: "VIN" },
     { key: "bodyType", label: "Body Type" },
     { key: "chasis", label: "Chasis" },
     { key: "condition", label: "Condition" },
@@ -49,7 +49,7 @@ const tableConfigs = {
 const tableModalConfigs = {
   vehiclesFields: {
     title: "make",
-    id: "id",
+    id: "vin",
     dataFields: [
       { key: "model", label: "Model" },
       { key: "year", label: "Year" },

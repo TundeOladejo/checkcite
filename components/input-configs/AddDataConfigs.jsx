@@ -233,6 +233,14 @@ const AddDataConfigs = () => {
     },
     {
       type: "text",
+      id: "vin",
+      name: "vin",
+      label: "VIN",
+      placeholder: "Enter vehicle VIN",
+      required: true,
+    },
+    {
+      type: "text",
       id: "engineHorsePower",
       name: "engineHorsePower",
       label: "Engine Horse Power",
