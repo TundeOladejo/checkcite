@@ -1086,7 +1086,7 @@ const CreateInspection = () => {
                         }
                         className="w-full max-w-md p-2 border rounded"
                       >
-                        <option value="">Add more questions</option>
+                        <option value="" disabled>Add more questions</option>
                         <option value="custom">Add custom question</option>
                         {inspectionId && (
                           <option value="checklist">

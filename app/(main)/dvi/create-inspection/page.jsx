@@ -28,6 +28,7 @@ import {
   orderBy,
   onSnapshot,
   limit,
+  where,
 } from "firebase/firestore";
 
 import { fetchAssignees } from "@/lib/fetchAssignees";
@@ -117,6 +118,7 @@ const CreateInspection = () => {
   const [assignedQuestions, setAssignedQuestions] = useState({});
   const [savedEntries, setSavedEntries] = useState([]);
   const [formCategories, setFormCategories] = useState([]);
+  const [savedQuestions, setSavedQuestions] = useState({});
 
   useEffect(() => {
     if (inspectionId) {
@@ -131,12 +133,14 @@ const CreateInspection = () => {
             setInspectionDetails(createdData);
             setCreatedDocExists(true);
 
+            console.log("createdData", createdData);
+
             setPreviousAssignee(createdData.assignee);
 
             // Pre-fill form values
             setFormValues({
-              location: createdData.location?.value || "",
-              type: createdData.type || "",
+              location: createdData.location?.name || "",
+              type: createdData.type?.name || "",
               assignee: createdData.assignee?.name || "",
               schedule: createdData.schedule || "",
               category: createdData.category || "",
@@ -144,9 +148,27 @@ const CreateInspection = () => {
             setEntries(createdData.entries || {});
             setSavedEntries(createdData.handlers || []);
             setSelectedAssigneeValue(createdData.assignee?.name || "");
-            setSelectedType(createdData.type || "");
-            setType(createdData.type || "");
+            setType(createdData.type?.name || "");
             setLocationName(createdData.location?.name || "");
+
+            // Populate filteredQuestions with entries data
+            if (createdData.entries) {
+              if (createdData.category === "full-audit") {
+                // For full audit, structure the questions by type
+                const questionsByType = {};
+                Object.entries(createdData.entries).forEach(([type, entries]) => {
+                  questionsByType[type] = {
+                    type,
+                    questions: entries.map(entry => entry.question)
+                  };
+                });
+                setFilteredQuestions(Object.values(questionsByType));
+              } else {
+                // For single category, just extract the questions
+                const categoryQuestions = createdData.entries[createdData.category] || [];
+                setFilteredQuestions(categoryQuestions.map(entry => entry.question));
+              }
+            }
           } else {
             console.error("No inspection found with this ID.");
           }
@@ -211,6 +233,14 @@ const CreateInspection = () => {
           label: doc.category,
         }));
 
+        // Fetch questions for each category from Firestore
+        const questionsByCategory = {};
+        for (const category of categoriesData) {
+          questionsByCategory[category.value] = await fetchQuestionsByType(
+            category.value
+          );
+        }
+
         const initialAnswerTypes = categoriesData.reduce((acc, category) => {
           acc[category.value] = "";
           return acc;
@@ -229,6 +259,7 @@ const CreateInspection = () => {
         setEntries(initialAnswerTypesArray);
         setQuestions(initialAnswerTypesArray);
         setAssignedQuestions(initialAnswerTypesArray);
+        setSavedQuestions(questionsByCategory); // Add this state
       } catch (error) {
         console.error("Error fetching categories:", error);
       }
@@ -247,6 +278,7 @@ const CreateInspection = () => {
       const checklist = checklists.find((item) => item.type === type);
 
       if (checklist && !inspectionId) {
+        // Only set filteredQuestions for new inspections
         if (formValues.category === "full-audit") {
           setFilteredQuestions(checklist.inspectionType);
         } else {
@@ -259,15 +291,20 @@ const CreateInspection = () => {
       } else if (!checklist || (checklist == null && !inspectionId)) {
         setSelectedQuestionType("custom");
       } else {
+        // For existing inspections, preserve the existing questions
         const inspectionType = checklist.inspectionType.find(
           (inspection) => inspection.type === formValues.category
         );
         const questions = inspectionType ? inspectionType.questions : [];
         setIsChecklistQuestions(questions);
-        setFilteredQuestions(questions);
+
+        // Only update filteredQuestions if it's empty (new inspection)
+        if (filteredQuestions.length === 0) {
+          setFilteredQuestions(questions);
+        }
       }
     } else {
-      setFilteredQuestions([]);
+      // setFilteredQuestions([]);
     }
   }, [type, formValues.category, inspectionId, checklists]);
 
@@ -352,33 +389,76 @@ const CreateInspection = () => {
     }
   };
 
-  const handleAddEntry = (type) => {
+  const checkQuestionExists = async (questionText) => {
+    try {
+      const q = query(
+        collection(db, "dviQuestions"),
+        where("text", "==", questionText),
+        limit(1)
+      );
+      const querySnapshot = await getDocs(q);
+      return !querySnapshot.empty;
+    } catch (error) {
+      console.error("Error checking question existence:", error);
+      return false;
+    }
+  };
+
+  const saveQuestionToDB = async (questionText, type, answerType) => {
+    try {
+      await addDoc(collection(db, "dviQuestions"), {
+        text: questionText,
+        type,
+        answerType,
+        createdAt: new Date(),
+      });
+    } catch (error) {
+      console.error("Error saving question:", error);
+    }
+  };
+
+  const fetchQuestionsByType = async (type) => {
+    try {
+      const q = query(
+        collection(db, "dviQuestions"),
+        where("type", "==", type)
+      );
+      const querySnapshot = await getDocs(q);
+      return querySnapshot.docs.map((doc) => doc.data().text);
+    } catch (error) {
+      console.error("Error fetching questions:", error);
+      return [];
+    }
+  };
+
+  const handleAddEntry = async (type) => {
     if (questions[type] && selectedAnswerTypes[type]) {
       const newQuestion = questions[type];
 
-      // Check if the question already exists in entries
-      const questionExists = Object.values(entries).some((entryArray) =>
-        entryArray.some((entry) => entry.question === newQuestion)
-      );
+      // Check if question already exists in database
+      const questionExists = await checkQuestionExists(newQuestion);
 
       if (!questionExists) {
-        // Add the new question to filteredQuestions
-        setFilteredQuestions((prevQuestions) => {
-          if (formValues.category === "full-audit") {
-            return prevQuestions.map((questionSet) => {
-              if (questionSet.type === type) {
-                return {
-                  ...questionSet,
-                  questions: [...questionSet.questions, newQuestion],
-                };
-              }
-              return questionSet;
-            });
-          } else {
-            return [...prevQuestions, newQuestion];
-          }
-        });
+        // Save the new question to Firestore
+        await saveQuestionToDB(newQuestion, type, selectedAnswerTypes[type]);
       }
+
+      // Add the question to filteredQuestions
+      setFilteredQuestions((prevQuestions) => {
+        if (formValues.category === "full-audit") {
+          return prevQuestions.map((questionSet) => {
+            if (questionSet.type === type) {
+              return {
+                ...questionSet,
+                questions: [...questionSet.questions, newQuestion],
+              };
+            }
+            return questionSet;
+          });
+        } else {
+          return [...prevQuestions, newQuestion];
+        }
+      });
 
       // Reset the input fields
       setQuestions((prev) => ({ ...prev, [type]: "" }));
@@ -783,7 +863,7 @@ const CreateInspection = () => {
                       </p>
                     ) : (
                       <Select
-                        value={formValues.location} // Pre-select the value
+                        value={formValues.location}
                         onValueChange={(value) =>
                           handleSelectChange("location", value)
                         }
@@ -810,7 +890,7 @@ const CreateInspection = () => {
                     )
                   ) : field.name === "assignee" ? (
                     <Select
-                      value={formValues.assignee} // Pre-select the value
+                      value={formValues.assignee}
                       onValueChange={(value) =>
                         handleSelectChange("assignee", value)
                       }
@@ -831,65 +911,69 @@ const CreateInspection = () => {
                         ))}
                       </SelectContent>
                     </Select>
-                  ) : field.name === "type" && inspectionId ? (
-                    <p className="text-sm px-3 py-2 capitalize">
-                      {inspectionId ? formValues.type : type || ""}
-                    </p>
-                  ) : field.name === "type" && !inspectionId ? (
-                    <Select
-                      value={formValues.type} // Pre-select the value
-                      onValueChange={(value) =>
-                        handleSelectChange("type", value)
-                      }
-                      disabled={dviTypes?.length < 1}
-                    >
-                      <SelectTrigger className="border-none shadow-none">
-                        {dviTypes?.length < 1 ? (
-                          <SelectValue placeholder="No type available" />
-                        ) : (
-                          <SelectValue placeholder="Choose a type" />
-                        )}
-                      </SelectTrigger>
-                      <SelectContent>
-                        {dviTypes?.map((option) => (
-                          <SelectItem key={option.id} value={option.name}>
-                            {option.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : field.name === "category" && inspectionId ? (
-                    <p className="text-sm px-3 py-2 capitalize">
-                      {inspectionId ? formValues.category : ""}
-                    </p>
-                  ) : (
-                    <Select
-                      value={formValues.category} // Pre-select the value
-                      onValueChange={(value) =>
-                        handleSelectChange("category", value)
-                      }
-                      disabled={!!inspectionId || categories?.length < 1}
-                    >
-                      <SelectTrigger className="border-none shadow-none capitalize">
-                        {dviTypes?.length < 1 ? (
-                          <SelectValue placeholder="No category available" />
-                        ) : (
-                          <SelectValue placeholder="Choose a category" />
-                        )}
-                      </SelectTrigger>
-                      <SelectContent>
-                        {categories?.map((option) => (
-                          <SelectItem
-                            key={option.value}
-                            value={option.value}
-                            className="capitalize"
-                          >
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
+                  ) : field.name === "type" ? (
+                    inspectionId ? (
+                      <p className="text-sm px-3 py-2 capitalize">
+                        {formValues.type}
+                      </p>
+                    ) : (
+                      <Select
+                        value={formValues.type}
+                        onValueChange={(value) =>
+                          handleSelectChange("type", value)
+                        }
+                        disabled={dviTypes?.length < 1}
+                      >
+                        <SelectTrigger className="border-none shadow-none">
+                          {dviTypes?.length < 1 ? (
+                            <SelectValue placeholder="No type available" />
+                          ) : (
+                            <SelectValue placeholder="Choose a type" />
+                          )}
+                        </SelectTrigger>
+                        <SelectContent>
+                          {dviTypes?.map((option) => (
+                            <SelectItem key={option.id} value={option.name}>
+                              {option.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )
+                  ) : field.name === "category" ? (
+                    inspectionId ? (
+                      <p className="text-sm px-3 py-2 capitalize">
+                        {formValues.category}
+                      </p>
+                    ) : (
+                      <Select
+                        value={formValues.category}
+                        onValueChange={(value) =>
+                          handleSelectChange("category", value)
+                        }
+                        disabled={!!inspectionId || categories?.length < 1}
+                      >
+                        <SelectTrigger className="border-none shadow-none capitalize">
+                          {categories?.length < 1 ? (
+                            <SelectValue placeholder="No category available" />
+                          ) : (
+                            <SelectValue placeholder="Choose a category" />
+                          )}
+                        </SelectTrigger>
+                        <SelectContent>
+                          {categories?.map((option) => (
+                            <SelectItem
+                              key={option.value}
+                              value={option.value}
+                              className="capitalize"
+                            >
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )
+                  ) : null}
                 </td>
               </tr>
             ))}
@@ -1084,13 +1168,13 @@ const CreateInspection = () => {
                         }
                         className="w-full max-w-md p-2 border rounded"
                       >
-                        <option value="">Add more questions</option>
+                        <option value="" disabled>
+                          Add more questions
+                        </option>
                         <option value="custom">Add custom question</option>
-                        {inspectionId && (
-                          <option value="checklist">
-                            Add pre selected checklist question
-                          </option>
-                        )}
+                        <option value="checklist">
+                          Add pre selected checklist question
+                        </option>
                       </select>
                     </div>
 
@@ -1099,7 +1183,7 @@ const CreateInspection = () => {
                         <input
                           type="text"
                           placeholder="Enter question"
-                          className="border-none shadow-none flex-1 p-2"
+                          className="border-b shadow-none flex-1 p-2"
                           value={questions[type]}
                           onChange={(e) =>
                             setQuestions((prev) => ({
@@ -1118,7 +1202,9 @@ const CreateInspection = () => {
                             }))
                           }
                         >
-                          <option value="">Choose answer type</option>
+                          <option value="" disabled>
+                            Choose answer type
+                          </option>
                           {answerTypes.map((answerType) => (
                             <option key={answerType} value={answerType}>
                               {answerType}
@@ -1126,6 +1212,7 @@ const CreateInspection = () => {
                           ))}
                         </select>
                         <button
+                          type="button"
                           onClick={() => handleAddEntry(type)}
                           className="bg-[#D22779] text-white p-2 rounded"
                           disabled={
@@ -1137,7 +1224,7 @@ const CreateInspection = () => {
                       </div>
                     )}
 
-                    {selectedQuestionType === "checklist" && inspectionId && (
+                    {selectedQuestionType === "checklist" && (
                       <div className="grid grid-cols-5 p-2 gap-2 mt-4 border-y items-center">
                         <select
                           className="border-left p-2 border rounded col-span-3"
@@ -1154,13 +1241,11 @@ const CreateInspection = () => {
                           }}
                         >
                           <option value="">Choose a checklist question</option>
-                          {isChecklistQuestions.map((question, index) => (
+                          {savedQuestions[type]?.map((question, index) => (
                             <option
                               key={index}
                               value={question}
-                              disabled={selectedChecklistQuestions.includes(
-                                question
-                              )}
+                              disabled={filteredQuestions.includes(question)}
                             >
                               {question}
                             </option>
@@ -1185,6 +1270,7 @@ const CreateInspection = () => {
                         </select>
                         <div className="col-span-1">
                           <button
+                            type="button"
                             onClick={() => handleAddEntry(type)}
                             className="bg-[#D22779] text-white p-2 rounded"
                             disabled={
