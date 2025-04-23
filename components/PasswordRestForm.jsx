@@ -17,17 +17,16 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { toast } from "sonner";
-import { confirmPasswordReset, verifyPasswordResetCode } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { createClient } from "@/lib/supabase/client";
 
 const PasswordResetForm = () => {
   return (
     <Suspense fallback={<p>Loading...</p>}>
-      {" "}
       <ResetForm />
     </Suspense>
   );
 };
+
 
 const ResetForm = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -35,7 +34,9 @@ const ResetForm = () => {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const oobCode = searchParams.get('oobCode');
+  const accessToken = searchParams.get('access_token') || 
+                searchParams.get('token') || searchParams.get('code') || 
+                searchParams.get('supabase-token');
 
   const formSchema = z
     .object({
@@ -56,32 +57,43 @@ const ResetForm = () => {
   });
 
   useEffect(() => {
-    if (oobCode) {
-      verifyPasswordResetCode(auth, oobCode)
-        .then(() => toast.info('Please enter your new password.'))
-        .catch(() => toast.error('Invalid or expired reset link.'));
-    } else {
-      toast.error('Reset code is missing.');
+    console.log("access_token", accessToken);
+    if (typeof window !== "undefined" && !accessToken) {
+      // Give time for searchParams to load
+      setTimeout(() => {
+        if (!searchParams.get("access_token")) {
+          toast.error("Invalid or missing reset token.");
+        }
+      }, 300); // or use a better conditional flag
     }
-  }, [oobCode]);
+  }, []);
+  
 
   const handleSubmit = async (data) => {
     setLoading(true);
-    const oobCode = searchParams.get("oobCode");
-
-    if (!oobCode) {
-      toast.error("Invalid or missing reset code. Please try again.");
+    
+    if (!accessToken) {
+      toast.error("Invalid or missing reset token. Please try again.");
       setLoading(false);
       return;
     }
 
     try {
-      await confirmPasswordReset(auth, oobCode, data.password);
+      const supabase = createClient();
+      const { error } = await supabase.auth.updateUser({
+        password: data.password
+      });
+      
+
+      if (error) {
+        throw error;
+      }
+
       toast.success("Password reset successfully. You can now log in.");
-      router.push("/login");
+      router.replace("/login");
     } catch (error) {
       console.error("Error resetting password:", error);
-      toast.error("Failed to reset password. Please try again later.");
+      toast.error(error.message || "Failed to reset password. Please try again later.");
     } finally {
       setLoading(false);
     }

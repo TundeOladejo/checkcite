@@ -1,17 +1,46 @@
-import { NextResponse } from 'next/server';
+import { createServerClient } from '@supabase/ssr'
+import { NextResponse } from 'next/server'
 
 export async function middleware(req) {
-  const { pathname } = req.nextUrl;
-  const token = req.cookies.get('next-auth.session-token'); // Check the correct cookie
+  const res = NextResponse.next()
 
-  const protectedRoutes = ['/dashboard', '/inspections', '/locations', '/facilities', '/users'];
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    {
+      cookies: {
+        get(name) {
+          return req.cookies.get(name)?.value
+        },
+        set(name, value, options) {
+          res.cookies.set({ name, value, ...options })
+        },
+        remove(name, options) {
+          res.cookies.set({ name, value: '', ...options })
+        },
+      },
+    }
+  )
 
-  const isProtectedRoute = protectedRoutes.some((route) => pathname.startsWith(route));
+  const {
+    data: { session },
+  } = await supabase.auth.getSession()
 
-  // Redirect if the route is protected and no token is present
-  if (isProtectedRoute && !token) {
-    return NextResponse.redirect(new URL('/login', req.url));
+  const protectedRoutes = [
+    '/dashboard/:path*',
+    '/inspections/:path*',
+    '/locations/:path*',
+    '/facilities/:path*',
+    '/users/:path*',
+  ]
+
+  const isProtectedRoute = protectedRoutes.some(route =>
+    req.nextUrl.pathname.startsWith(route)
+  )
+
+  if (isProtectedRoute && !session) {
+    return NextResponse.redirect(new URL('/login', req.url))
   }
 
-  return NextResponse.next();
+  return res
 }

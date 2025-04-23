@@ -1,6 +1,6 @@
 import nodemailer from "nodemailer";
 import { NextResponse } from "next/server";
-import { db } from "@/lib/firebaseAdmin"; // Import the Firestore instance from the Firebase Admin SDK
+import { createServerClient } from "@supabase/ssr";
 
 const transporter = nodemailer.createTransport({
   host: process.env.MAIL_HOST,
@@ -88,6 +88,18 @@ async function sendOtpToEmail(email, otp) {
 }
 
 export async function POST(req) {
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    {
+      cookies: {
+        get: (name) => req.cookies.get(name)?.value,
+        set: () => {},
+        remove: () => {},
+      },
+    }
+  );
+
   try {
     const { email, otp } = await req.json();
 
@@ -98,32 +110,27 @@ export async function POST(req) {
       );
     }
 
-    // Send the OTP to the user's email
     await sendOtpToEmail(email, otp);
 
-    // Store the OTP in Firestore with an expiration time of 10 minutes
-    const expirationTime = new Date();
-    expirationTime.setMinutes(expirationTime.getMinutes() + 10);
+    const expiresAt = new Date();
+    expiresAt.setMinutes(expiresAt.getMinutes() + 10);
 
-    // Check if the document for this email already exists
-    const otpDocRef = db.collection("otps").doc(email);
-    const doc = await otpDocRef.get();
+    // Upsert OTP (insert or update)
+    const { error } = await supabase
+      .from("Otp")
+      .upsert([
+        {
+          email,
+          otp,
+          expiresAt: expiresAt.toISOString(),
+          createdAt: new Date().toISOString(),
+        },
+      ])
+      .eq("email", email); // Ensure email match for update
 
-    if (!doc.exists) {
-      // If the document doesn't exist, create and set it
-      await otpDocRef.set({
-        email,
-        otp,
-        expiresAt: expirationTime,
-        createdAt: new Date(),
-      });
-    } else {
-      // Update the OTP if the document already exists
-      await otpDocRef.update({
-        otp,
-        expiresAt: expirationTime,
-        updatedAt: new Date(),
-      });
+    if (error) {
+      console.error("Supabase error storing OTP:", error);
+      return NextResponse.json({ error: "Failed to store OTP." }, { status: 500 });
     }
 
     return NextResponse.json(

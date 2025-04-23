@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -16,12 +15,11 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { auth } from "@/lib/firebase";
-import { sendPasswordResetEmail } from 'firebase/auth';
+import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 
 const ForgotPasswordForm = () => {
-  const [loading, setLoading] = useState(false); // Loading state
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
 
   const formSchema = z.object({
@@ -39,15 +37,22 @@ const ForgotPasswordForm = () => {
   });
 
   const handleResetPassword = async (data) => {
+    setLoading(true);
     try {
-      await sendPasswordResetEmail(auth, data.email, {
-        url: `${window.location.origin}/password-reset`,
+      const supabase = createClient();
+      const { error } = await supabase.auth.resetPasswordForEmail(data.email, {
+        redirectTo: `${window.location.origin}/password-reset`,
       });
-      toast.success('Password reset email sent.');
+
+      if (error) throw error;
+
+      toast.success('Password reset email sent. Check your inbox!');
       router.push("/login");
     } catch (err) {
-      console.log("error", err);
-      toast.error('Failed to send reset email. Please check the email address.');
+      console.error("Error sending reset email:", err);
+      toast.error(err.message || 'Failed to send reset email. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -84,7 +89,6 @@ const ForgotPasswordForm = () => {
               )}
             />
 
-            {/* Button with loading state */}
             <Button
               className="w-full mt-4 bg-[#D22779] flex justify-center items-center"
               size="xl"

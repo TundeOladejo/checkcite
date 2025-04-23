@@ -1,0 +1,285 @@
+// schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id              String   @id
+  category        String
+  organizationId  String
+  value           String
+  status          String
+  inspectionCount Int
+  description     String
+  categoryStatus  String
+}
+
+model CompletedInspection {
+  id              String   @id
+  savedNotes      Json
+  incidentComments Json
+  inspectionId    String
+  answers         Json
+  notes           Json
+  images          Json
+  flaggedIssues   Json
+  score           Int
+  category        String
+  comment         String
+  serialNumber    String
+  type            String
+  completedAt     DateTime
+  status          String
+  organizationId  String
+}
+
+model DviCompletedInspection {
+  id              String   @id
+  incidentComments Json
+  inspectionId    String
+  answers         Json
+  notes           Json
+  savedNotes      Json
+  images          Json
+  flaggedIssues   Json
+  score           Int
+  category        String
+  comment         String
+  serialNumber    String
+  type            Json
+  completedAt     DateTime
+  status          String
+  organizationId  String
+}
+
+model DviAccess {
+  id         String @id
+  itemId     String
+  hasDvi     Boolean
+  dviAddedAt DateTime
+}
+
+model DviCategory {
+  id              String @id
+  category        String
+  description     String
+  categoryStatus  String
+  organizationId  String
+  value           String
+  inspectionCount Int
+}
+
+model DviInspection {
+  id             String @id
+  handlers       Json
+  activeUsers    Json
+  location       Json
+  type           Json
+  assignee       Json
+  schedule       String
+  category       String
+  status         String
+  createdAt      DateTime
+  serialNumber   String
+  entries        Json
+  organizationId String
+}
+
+model DviIssue {
+  id               String @id
+  comment          Json
+  location         Json
+  type             Json
+  status           String
+  serialNumber     String
+  dueDate          DateTime?
+  inspectionId     String
+  flaggedAt        DateTime
+  createdAt        DateTime
+  issueHandler     String
+  flaggedIssues    Json
+  organizationId   String
+  category         String
+  isReassigned     String
+  inspectionAssignee Json
+}
+
+model DviQuestion {
+  id             String @id
+  text           String
+  type           String
+  answerType     String
+  createdAt      DateTime
+}
+
+model DviType {
+  id             String @id
+  typeName       String
+  organizationId String
+  value          String
+}
+
+model Escalation {
+  id             String @id
+  facility       Json
+  target         Json
+  reminder       Json
+  categoryData   Json
+}
+
+model Facility {
+  id             String @id
+  facilityName   String
+  type           String
+  location       String
+  status         String
+  organizationId String
+}
+
+model FacilityType {
+  id             String @id
+  typeName       String
+  organizationId String
+  value          String
+}
+
+model Inspection {
+  id             String @id
+  activeUsers    Json?
+  facility       Json
+  type           String
+  assignee       Json
+  schedule       String
+  category       String
+  createdAt      DateTime
+  serialNumber   String
+  entries        Json
+  handlers       Json?
+  organizationId String
+  status         String
+}
+
+model Invite {
+  id             String @id
+  email          String
+  role           String
+  userId         String
+  organizationId String
+  organizationName String?
+  createdAt      DateTime
+  facilities     Json?
+  facility        String?
+}
+
+model Issue {
+  id             String @id
+  comment        Json
+  facility       Json
+  type           String
+  status         String
+  serialNumber   String
+  dueDate        DateTime?
+  inspectionId   String
+  flaggedAt      DateTime
+  createdAt      DateTime
+  issueHandler   String?
+  flaggedIssues  Json
+  organizationId String
+  category       String
+  isReassigned   String
+  inspectionAssignee Json?
+}
+
+model Location {
+  id             String @id
+  country        String
+  state          String
+  address        String
+  organizationId String
+}
+
+model Organization {
+  id             String @id
+  organizationId String
+  organizationName String
+  email          String
+  role           String
+  createdAt      DateTime
+  userId         String?
+  itemId         String?
+  dviAddedAt     DateTime?
+  hasDvi         Boolean?
+  dviRemovedAt   DateTime?
+}
+
+model Otp {
+  id        String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email     String
+  otp       String
+  expiresAt DateTime
+  createdAt DateTime
+}
+
+model Permission {
+  id             String @id
+  userPermissions Json
+}
+
+model ReportedIncident {
+  id             String @id
+  images         Json
+  facility       Json
+  type           String
+  status         String
+  serialNumber   String
+  inspectionId   String
+  reportedAt     DateTime
+  createdAt      DateTime
+  comment        String
+  organizationId String
+  reportee       String
+  fixImages      Json?
+  fixStatus      String?
+  resolvedAt     Json?
+}
+
+model SavedCustomQuestion {
+  id             String @id
+  question       String
+  type           String
+  category       String
+  answerType     String
+  organizationId String
+  createdAt      DateTime
+  updatedAt      DateTime
+}
+
+model TourGuide {
+  id            String @id
+  tourCompleted Boolean
+}
+
+model Vehicle {
+  id               String @id
+  make             String
+  model            String
+  year             String
+  gearBox          String
+  engineHorsePower String
+  bodyType         String
+  bodyColor        String
+  mileage          String
+  wheelBase        String?
+  condition        String
+  chasis           String
+  driveWheel       String?
+  location         String?
+  organizationId   String
+  createdAt        String
+  vehicleIdentificationNumber String
+}
