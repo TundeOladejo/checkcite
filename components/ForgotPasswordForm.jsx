@@ -40,17 +40,58 @@ const ForgotPasswordForm = () => {
     setLoading(true);
     try {
       const supabase = createClient();
-      const { error } = await supabase.auth.resetPasswordForEmail(data.email, {
+      
+      // Add client-side email validation
+      if (!data.email.includes('@')) {
+        throw new Error('Please enter a valid email address');
+      }
+
+      // Show immediate feedback
+      toast.info('Sending reset link...', {
+        duration: 5000,
+        description: 'Please wait while we process your request'
+      });
+
+      const { error, data: response } = await supabase.auth.resetPasswordForEmail(data.email, {
         redirectTo: `${window.location.origin}/password-reset`,
+        // Add these options for better email delivery
+        emailRedirectTo: `${window.location.origin}/password-reset`,
+        captchaToken: null, // Add if using captcha
       });
 
       if (error) throw error;
 
-      toast.success('Password reset email sent. Check your inbox!');
-      router.push("/login");
+      // Immediate success feedback
+      toast.success('Password reset email sent!', {
+        description: 'Check your inbox (and spam folder) for the reset link',
+        duration: 10000,
+        action: {
+          label: 'Go to Login',
+          onClick: () => router.push("/login"),
+        },
+      });
+
+      // Track email sending time
+      const sendTime = new Date();
+      console.log(`Reset email sent at: ${sendTime.toISOString()}`);
+
     } catch (err) {
       console.error("Error sending reset email:", err);
-      toast.error(err.message || 'Failed to send reset email. Please try again.');
+      
+      // More specific error messages
+      let errorMessage = 'Failed to send reset email. Please try again.';
+      if (err.message.includes('rate limit')) {
+        errorMessage = 'Too many requests. Please wait before trying again.';
+      } else if (err.message.includes('email')) {
+        errorMessage = 'Invalid email address. Please check and try again.';
+      }
+      
+      toast.error(errorMessage, {
+        action: {
+          label: 'Try Again',
+          onClick: () => form.reset(),
+        },
+      });
     } finally {
       setLoading(false);
     }
@@ -82,6 +123,7 @@ const ForgotPasswordForm = () => {
                       type="email"
                       placeholder="you@example.com"
                       {...field}
+                      autoComplete="email"
                     />
                   </FormControl>
                   <FormMessage />

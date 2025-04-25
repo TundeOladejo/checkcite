@@ -27,7 +27,6 @@ const PasswordResetForm = () => {
   );
 };
 
-
 const ResetForm = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -57,17 +56,11 @@ const ResetForm = () => {
   });
 
   useEffect(() => {
-    console.log("access_token", accessToken);
-    if (typeof window !== "undefined" && !accessToken) {
-      // Give time for searchParams to load
-      setTimeout(() => {
-        if (!searchParams.get("access_token")) {
-          toast.error("Invalid or missing reset token.");
-        }
-      }, 300); // or use a better conditional flag
+    if (!accessToken) {
+      toast.error("Invalid or missing reset token. Please request a new password reset link.");
+      router.replace("/forgot-password");
     }
-  }, []);
-  
+  }, [accessToken, router]);
 
   const handleSubmit = async (data) => {
     setLoading(true);
@@ -80,10 +73,13 @@ const ResetForm = () => {
 
     try {
       const supabase = createClient();
+      
+      // Use the proper method for password reset with token
       const { error } = await supabase.auth.updateUser({
         password: data.password
+      }, {
+        accessToken: accessToken
       });
-      
 
       if (error) {
         throw error;
