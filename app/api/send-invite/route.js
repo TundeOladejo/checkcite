@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
-import admin from "firebase-admin";
-import { db } from "@/lib/firebaseAdmin";
+import { createClient } from '@supabase/supabase-js';
 
-const auth = admin.auth();
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY
+);
 
 export async function POST(req) {
   try {
@@ -12,22 +14,36 @@ export async function POST(req) {
 
     const password = generatePassword();
 
-    // Create the user in Firebase Authentication
+
     const userRecord = await auth.createUser({
       email: email,
       password: password,
+      options: {
+        data: {
+          role: role,
+          organization_id: organizationId,
+          facilities: facilities,
+        }
+      }
     });
 
-    // Save the invite details to Firestore
-    await db.collection("invites").add({
-      email: email,
-      role: role,
-      facilities: facilities,
-      userId: userRecord.uid,
-      organizationId: organizationId,
-      organizationName: organizationName,
-      createdAt: new Date(),
-    });
+    if (authError) throw authError;
+
+    // Save the invite details to Supabase database
+    const { data: inviteData, error: inviteError } = await supabase
+      .from('invites')
+      .insert({
+        email: email,
+        role: role,
+        facilities: facilities,
+        user_id: authData.user.id,
+        organization_id: organizationId,
+        organization_name: organizationName,
+        created_at: new Date().toISOString(),
+      })
+      .select();
+
+    if (inviteError) throw inviteError;
 
     // Send the invitation email with the password
     const transporter = nodemailer.createTransport({
@@ -61,7 +77,7 @@ export async function POST(req) {
                           email.split("@")[0]
                         }</strong>,
                 </p>
-                <p style="margin: 0px; font-size: 16px;">You’ve been added to CheckCITE as a/an <strong>${
+                <p style="margin: 0px; font-size: 16px;">You've been added to CheckCITE as a/an <strong>${
                   body.role
                 } for ${organizationName}</strong>. Accept your invitation to unlock access and begin collaborating!</p>
             </div>
@@ -131,7 +147,7 @@ export async function POST(req) {
   } catch (error) {
     console.error("Error:", error);
     return NextResponse.json(
-      { error: "Error creating user or sending email" },
+      { error: error.message || "Error creating user or sending email" },
       { status: 500 }
     );
   }
