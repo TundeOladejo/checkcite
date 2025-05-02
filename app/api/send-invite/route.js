@@ -1,47 +1,56 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
-import { createClient } from '@supabase/supabase-js';
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-);
+import { createServerClient } from "@supabase/ssr";
 
 export async function POST(req) {
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    {
+      cookies: {
+        get: (name) => req.cookies.get(name)?.value,
+        set: () => {},
+        remove: () => {},
+      },
+    }
+  );
   try {
     const body = await req.json();
     const { email, role, facilities, organizationId, organizationName } = body;
 
+    // Generate password
     const password = generatePassword();
 
-
-    const userRecord = await auth.createUser({
-      email: email,
-      password: password,
-      options: {
-        data: {
-          role: role,
-          organization_id: organizationId,
-          facilities: facilities,
-        }
-      }
-    });
-
+    // 1. Create Auth user
+    const { data: authData, error: authError } =
+      await supabase.auth.admin.createUser({
+        email,
+        password,
+        user_metadata: { role, organization_id: organizationId, facilities },
+        email_confirm: true,
+      });
     if (authError) throw authError;
 
-    // Save the invite details to Supabase database
+    // 2. Create invite record (using RPC)
+    // Replace the RPC call with this:
+    // 2. Create invite record
     const { data: inviteData, error: inviteError } = await supabase
-      .from('invites')
+      .from("Invite")
       .insert({
-        email: email,
-        role: role,
-        facilities: facilities,
-        user_id: authData.user.id,
-        organization_id: organizationId,
-        organization_name: organizationName,
-        created_at: new Date().toISOString(),
+        email,
+        facilities,
+        organizationId: organizationId,
+        organizationName: organizationName,
+        role,
+        userId: authData.user.id,
+        createdAt: new Date().toISOString(),
       })
-      .select();
+      .select(); // Add .select() to get the inserted data back
+
+    if (inviteError) {
+      console.error("Invite Error Details:", inviteError);
+      throw inviteError;
+    }
 
     if (inviteError) throw inviteError;
 
@@ -141,13 +150,21 @@ export async function POST(req) {
     await transporter.sendMail(mailOptions);
 
     return NextResponse.json(
-      { message: "User created, invite saved, and email sent successfully" },
+      { message: "Invitation sent successfully" },
       { status: 200 }
     );
   } catch (error) {
-    console.error("Error:", error);
+    console.error("Endpoint Error:", {
+      message: error.message,
+      stack: error.stack,
+      details: error.details || "No additional details",
+    });
+
     return NextResponse.json(
-      { error: error.message || "Error creating user or sending email" },
+      {
+        error: "Failed to process invitation",
+        details: error.message,
+      },
       { status: 500 }
     );
   }
@@ -163,4 +180,3 @@ function generatePassword() {
   }
   return password;
 }
-

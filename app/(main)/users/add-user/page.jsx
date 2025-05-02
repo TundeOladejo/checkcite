@@ -124,7 +124,6 @@ const Page = () => {
 
   const handleSubmit = async () => {
     const isValid = validateInvites();
-  
     setLoading(true);
   
     if (isValid) {
@@ -141,8 +140,8 @@ const Page = () => {
           const password = Math.random().toString(36).slice(-8);
   
           // Retrieve the organizationId from localStorage
-          const data = localStorage.getItem("userData");
-          const userData = JSON.parse(data);
+      const data = localStorage.getItem("userData");
+      const userData = JSON.parse(data);
           const organizationId = userData.organizationId;
           const organizationName = userData.organizationName;
           if (!organizationId) {
@@ -168,23 +167,23 @@ const Page = () => {
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              email: invite.email,
+          email: invite.email,
               password: password,
-              role: invite.role,
-              facilities: facilityDetails,
+          role: invite.role,
+          facilities: facilityDetails,
               organizationId: organizationId,
               organizationName: organizationName,
-            }),
-          });
-        }
+        }),
+      });
+      }
   
         toast.success("Invites saved and emails sent successfully!");
         setLoading(true);
-        router.push("/users");
-      } catch (error) {
+      router.push("/users");
+    } catch (error) {
         console.error("Error saving invites or sending emails:", error);
         toast.error("Error saving invites or sending emails");
-      } finally {
+    } finally {
         setLoading(false);
       }
     } else {
@@ -192,6 +191,7 @@ const Page = () => {
       setLoading(false);
     }
   };
+  
   
   useEffect(() => {
     const loadData = async () => {
