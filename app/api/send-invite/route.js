@@ -26,7 +26,7 @@ export async function POST(req) {
       await supabase.auth.admin.createUser({
         email,
         password,
-        user_metadata: { role, organization_id: organizationId, facilities },
+        user_metadata: { role, organizationId: organizationId, facilities },
         email_confirm: true,
       });
     if (authError) throw authError;
