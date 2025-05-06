@@ -1,6 +1,9 @@
 "use client";
 import { useState, useEffect } from "react";
 import ExportReport from "@/components/dashboard-comps/ExportReport";
+import { HiFilter } from "react-icons/hi";
+import { IoCloseCircleSharp } from "react-icons/io5";
+import { PiExportFill } from "react-icons/pi";
 
 import {
   Pie,
@@ -8,7 +11,9 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   XAxis,
+  YAxis,
   Legend,
   Line,
   LineChart,
@@ -103,6 +108,14 @@ const Page = () => {
     from: null,
     to: null,
   });
+  const [activePanel, setActivePanel] = useState(null);
+  const [showFilters, setShowFilters] = useState(false);
+
+  const toggleFilters = () =>
+    setActivePanel(activePanel === "filters" ? null : "filters");
+  const toggleExport = () =>
+    setActivePanel(activePanel === "export" ? null : "export");
+  const closePanel = () => setActivePanel(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -405,13 +418,24 @@ const Page = () => {
   const barChartConfig = {
     fail: {
       label: "Fail",
-      color: "#F2F2F2",
+      color: "#F9C4D2",
     },
     pass: {
       label: "Pass",
       color: "#D22779",
     },
   };
+
+  const COLORS = [
+    "#0088FE",
+    "#00C49F",
+    "#FFBB28",
+    "#FF8042",
+    "#A4DE6C",
+    "#D0ED57",
+    "#8884D8",
+    "#82CA9D",
+  ];
 
   const scoreChartData = barChartData;
   const issuesChartData = lineChartData;
@@ -498,28 +522,181 @@ const Page = () => {
   return (
     <section className="grid gap-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="md:col-span-2">
-          <p className="text-xl font-semibold leading-6 text-gray-900">
+        <div className="md:col-span-1">
+          <p className="text-3xl font-semibold leading-6 text-gray-900">
             Dashboard
-          </p>
-          <p className="mt-1 truncate text-sm md:text-md leading-5 text-gray-500">
-            Monitor inspection results, issue resolutions, and track operational
-            health at a glance
           </p>
         </div>
 
-        <ExportReport combinedData={combinedData}
+        <div className="md:col-span-2">
+          <div className="flex items-center gap-2 md:justify-end">
+            {/* <ExportReport
+              combinedData={combinedData}
+              issues={issues}
+              mappedFacilities={mappedFacilities}
+              mappedFacilityTypes={mappedFacilityTypes}
+              mappedLocation={mappedLocation}
+              overallQualityScore={overallQualityScore}
+            /> */}
+
+            <Button
+              variant="outline"
+              className="flex gap-2 text-[#3B525E] text-sm rounded-lg"
+              onClick={toggleExport}
+            >
+              <span className="flex gap-2 justify-center items-center">
+                <PiExportFill className="size-6 text-[#D22779]" />{" "}
+                <span>Export Data</span>
+              </span>
+            </Button>
+
+            <Button
+              variant="outline"
+              className="flex gap-2 text-[#3B525E] rounded-lg text-sm"
+              onClick={toggleFilters}
+            >
+              <span className="flex gap-2 justify-center items-center">
+                <HiFilter className="size-6 text-[#D22779]" />{" "}
+                <span>Filter</span>
+              </span>
+            </Button>
+
+            <Select
+              value={activePeriod}
+              onValueChange={handlePeriodChange}
+              defaultValue="monthly"
+            >
+              <SelectTrigger className="flex w-auto h-9 bg-[#D22779] border-none text-white text-sm">
+                <SelectValue placeholder="Select period" />
+              </SelectTrigger>
+              <SelectContent className="text-sm">
+                <SelectItem value="daily">Today</SelectItem>
+                <SelectItem value="weekly">This Week</SelectItem>
+                <SelectItem value="monthly">This Month</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </div>
+
+      {activePanel === "export" && (
+        <ExportReport
+          combinedData={combinedData}
           issues={issues}
           mappedFacilities={mappedFacilities}
           mappedFacilityTypes={mappedFacilityTypes}
-          mappedLocation={mappedLocation} overallQualityScore={overallQualityScore} />
+          mappedLocation={mappedLocation}
+          overallQualityScore={overallQualityScore}
+          closePanel={closePanel}
+        />
+      )}
 
-      </div>
+      {activePanel === "filters" && (
+        <div>
+          <p className="font-semibold text-lg">Filter</p>
 
-      <div className="border rounded-md">
+          <div className="flex flex-wrap gap-2 mt-4 items-center">
+            {/* Facility Filter */}
+            <div>
+              <Select
+                value={selectedFacility}
+                onValueChange={handleFacilityChange}
+              >
+                <SelectTrigger className="w-full bg-white">
+                  <SelectValue placeholder="All Facilities" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectLabel>Facility</SelectLabel>
+                    {mappedFacilities.map((facility, index) => (
+                      <SelectItem value={facility.value} key={index}>
+                        {facility.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Facility Type Filter */}
+            <div>
+              <Select
+                value={selectedFacilityType}
+                onValueChange={handleFacilityTypeChange}
+              >
+                <SelectTrigger className="w-full bg-white">
+                  <SelectValue placeholder="Select Facility Type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectLabel>Facility Type</SelectLabel>
+                    {mappedFacilityTypes.map((type, index) => (
+                      <SelectItem value={type.value} key={index}>
+                        {type.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Location Filter */}
+            <div>
+              <Select
+                value={selectedLocation}
+                onValueChange={handleLocationChange}
+              >
+                <SelectTrigger className="w-full bg-white">
+                  <SelectValue placeholder="Select Location" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectLabel>Location</SelectLabel>
+                    {mappedLocation.map((location, index) => (
+                      <SelectItem value={location.value} key={index}>
+                        {location.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Date Range Picker */}
+            <div>
+              <DateRangePicker
+                value={selectedDateRange}
+                onDateRangeChange={handleDateRangeChange}
+              />
+            </div>
+
+            {/* Reset Button */}
+            <div className="md:col-span-1 md:mt-0">
+              <button
+                className="bg-[#0063B2] h-12 text-white py-2 px-4 rounded w-full"
+                onClick={handleReset}
+              >
+                Clear Filter
+              </button>
+            </div>
+
+            {/* Close Filter */}
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-12 w-12"
+              onClick={closePanel}
+            >
+              <IoCloseCircleSharp className="size-6 text-[#D22779]" />
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div className="border rounded-xl bg-white">
         <div className="grid mt-8 px-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 justify-between">
-            <div className="grid col-span-1">
+          <div className="grid grid-cols-1 gap-4 justify-between">
+            <div className="grid">
               <p className="text-xl font-semibold leading-6 text-gray-900">
                 Facility performance
               </p>
@@ -528,59 +705,22 @@ const Page = () => {
                 types.
               </p>
             </div>
-            <div className="grid col-span-1 gap-4">
-              <div className="flex gap-2 md:justify-end">
-                <Button
-                  variant={activePeriod === "daily" ? "secondary" : "outline"}
-                  className={`text-sm ${
-                    activePeriod === "daily"
-                      ? "bg-[#D22779] text-white hover:text-[#D22779]"
-                      : ""
-                  }`}
-                  onClick={() => handlePeriodChange("daily")}
-                >
-                  Today
-                </Button>
-                <Button
-                  variant={activePeriod === "weekly" ? "secondary" : "outline"}
-                  className={`text-sm ${
-                    activePeriod === "weekly"
-                      ? "bg-[#D22779] text-white hover:text-[#D22779]"
-                      : ""
-                  }`}
-                  onClick={() => handlePeriodChange("weekly")}
-                >
-                  This Week
-                </Button>
-                <Button
-                  variant={activePeriod === "monthly" ? "secondary" : "outline"}
-                  className={`text-sm ${
-                    activePeriod === "monthly"
-                      ? "bg-[#D22779] text-white hover:text-[#D22779]"
-                      : ""
-                  }`}
-                  onClick={() => handlePeriodChange("monthly")}
-                >
-                  This Month
-                </Button>
-              </div>
-            </div>
           </div>
         </div>
 
-        <div className="my-10">
+        <div className="my-4">
           <div className="border-y text-center">
             <p className="p-4 px-6 capitalize">Overall Quality Score</p>
-            <div className="flex justify-center font-bold text-5xl pb-4">
+            <div className="flex justify-center font-bold text-6xl pb-4 gap-2">
               {overallQualityScore}%{" "}
               <span>
                 <Badge
                   className={`${
                     parseFloat(overallQualityScore) >
                     parseFloat(previousOverallQualityScore)
-                      ? "bg-[#F0FBF4] text-[#01B348]" // Green
-                      : "bg-[#FFEBEB] text-[#FF0000]" // Red
-                  }`}
+                      ? "bg-[#E0F6E9] text-[#01B348]" // Green
+                      : "bg-[#F9E5E5] text-[#D22727]" // Red
+                  } py-1 font-normal shadow-none`}
                 >
                   {parseFloat(overallQualityScore) >
                   parseFloat(previousOverallQualityScore) ? (
@@ -594,11 +734,13 @@ const Page = () => {
             </div>
           </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 mt-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5">
           {facilityTypes.map((facilityType, index) => (
             <div
               className={`${index > 0 ? "border-l" : ""} ${
-                index === facilityTypes.length - 1 ? "border-l" : ""
+                index === facilityTypes.length - 1 && index > 0
+                  ? "border-l"
+                  : ""
               }`}
               key={index}
             >
@@ -615,85 +757,8 @@ const Page = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-2 mt-4 items-center">
-        {/* Facility Filter */}
-        <div>
-          <Select value={selectedFacility} onValueChange={handleFacilityChange}>
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="All Facilities" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectLabel>Facility</SelectLabel>
-                {mappedFacilities.map((facility, index) => (
-                  <SelectItem value={facility.value} key={index}>
-                    {facility.name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Facility Type Filter */}
-        <div>
-          <Select
-            value={selectedFacilityType}
-            onValueChange={handleFacilityTypeChange}
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="Select Facility Type" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectLabel>Facility Type</SelectLabel>
-                {mappedFacilityTypes.map((type, index) => (
-                  <SelectItem value={type.value} key={index}>
-                    {type.name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Location Filter */}
-        <div>
-          <Select value={selectedLocation} onValueChange={handleLocationChange}>
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="Select Location" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectLabel>Location</SelectLabel>
-                {mappedLocation.map((location, index) => (
-                  <SelectItem value={location.value} key={index}>
-                    {location.name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Date Range Picker */}
-        <div>
-          <DateRangePicker value={selectedDateRange} onDateRangeChange={handleDateRangeChange} />
-        </div>
-
-        {/* Reset Button */}
-        <div className="md:col-span-1 mt-4 md:mt-0">
-          <button
-            className="bg-red-500 text-white font-bold py-2 px-4 rounded w-full"
-            onClick={handleReset}
-          >
-            Reset
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mt-4">
-        <div className="col-span-2 border rounded-lg">
+      <div className="grid grid-cols-1 md:grid-cols-5 md:gap-4 mt-4">
+        <div className="col-span-2 border rounded-lg bg-white">
           <div className="border-b p-4 mb-4">
             <p className="font-bold text-xl">Issue Overview</p>
             <p className="text-sm">
@@ -705,31 +770,42 @@ const Page = () => {
             <Card className="flex flex-col shadow-none border-none rounded-none">
               <CardHeader className="items-center pb-0"></CardHeader>
               <CardContent className="flex-1 pb-0">
-                <ChartContainer
-                  config={pieChartConfig}
-                  className="mx-auto aspect-square max-h-[250px]"
-                >
-                  <PieChart id="pie-chart" width={500} height={500}>
+                <ChartContainer config={pieChartConfig}>
+                  <BarChart
+                    id="bar-chart"
+                    layout="vertical"
+                    data={pieChartData}
+                    margin={{ left: 20 }}
+                  >
+                    <CartesianGrid horizontal={true} vertical={false} />
+                    <XAxis type="number" />
+                    <YAxis
+                      type="category"
+                      dataKey="label"
+                      width={50}
+                      tickLine={false}
+                      axisLine={false}
+                    />
                     <ChartTooltip
-                      cursor={false}
+                      cursor={{ fill: "rgba(0, 0, 0, 0.1)" }}
                       content={<ChartTooltipContent hideLabel />}
                     />
-                    <Pie
-                      data={pieChartData}
-                      innerRadius={30}
-                      dataKey="value"
-                      nameKey="label"
-                      paddingAngle={5}
-                      label
-                    />
                     <Legend />
-                  </PieChart>
+                    <Bar dataKey="value" nameKey="label" radius={[4, 4, 4, 4]}>
+                      {pieChartData.map((entry, index) => (
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={COLORS[index % COLORS.length]}
+                        />
+                      ))}
+                    </Bar>
+                  </BarChart>
                 </ChartContainer>
               </CardContent>
             </Card>
           </div>
         </div>
-        <div className="col-span-3 border rounded-lg">
+        <div className="col-span-3 border rounded-lg bg-white">
           <div className="border-b p-4 mb-4">
             <p className="font-bold text-xl">Inspection Performance</p>
             <p className="text-sm">
@@ -748,7 +824,7 @@ const Page = () => {
                       tickLine={false}
                       tickMargin={10}
                       axisLine={false}
-                      tickFormatter={(value) => value.slice(0, 3)}
+                      tickFormatter={(value) => value.slice(0, 40)}
                     />
                     <ChartTooltip
                       cursor={false}
@@ -765,8 +841,8 @@ const Page = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mt-4">
-        <div className="col-span-2 border rounded-lg">
+      <div className="grid grid-cols-1 md:grid-cols-5 md:gap-4 mt-4">
+        <div className="col-span-2 border rounded-lg bg-white">
           <div className="border-b p-4 mb-4">
             <p className="font-bold text-xl">Issue Status</p>
             <p className="text-sm">Compare resolved vs pending issues.</p>
@@ -819,7 +895,7 @@ const Page = () => {
           </div>
         </div>
 
-        <div className="col-span-3 rounded-lg">
+        <div className="col-span-3 rounded-lg bg-white">
           <div className="border rounded-t-lg p-4 mb-4">
             <p className="font-bold text-xl">Issue Resolution</p>
             <p className="text-sm">
@@ -846,7 +922,7 @@ const Page = () => {
         </div>
       </div>
 
-      <div className="grid w-full grid-cols-1 border pt-4 rounded-lg mt-4 overflow-auto">
+      <div className="grid w-full grid-cols-1 border pt-4 rounded-lg mt-4 overflow-auto bg-white">
         <div className="flex justify-between mb-4 px-4">
           <div className="">
             <p className="font-bold text-xl">Inspections summary</p>

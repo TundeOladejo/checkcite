@@ -8,6 +8,12 @@ import { useEffect, useState } from "react";
 import CustomIcons from "@/components/CustomIcons";
 import { Button } from "@/components/ui/button";
 import { CircleHelp } from "lucide-react";
+import { HiClipboardCheck } from "react-icons/hi";
+import { BsFillGrid1X2Fill, BsExclamationOctagonFill } from "react-icons/bs";
+import { FaCarOn, FaLocationDot, FaFileCircleExclamation } from "react-icons/fa6";
+import { FaWarehouse } from "react-icons/fa";
+import { BiSolidCategoryAlt } from "react-icons/bi";
+import { HiUsers } from "react-icons/hi2";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,55 +27,55 @@ import { query, collection, where, getDocs } from "firebase/firestore";
 const navLinks = [
   {
     label: "Dashboard",
-    icon: <CustomIcons name="dashboard" />,
+    icon: <BsFillGrid1X2Fill className="size-4 text-[#D22779]" />,
     href: "/dashboard",
     id: "",
   },
   {
     label: "Inspections",
-    icon: <CustomIcons name="inspections" />,
+    icon: <HiClipboardCheck className="size-4 text-[#D22779]" />,
     href: "/inspections",
     id: "tour2-step2",
   },
   {
     label: "Facilities",
-    icon: <CustomIcons name="facilityIcon" />,
+    icon: <FaWarehouse className="size-4 text-[#D22779]" />,
     href: "/facilities",
     id: "tour1-step7",
   },
   {
     label: "DVI",
-    icon: <CustomIcons name="facilityIcon" />,
+    icon: <FaCarOn className="size-4 text-[#D22779]" />,
     href: "/dvi",
     id: "",
   },
   {
     label: "Locations",
-    icon: <CustomIcons name="locationIcon" />,
+    icon: <FaLocationDot className="size-4 text-[#D22779]" />,
     href: "/locations",
     id: "tour1-step5",
   },
   {
     label: "Categories",
-    icon: <CustomIcons name="locationIcon" />,
+    icon: <BiSolidCategoryAlt className="size-4 text-[#D22779]" />,
     href: "/categories",
     id: "",
   },
   {
     label: "Issues",
-    icon: <CustomIcons name="issues" />,
+    icon: <BsExclamationOctagonFill className="size-4 text-[#D22779]" />,
     href: "/issues",
     id: "tour1-step9",
   },
   {
     label: "Incidents",
-    icon: <CustomIcons name="issues" />,
+    icon: <FaFileCircleExclamation className="size-4 text-[#D22779]" />,
     href: "/incidents",
     id: "tour3-step7",
   },
   {
     label: "Users",
-    icon: <CustomIcons name="usersIcon" />,
+    icon: <HiUsers className="size-4 text-[#D22779]" />,
     href: "/users",
     id: "tour1-step2",
   },
@@ -209,8 +215,8 @@ export default function Layout({ params, children }) {
               Main Menu
             </p>
             <nav className="px-2 text-sm font-medium lg:px-4 flex-1 overflow-auto">
-              <div className="flex flex-col justify-between h-full py-4">
-                <div className="grid gap-2">
+              <div className="flex flex-col justify-between h-full pb-4">
+                <div className="grid gap-1">
                   {filteredNavLinks.map((item, index) => (
                     <Link
                       id={item.id}
@@ -218,12 +224,16 @@ export default function Layout({ params, children }) {
                       href={item.href}
                       className={`${
                         pathname.startsWith(item.href)
-                          ? "text-[#D22779] bg-[#FCF2F7] rounded-lg font-bold border border-[#D22779]"
+                          ? "text-white rounded-lg font-bold border bg-[#D22779] border-none"
                           : "hover:bg-slate-100 hover:rounded"
-                      } py-3 px-6 flex items-center gap-4 capitalize font-normal transition-all hoverable-link text-[#4E5D6C]`}
+                      } py-2 px-6 flex items-center gap-4 capitalize font-normal transition-all hoverable-link text-[#4E5D6C]`}
                     >
-                      {item.icon}
-                      <span className="text-[#333333]">{item.label}</span>
+                      <span className={`${
+                        pathname.startsWith(item.href)
+                          ?" bg-white": "bg-[#FCF2F7]"} p-2 rounded-xl`}>{item.icon}</span>
+                      <span className={`${
+                        pathname.startsWith(item.href)
+                          ? "text-white font-semibold" : "text-[#333333]"} text-base`}>{item.label}</span>
                     </Link>
                   ))}
                 </div>
@@ -264,7 +274,7 @@ export default function Layout({ params, children }) {
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-auto">
+        <div className="flex-1 overflow-auto bg-[#F8F9FA]">
           <main className="container mx-auto flex-grow">
             <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
               {children}

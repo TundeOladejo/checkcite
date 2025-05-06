@@ -18,6 +18,8 @@ import UsersComboBox from "@/components/UsersComboBox";
 import convertTimestampToISO from "@/utils/formatTimeStamp";
 import getUniqueObjectsWithCount from "@/utils/getUniquefacilities";
 import { fetchAssignees } from "@/lib/fetchAssignees";
+import { PiExportFill } from "react-icons/pi";
+import { IoCloseCircleSharp } from "react-icons/io5";
 
 const ExportReport = ({
   combinedData,
@@ -26,6 +28,7 @@ const ExportReport = ({
   mappedFacilityTypes,
   mappedLocation,
   overallQualityScore,
+  closePanel,
 }) => {
   const [exporting, setExporting] = useState(false);
   const [exportReady, setExportReady] = useState(false);
@@ -53,11 +56,10 @@ const ExportReport = ({
     }
 
     // Dynamically import html2pdf
-    import('html2pdf.js').then((module) => {
+    import("html2pdf.js").then((module) => {
       setHtml2pdf(() => module.default);
     });
   }, []);
-
 
   // Handle filter changes
   const handleFacilityChange = (values) => {
@@ -101,27 +103,30 @@ const ExportReport = ({
   // Check if there is data to export
   const checkDataAvailability = () => {
     if (selectedReportTypes.length === 0) return false;
-    console.log("selectedFacilities", selectedFacilities)
-    console.log("selectedFacilityTypes", selectedFacilityTypes)
-    console.log("selectedDateRange", selectedDateRange)
+    console.log("selectedFacilities", selectedFacilities);
+    console.log("selectedFacilityTypes", selectedFacilityTypes);
+    console.log("selectedDateRange", selectedDateRange);
 
     switch (selectedReportTypes[0]) {
       case "Inspection Report":
         return combinedData.some((inspection) => {
-          const matchesFacility = selectedFacilities.length > 0
-            ? selectedFacilities.includes(inspection.facility?.value)
-            : true;
-          const matchesFacilityType = selectedFacilityTypes.length > 0
-            ? selectedFacilityTypes.includes(inspection.type)
-            : true;
-          const matchesLocation = selectedLocations.length > 0
-            ? selectedLocations.includes(inspection.address)
-            : true;
+          const matchesFacility =
+            selectedFacilities.length > 0
+              ? selectedFacilities.includes(inspection.facility?.value)
+              : true;
+          const matchesFacilityType =
+            selectedFacilityTypes.length > 0
+              ? selectedFacilityTypes.includes(inspection.type)
+              : true;
+          const matchesLocation =
+            selectedLocations.length > 0
+              ? selectedLocations.includes(inspection.address)
+              : true;
           const matchesDateRange =
             selectedDateRange.from && selectedDateRange.to
               ? new Date(inspection.schedule) >=
-              new Date(selectedDateRange.from) &&
-              new Date(inspection.schedule) <= new Date(selectedDateRange.to)
+                  new Date(selectedDateRange.from) &&
+                new Date(inspection.schedule) <= new Date(selectedDateRange.to)
               : true;
 
           return (
@@ -134,21 +139,24 @@ const ExportReport = ({
 
       case "Issue Report":
         return issues.some((issue) => {
-          const matchesFacility = selectedFacilities.length > 0
-            ? selectedFacilities.includes(issue.facility?.value)
-            : true;
-          const matchesFacilityType = selectedFacilityTypes.length > 0
-            ? selectedFacilityTypes.includes(issue.type)
-            : true;
-          const matchesLocation = selectedLocations.length > 0
-            ? selectedLocations.includes(issue.address)
-            : true;
+          const matchesFacility =
+            selectedFacilities.length > 0
+              ? selectedFacilities.includes(issue.facility?.value)
+              : true;
+          const matchesFacilityType =
+            selectedFacilityTypes.length > 0
+              ? selectedFacilityTypes.includes(issue.type)
+              : true;
+          const matchesLocation =
+            selectedLocations.length > 0
+              ? selectedLocations.includes(issue.address)
+              : true;
           const matchesDateRange =
             selectedDateRange.from && selectedDateRange.to && issue.createdAt
               ? new Date(issue.createdAt.seconds * 1000) >=
-              new Date(selectedDateRange.from) &&
-              new Date(issue.createdAt.seconds * 1000) <=
-              new Date(selectedDateRange.to)
+                  new Date(selectedDateRange.from) &&
+                new Date(issue.createdAt.seconds * 1000) <=
+                  new Date(selectedDateRange.to)
               : true;
 
           return (
@@ -161,20 +169,23 @@ const ExportReport = ({
 
       case "Maintenance Report":
         return combinedData.some((maintenance) => {
-          const matchesFacility = selectedFacilities.length > 0
-            ? selectedFacilities.includes(maintenance.facility?.value)
-            : true;
-          const matchesFacilityType = selectedFacilityTypes.length > 0
-            ? selectedFacilityTypes.includes(maintenance.type)
-            : true;
-          const matchesLocation = selectedLocations.length > 0
-            ? selectedLocations.includes(maintenance.location?.id)
-            : true;
+          const matchesFacility =
+            selectedFacilities.length > 0
+              ? selectedFacilities.includes(maintenance.facility?.value)
+              : true;
+          const matchesFacilityType =
+            selectedFacilityTypes.length > 0
+              ? selectedFacilityTypes.includes(maintenance.type)
+              : true;
+          const matchesLocation =
+            selectedLocations.length > 0
+              ? selectedLocations.includes(maintenance.location?.id)
+              : true;
           const matchesDateRange =
             selectedDateRange.from && selectedDateRange.to
               ? new Date(maintenance.date) >=
-              new Date(selectedDateRange.from) &&
-              new Date(maintenance.date) <= new Date(selectedDateRange.to)
+                  new Date(selectedDateRange.from) &&
+                new Date(maintenance.date) <= new Date(selectedDateRange.to)
               : true;
 
           return (
@@ -213,20 +224,23 @@ const ExportReport = ({
     if (selectedReportTypes.includes("Inspection Report")) {
       reportData.inspectionReport = combinedData
         .filter((inspection) => {
-          const matchesFacility = selectedFacilities.length > 0
-            ? selectedFacilities.includes(inspection.facility?.value)
-            : true;
-          const matchesFacilityType = selectedFacilityTypes.length > 0
-            ? selectedFacilityTypes.includes(inspection.type)
-            : true;
-          const matchesLocation = selectedLocations.length > 0
-            ? selectedLocations.includes(inspection.location?.id)
-            : true;
+          const matchesFacility =
+            selectedFacilities.length > 0
+              ? selectedFacilities.includes(inspection.facility?.value)
+              : true;
+          const matchesFacilityType =
+            selectedFacilityTypes.length > 0
+              ? selectedFacilityTypes.includes(inspection.type)
+              : true;
+          const matchesLocation =
+            selectedLocations.length > 0
+              ? selectedLocations.includes(inspection.location?.id)
+              : true;
           const matchesDateRange =
             selectedDateRange.from && selectedDateRange.to
               ? new Date(inspection.schedule) >=
-              new Date(selectedDateRange.from) &&
-              new Date(inspection.schedule) <= new Date(selectedDateRange.to)
+                  new Date(selectedDateRange.from) &&
+                new Date(inspection.schedule) <= new Date(selectedDateRange.to)
               : true;
 
           return (
@@ -250,21 +264,24 @@ const ExportReport = ({
       console.log("Issues", issues);
       reportData.issueReport = issues
         .filter((issue) => {
-          const matchesFacility = selectedFacilities.length > 0
-            ? selectedFacilities.includes(issue.facility?.value)
-            : true;
-          const matchesFacilityType = selectedFacilityTypes.length > 0
-            ? selectedFacilityTypes.includes(issue.type)
-            : true;
-          const matchesLocation = selectedLocations.length > 0
-            ? selectedLocations.includes(issue.location?.id)
-            : true;
+          const matchesFacility =
+            selectedFacilities.length > 0
+              ? selectedFacilities.includes(issue.facility?.value)
+              : true;
+          const matchesFacilityType =
+            selectedFacilityTypes.length > 0
+              ? selectedFacilityTypes.includes(issue.type)
+              : true;
+          const matchesLocation =
+            selectedLocations.length > 0
+              ? selectedLocations.includes(issue.location?.id)
+              : true;
           const matchesDateRange =
             selectedDateRange.from && selectedDateRange.to && issue.createdAt
               ? new Date(issue.createdAt.seconds * 1000) >=
-              new Date(selectedDateRange.from) &&
-              new Date(issue.createdAt.seconds * 1000) <=
-              new Date(selectedDateRange.to)
+                  new Date(selectedDateRange.from) &&
+                new Date(issue.createdAt.seconds * 1000) <=
+                  new Date(selectedDateRange.to)
               : true;
 
           return (
@@ -283,7 +300,8 @@ const ExportReport = ({
           description: issue.description || "N/A",
           issueId: issue.serialNumber,
           questions: issue.flaggedIssues, // Array of questions
-          issueHandler: handlerMap.get(issue.issueHandler) || issue.issueHandler,
+          issueHandler:
+            handlerMap.get(issue.issueHandler) || issue.issueHandler,
           issueInspector: "N/A", // Add logic to fetch inspector if available
           notes: issue.comment || [], // Array of notes
           image: issue.image || null,
@@ -293,20 +311,23 @@ const ExportReport = ({
     if (selectedReportTypes.includes("Maintenance Report")) {
       reportData.maintenanceReport = combinedData
         .filter((maintenance) => {
-          const matchesFacility = selectedFacilities.length > 0
-            ? selectedFacilities.includes(maintenance.facility?.value)
-            : true;
-          const matchesFacilityType = selectedFacilityTypes.length > 0
-            ? selectedFacilityTypes.includes(maintenance.type)
-            : true;
-          const matchesLocation = selectedLocations.length > 0
-            ? selectedLocations.includes(maintenance.location?.id)
-            : true;
+          const matchesFacility =
+            selectedFacilities.length > 0
+              ? selectedFacilities.includes(maintenance.facility?.value)
+              : true;
+          const matchesFacilityType =
+            selectedFacilityTypes.length > 0
+              ? selectedFacilityTypes.includes(maintenance.type)
+              : true;
+          const matchesLocation =
+            selectedLocations.length > 0
+              ? selectedLocations.includes(maintenance.location?.id)
+              : true;
           const matchesDateRange =
             selectedDateRange.from && selectedDateRange.to
               ? new Date(maintenance.date) >=
-              new Date(selectedDateRange.from) &&
-              new Date(maintenance.date) <= new Date(selectedDateRange.to)
+                  new Date(selectedDateRange.from) &&
+                new Date(maintenance.date) <= new Date(selectedDateRange.to)
               : true;
 
           return (
@@ -336,21 +357,37 @@ const ExportReport = ({
     // const storedUserData = localStorage.getItem("userData");
     const parsedData = userData;
     const dateOfExport = getExportDate();
-    const filteredPendingIssues = reportData.issueReport.filter((issue) => issue.status === "pending");
-    const filteredClosedIssues = reportData.issueReport.filter((issue) => issue.status === "resolved");
+    const filteredPendingIssues = reportData.issueReport.filter(
+      (issue) => issue.status === "pending"
+    );
+    const filteredClosedIssues = reportData.issueReport.filter(
+      (issue) => issue.status === "resolved"
+    );
     const pendingIssues = filteredPendingIssues.length || 0;
     const closedIssues = filteredClosedIssues.length || 0;
-    const facilitiesInspected = getUniqueObjectsWithCount(reportData.inspectionReport, 'facility');
-    const allIsuesOverview = getUniqueObjectsWithCount(reportData.issueReport, 'facility');
-    const pendingIssuesOverview = getUniqueObjectsWithCount(filteredPendingIssues, 'facility');
-    const closedIssuesOverview = getUniqueObjectsWithCount(filteredClosedIssues, 'facility');
+    const facilitiesInspected = getUniqueObjectsWithCount(
+      reportData.inspectionReport,
+      "facility"
+    );
+    const allIsuesOverview = getUniqueObjectsWithCount(
+      reportData.issueReport,
+      "facility"
+    );
+    const pendingIssuesOverview = getUniqueObjectsWithCount(
+      filteredPendingIssues,
+      "facility"
+    );
+    const closedIssuesOverview = getUniqueObjectsWithCount(
+      filteredClosedIssues,
+      "facility"
+    );
 
     console.log("Facilities Inspected", facilitiesInspected);
 
     // Create a container element for the report
-    const reportContainer = document.createElement('div');
-    reportContainer.id = 'report-container';
-    reportContainer.className = 'px-4'; // Add Tailwind CSS classes for styling
+    const reportContainer = document.createElement("div");
+    reportContainer.id = "report-container";
+    reportContainer.className = "px-4"; // Add Tailwind CSS classes for styling
 
     // Add a cover page
     reportContainer.innerHTML = `
@@ -360,7 +397,9 @@ const ExportReport = ({
       <h2 class="text-8xl font-bold mt-16 mb-8">Inspection Report</h2><br>
       <p class="text-xl mt-8 capitalize"> <span class="font-bold">For:</span> ${selectedFacilityTypes}</p>
       <p class="text-xl mt-2">${dateOfExport}</p>
-      <p class="text-4xl font-bold mt-40 capitalize">${parsedData.email.split("@")[0]}</p>
+      <p class="text-4xl font-bold mt-40 capitalize">${
+        parsedData.email.split("@")[0]
+      }</p>
       <p class="text-xl text-gray-600 capitalize">${parsedData.role}</p>
     </div>
   `;
@@ -369,35 +408,51 @@ const ExportReport = ({
     reportContainer.innerHTML += `
       <div style="page-break-before: always;" class="mt-2">
         <h3 class="text-4xl font-bold text-center uppercase mb-8">Report Overview</h3>
-         ${reportData.inspectionReport.length > 0 ? `<div class="grid grid-cols-4 gap-8 mt-4">
+         ${
+           reportData.inspectionReport.length > 0
+             ? `<div class="grid grid-cols-4 gap-8 mt-4">
           <div class="col-span-1">
             <p class="pb-4 font-bold text-lg">All Inspections</p>
-            <p class="flex h-20 justify-center items-start border border-sky-500 rounded-lg text-bold text-4xl">${reportData.inspectionReport.length}</p>
+            <p class="flex h-20 justify-center items-start border border-sky-500 rounded-lg text-bold text-4xl">${
+              reportData.inspectionReport.length
+            }</p>
           </div>
           <div class="col-span-3">
             <p class="font-bold text-lg">Facilities Inspected</p>
-            ${facilitiesInspected.map((facility) => `
+            ${facilitiesInspected
+              .map(
+                (facility) => `
               <p>
               <span>${facility.facility}</span> :
               <span>${facility.noOfInspections}</span>
             </p>
-            `).join('')}
+            `
+              )
+              .join("")}
           </div>
-        </div>` : ""}
+        </div>`
+             : ""
+         }
 
         <div class="grid grid-cols-4 gap-8 mt-4">
           <div class="col-span-1">
             <p class="pb-4 font-bold text-lg">All Issues</p>
-            <p class="flex h-20 justify-center items-start border border-purple-500 rounded-lg text-bold text-4xl">${reportData.issueReport.length}</p>
+            <p class="flex h-20 justify-center items-start border border-purple-500 rounded-lg text-bold text-4xl">${
+              reportData.issueReport.length
+            }</p>
           </div>
           <div class="col-span-3">
             <p class="font-bold text-lg">Issues Overview</p>
-            ${allIsuesOverview.map((facility) => `
+            ${allIsuesOverview
+              .map(
+                (facility) => `
               <p>
               <span>${facility.facility}</span> :
               <span>${facility.noOfInspections}</span>
             </p>
-            `).join('')}
+            `
+              )
+              .join("")}
           </div>
         </div>
         <div class="grid grid-cols-4 gap-8 mt-4">
@@ -407,12 +462,16 @@ const ExportReport = ({
           </div>
           <div class="col-span-3">
             <p class="font-bold text-lg">Issues Overview</p>
-            ${pendingIssuesOverview.map((facility) => `
+            ${pendingIssuesOverview
+              .map(
+                (facility) => `
               <p>
               <span>${facility.facility}</span> :
               <span>${facility.noOfInspections}</span>
             </p>
-            `).join('')}
+            `
+              )
+              .join("")}
           </div>
         </div>
         <div class="grid grid-cols-4 gap-8 mt-4">
@@ -422,12 +481,16 @@ const ExportReport = ({
           </div>
           <div class="col-span-3">
             <p class="font-bold text-lg">Issues Overview</p>
-            ${closedIssuesOverview.map((facility) => `
+            ${closedIssuesOverview
+              .map(
+                (facility) => `
               <p>
               <span>${facility.facility}</span> :
               <span>${facility.noOfInspections}</span>
             </p>
-            `).join('')}
+            `
+              )
+              .join("")}
           </div>
         </div>
       </div>
@@ -441,64 +504,104 @@ const ExportReport = ({
         <div class="grid grid-cols-4 gap-8 mt-4">
           <div class="cols-span-1">
             <p class="pb-4 font-bold text-lg">Pending Issues</p>
-            <p class="flex h-20 justify-center items-start border border-red-500 rounded-lg text-bold text-4xl">${reportData.issueReport.length}</p>
+            <p class="flex h-20 justify-center items-start border border-red-500 rounded-lg text-bold text-4xl">${
+              reportData.issueReport.length
+            }</p>
           </div>
           <div class="cols-span-3">
             <p class="font-bold text-lg">Issues Overview</p>
-             ${pendingIssuesOverview.map((facility) => `
+             ${pendingIssuesOverview
+               .map(
+                 (facility) => `
               <p>
               <span>${facility.facility}</span> :
               <span>${facility.noOfInspections}</span>
             </p>
-            `).join('')}
+            `
+               )
+               .join("")}
           </div>
         </div>
-        ${reportData.issueReport.map((issue, index) => `
+        ${reportData.issueReport
+          .map(
+            (issue, index) => `
           <div class="mt-4">
             <p class="text-lg font-bold">${issue.facility}</p>
             <p><strong>Serial Number:</strong> ${issue.issueId}</p>
-            <p><strong>Inspected By:</strong> ${issue.issueInspector.split("@")[0]}</p>
+            <p><strong>Inspected By:</strong> ${
+              issue.issueInspector.split("@")[0]
+            }</p>
             <p><strong>Handled By:</strong> ${issue.issueHandler}</p>
             <p>${convertTimestampToISO(issue.date)}</p>
             <p class="capitalize">${issue.type}</p>
-            ${issue.questions ? `
+            ${
+              issue.questions
+                ? `
               <div class="mt-2">
                 <p class="font-bold">Questions:</p>
                 <ul class="list-disc pl-5">
-                  ${issue.questions.map((question) => `
+                  ${issue.questions
+                    .map(
+                      (question) => `
                     <li>${question}</li>
-                  `).join('')}
+                  `
+                    )
+                    .join("")}
                 </ul>
               </div>
-            ` : ''}
-            ${issue.notes ? `
+            `
+                : ""
+            }
+            ${
+              issue.notes
+                ? `
               <div class="mt-2">
                 <p class="font-bold">Notes:</p>
                 <ul class="list-disc pl-5">
-                  ${issue.notes.map((note) => `
+                  ${issue.notes
+                    .map(
+                      (note) => `
                     <li>${note}</li>
-                  `).join('')}
+                  `
+                    )
+                    .join("")}
                 </ul>
               </div>
-            ` : ''}
+            `
+                : ""
+            }
 
-             ${issue.images ? `
+             ${
+               issue.images
+                 ? `
               <div class="mt-2">
                 <p class="font-bold">Images:</p>
                 <ul class="list-disc pl-5">
-                  ${issue.images.map((image) => `
+                  ${issue.images
+                    .map(
+                      (image) => `
                     <img
                       src={${image}}
                       alt={Preview ${image}}
                       className="max-w-[150px] max-h-[80px] object-cover rounded-md"
                     />
-                  `).join('')}
+                  `
+                    )
+                    .join("")}
                 </ul>
               </div>
-            ` : ''}
+            `
+                 : ""
+             }
           </div>
-          ${index < reportData.inspectionReport.length - 1 ? '<hr class="my-4">' : ''}
-        `).join('')}
+          ${
+            index < reportData.inspectionReport.length - 1
+              ? '<hr class="my-4">'
+              : ""
+          }
+        `
+          )
+          .join("")}
       </div>
     `;
     }
@@ -551,10 +654,10 @@ const ExportReport = ({
       .from(reportContainer)
       .set({
         margin: [10, 10, 10, 10], // Margins: top, right, bottom, left
-        filename: 'report.pdf',
-        pagebreak: { mode: 'avoid-all' }, // Avoid unnecessary page breaks
+        filename: "report.pdf",
+        pagebreak: { mode: "avoid-all" }, // Avoid unnecessary page breaks
         html2canvas: { scale: 2 }, // Improve resolution
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, // PDF format
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }, // PDF format
       })
       .save()
       .then(() => {
@@ -619,140 +722,133 @@ const ExportReport = ({
   };
 
   return (
-    <div className="flex justify-between md:justify-end gap-4">
-      <div className="flex justify-between md:justify-end gap-4">
-        {/* Dialog for Export Options */}
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button
-              variant="outline"
-              className="flex gap-2 border-[#D22779] text-[#D22779] rounded-lg"
-            >
-              <CustomIcons name="settings" />
-              <span className="flex gap-2 justify-center">
-                <CustomIcons name="download" /> <span>Export Data</span>
-              </span>
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
+    <div className="w-full">
+      {/* <DialogHeader>
               <DialogTitle>Export Options</DialogTitle>
               <DialogDescription>
                 Select a report type and export format to generate your report.
               </DialogDescription>
-            </DialogHeader>
+            </DialogHeader> */}
 
-            {exporting && (
-              <div className="mt-4 w-full">
-                <Progress value={exportProgress} className="h-2" />
-                <p className="text-sm text-muted-foreground mt-2">
-                  Exporting... {exportProgress}%
-                </p>
-              </div>
-            )}
+      {exporting && (
+        <div className="mt-4 w-full">
+          <Progress value={exportProgress} className="h-2" />
+          <p className="text-sm text-muted-foreground mt-2">
+            Exporting... {exportProgress}%
+          </p>
+        </div>
+      )}
 
-            {exportReady && (
-              <div className="mt-4 text-green-600">
-                <p>Export is ready for download.</p>
-              </div>
-            )}
+      {exportReady && (
+        <div className="mt-4 text-green-600">
+          <p>Export is ready for download.</p>
+        </div>
+      )}
 
-            {exportError && (
-              <div className="mt-4 text-red-600">
-                <p>{exportError}</p>
-              </div>
-            )}
+      {exportError && (
+        <div className="mt-4 text-red-600">
+          <p>{exportError}</p>
+        </div>
+      )}
 
-            <div className="grid grid-cols-2 gap-2 mt-4 items-center">
-              {/* Facility Filter */}
-              <div>
-                <label className="block text-sm font-medium mb-2">Facilities</label>
-                <UsersComboBox
-                  comboBoxData={mappedFacilities.map((facility) => ({
-                    name: facility.name,
-                    value: facility.value,
-                  }))}
-                  value={selectedFacilities}
-                  onSelect={handleFacilityChange}
-                  multiple
-                />
-              </div>
+      <p className="font-semibold text-lg">Export</p>
 
-              {/* Facility Type Filter */}
-              <div>
-                <label className="block text-sm font-medium mb-2">Facility Types</label>
-                <UsersComboBox
-                  comboBoxData={mappedFacilityTypes.map((type) => ({
-                    name: type.name,
-                    value: type.value,
-                  }))}
-                  value={selectedFacilityTypes}
-                  onSelect={handleFacilityTypeChange}
-                  multiple
-                />
-              </div>
+      <div className="flex flex-wrap w-full gap-2 mt-4 items-end">
+        {/* Facility Filter */}
+        <div>
+          <label className="block text-sm font-medium mb-2">Facilities</label>
+          <UsersComboBox
+            comboBoxData={mappedFacilities.map((facility) => ({
+              name: facility.name,
+              value: facility.value,
+            }))}
+            value={selectedFacilities}
+            onSelect={handleFacilityChange}
+            multiple
+          />
+        </div>
 
-              {/* Date Range Picker */}
-              <div className="col-span-2 md:col-span-1">
-                <label className="block text-sm font-medium mb-2">Date Range</label>
-                <DateRangePicker value={selectedDateRange} onDateRangeChange={handleDateRangeChange} />
-              </div>
-            </div>
+        {/* Facility Type Filter */}
+        <div>
+          <label className="block text-sm font-medium mb-2">
+            Facility Types
+          </label>
+          <UsersComboBox
+            comboBoxData={mappedFacilityTypes.map((type) => ({
+              name: type.name,
+              value: type.value,
+            }))}
+            value={selectedFacilityTypes}
+            onSelect={handleFacilityTypeChange}
+            multiple
+          />
+        </div>
 
-            {/* Report Type Selection */}
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">Report Types</label>
-                <UsersComboBox
-                  comboBoxData={[
-                    { name: "Inspection Report", value: "Inspection Report" },
-                    { name: "Issue Report", value: "Issue Report" },
-                    // { name: "Maintenance Report", value: "Maintenance Report" },
-                  ]}
-                  value={selectedReportTypes}
-                  onSelect={handleReportTypeChange}
-                  multiple
-                />
-              </div>
+        {/* Date Range Picker */}
+        <div className="">
+          <label className="block text-sm font-medium mb-2">Date Range</label>
+          <DateRangePicker
+            value={selectedDateRange}
+            onDateRangeChange={handleDateRangeChange}
+          />
+        </div>
 
-              {/* Export Format Selection */}
-              <div>
-                <label className="block text-sm font-medium mb-2">Export Format</label>
-                <UsersComboBox
-                  comboBoxData={[
-                    { name: "PDF", value: "PDF" },
-                    // { name: "Excel", value: "Excel" },
-                    // { name: "CSV", value: "CSV" },
-                  ]}
-                  value={selectedExportFormat}
-                  onSelect={setSelectedExportFormat}
-                />
-              </div>
-            </div>
+        {/* Report Type Selection */}
+        <div>
+          <label className="block text-sm font-medium mb-2">Report Types</label>
+          <UsersComboBox
+            comboBoxData={[
+              { name: "Inspection Report", value: "Inspection Report" },
+              { name: "Issue Report", value: "Issue Report" },
+              // { name: "Maintenance Report", value: "Maintenance Report" },
+            ]}
+            value={selectedReportTypes}
+            onSelect={handleReportTypeChange}
+            multiple
+          />
+        </div>
 
-            <DialogFooter>
-              <div className="flex justify-between w-full">
-                <button
-                  className="bg-red-500 text-white font-bold py-2 px-4 rounded"
-                  onClick={handleReset}
-                >
-                  Reset
-                </button>
+        {/* Export Format Selection */}
+        <div>
+          <label className="block text-sm font-medium mb-2">
+            Export Format
+          </label>
+          <UsersComboBox
+            comboBoxData={[
+              { name: "PDF", value: "PDF" },
+              // { name: "Excel", value: "Excel" },
+              // { name: "CSV", value: "CSV" },
+            ]}
+            value={selectedExportFormat}
+            onSelect={setSelectedExportFormat}
+          />
+        </div>
 
-                <Button
-                  variant="outline"
-                  className="border-[#D22779] text-[#D22779] rounded-lg"
-                  onClick={handleExport}
-                  disabled={exporting || selectedReportTypes.length === 0}
-                >
-                  <span className="flex gap-2 justify-center">
-                    <CustomIcons name="download" /> <span>Download</span>
-                  </span>
-                </Button>
-              </div>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <Button
+          variant="outline"
+          className="border-[#D22779] h-12 text-[#D22779] rounded-lg"
+          onClick={handleExport}
+          disabled={exporting || selectedReportTypes.length === 0}
+        >
+          Download
+        </Button>
+
+        <button
+          className="bg-[#0063B2] h-12 text-white py-2 px-4 rounded"
+          onClick={handleReset}
+        >
+          Clear Fields
+        </button>
+
+        {/* Close Filter */}
+        <Button
+          variant="outline"
+          size="icon"
+          className="h-12 w-12"
+          onClick={closePanel}
+        >
+          <IoCloseCircleSharp className="size-6 text-[#D22779]" />
+        </Button>
       </div>
     </div>
   );
