@@ -110,6 +110,63 @@ const Page = () => {
   });
   const [activePanel, setActivePanel] = useState(null);
   const [showFilters, setShowFilters] = useState(false);
+  const [filters, setFilters] = useState({
+    facility: "",
+    facilityType: "",
+    location: "",
+    dateRange: { from: null, to: null },
+    period: "monthly",
+  });
+
+  const applyFilters = (data) => {
+    if (!data) return [];
+
+    return data.filter((item) => {
+      // Facility filter
+      if (filters.facility && item.facility?.id !== filters.facility) {
+        return false;
+      }
+
+      // Facility type filter
+      if (
+        filters.facilityType &&
+        item.facility?.type !== filters.facilityType
+      ) {
+        return false;
+      }
+
+      // Location filter
+      if (filters.location && item.facility?.location !== filters.location) {
+        return false;
+      }
+
+      // Date range filter - handle multiple possible date fields
+      if (filters.dateRange.from && filters.dateRange.to) {
+        const dateFields = ["date", "createdAt", "completedAt", "schedule"];
+        let itemDate;
+
+        // Find the first valid date field
+        for (const field of dateFields) {
+          if (item[field]) {
+            itemDate = new Date(item[field]);
+            break;
+          }
+        }
+
+        if (!itemDate) return false; // Skip if no date found
+
+        const fromDate = new Date(filters.dateRange.from);
+        const toDate = new Date(filters.dateRange.to);
+        toDate.setHours(23, 59, 59, 999); // Include entire end day
+
+        if (itemDate < fromDate || itemDate > toDate) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  };
 
   const toggleFilters = () =>
     setActivePanel(activePanel === "filters" ? null : "filters");
@@ -118,24 +175,87 @@ const Page = () => {
   const closePanel = () => setActivePanel(null);
 
   useEffect(() => {
-    const fetchData = async () => {
+    const fetchAllData = async () => {
       try {
-        const {
-          facilityTypeAverages,
-          overallQualityScore,
-          previousOverallQualityScore,
-          percentageChange,
-        } = await fetchInspectionStats(activePeriod);
-        setFacilityTypes(facilityTypeAverages);
-        setOverallQualityScore(overallQualityScore);
-        setPreviousOverallQualityScore(previousOverallQualityScore);
-        setPercentageChange(percentageChange);
+        setLoading(true);
+
+        // Create filters object from current state
+        const currentFilters = {
+          facility: selectedFacility,
+          facilityType: selectedFacilityType,
+          location: selectedLocation,
+          dateRange: selectedDateRange,
+          period: activePeriod,
+        };
+
+        // Fetch all data in parallel
+        const [
+          inspectionStats,
+          issueCounts,
+          scores,
+          issuesByStatus,
+          facilitiesData,
+          facilityTypesData,
+          locationsData,
+        ] = await Promise.all([
+          fetchInspectionStats(currentFilters.period),
+          fetchIssueCounts(currentFilters),
+          fetchScores(currentFilters),
+          fetchIssuesByStatus(currentFilters),
+          fetchFacilities(),
+          fetchFacilityTypes(),
+          fetchLocations(),
+        ]);
+
+        // Update state with all fetched data
+        setFacilityTypes(inspectionStats.facilityTypeAverages);
+        setOverallQualityScore(inspectionStats.overallQualityScore);
+        setPreviousOverallQualityScore(
+          inspectionStats.previousOverallQualityScore
+        );
+        setPercentageChange(inspectionStats.percentageChange);
+        setPieChartData(issueCounts);
+        setBarChartData(scores);
+        setLineChartData(issuesByStatus);
+        setFacilities(facilitiesData);
+        setFacilityTypeOptions(facilityTypesData);
+        setLocations(locationsData);
       } catch (error) {
-        console.error("Error fetching facility stats:", error);
+        console.error("Error fetching dashboard data:", error);
+        toast.error("Failed to load dashboard data");
+      } finally {
+        setLoading(false);
       }
     };
-    fetchData();
-  }, [activePeriod]);
+
+    fetchAllData();
+  }, [
+    activePeriod,
+    selectedFacility,
+    selectedFacilityType,
+    selectedLocation,
+    selectedDateRange,
+  ]);
+
+  // useEffect(() => {
+  //   const fetchData = async () => {
+  //     try {
+  //       const {
+  //         facilityTypeAverages,
+  //         overallQualityScore,
+  //         previousOverallQualityScore,
+  //         percentageChange,
+  //       } = await fetchInspectionStats(activePeriod);
+  //       setFacilityTypes(facilityTypeAverages);
+  //       setOverallQualityScore(overallQualityScore);
+  //       setPreviousOverallQualityScore(previousOverallQualityScore);
+  //       setPercentageChange(percentageChange);
+  //     } catch (error) {
+  //       console.error("Error fetching facility stats:", error);
+  //     }
+  //   };
+  //   fetchData();
+  // }, [activePeriod]);
 
   // useEffect(() => {
   //   // Dynamically import NextStep only on client side
@@ -191,18 +311,22 @@ const Page = () => {
   // Handle filter changes
   const handleFacilityChange = (value) => {
     setSelectedFacility(value);
+    setFilters((prev) => ({ ...prev, facility: value }));
   };
 
   const handleFacilityTypeChange = (value) => {
     setSelectedFacilityType(value);
+    setFilters((prev) => ({ ...prev, facilityType: value }));
   };
 
   const handleLocationChange = (value) => {
     setSelectedLocation(value);
+    setFilters((prev) => ({ ...prev, location: value }));
   };
 
   const handleDateRangeChange = (range) => {
     setSelectedDateRange(range);
+    setFilters((prev) => ({ ...prev, dateRange: range }));
   };
 
   const handlePeriodChange = async (period) => {
@@ -443,10 +567,19 @@ const Page = () => {
   const combinedData = inspections.map((inspection) => {
     const scoreData = inspectionScores.find(
       (score) => score.inspectionId === inspection.id
-    ); // Match score with inspection
+    );
+    const facility = facilities.find(
+      (facility) => facility.facilityName === inspection.facility.name
+    );
     return {
       ...inspection,
-      score: scoreData ? scoreData.score : "N/A", // Use N/A if score not found
+      score: scoreData ? scoreData.score : "N/A",
+      facility: {
+        id: facility ? facility.id : "", // Make sure this matches your filter
+        name: facility ? facility.facilityName : "", // Or whatever field contains the name
+        type: facility ? facility.type : "", // Make sure this exists
+        location: facility ? facility.location : "" // Make sure this exists
+      }
     };
   });
 
@@ -461,6 +594,13 @@ const Page = () => {
     setSelectedFacilityType("");
     setSelectedLocation("");
     setSelectedDateRange({ from: null, to: null });
+    setFilters({
+      facility: "",
+      facilityType: "",
+      location: "",
+      dateRange: { from: null, to: null },
+      period: "monthly",
+    })
   };
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
@@ -503,22 +643,34 @@ const Page = () => {
   };
 
   const filteredData = {
-    inspections: combinedData.filter(
+    inspections: applyFilters(combinedData).filter(
       (inspection) =>
         inspection.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
         inspection.name?.name
           ?.toLowerCase()
-          .includes(searchTerm.toLowerCase()) || // Assuming name is nested
+          .includes(searchTerm.toLowerCase()) ||
         inspection.assignee?.name
           ?.toLowerCase()
-          .includes(searchTerm.toLowerCase()) || // Check assignee name
+          .includes(searchTerm.toLowerCase()) ||
         inspection.facility?.name
           ?.toLowerCase()
-          .includes(searchTerm.toLowerCase()) || // Check facility name
+          .includes(searchTerm.toLowerCase()) ||
         inspection.status?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         inspection.schedule?.toLowerCase().includes(searchTerm.toLowerCase())
     ),
+    issues: applyFilters(issues).filter(
+      (issue) =>
+        issue.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        issue.facility?.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        issue.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        issue.location?.address
+          .toLowerCase()
+          .includes(searchTerm.toLowerCase()) ||
+        issue.createdAt.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        issue.status?.toLowerCase().includes(searchTerm.toLowerCase())
+    ),
   };
+
   return (
     <section className="grid gap-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -663,12 +815,12 @@ const Page = () => {
             </div>
 
             {/* Date Range Picker */}
-            <div>
+            {/* <div>
               <DateRangePicker
                 value={selectedDateRange}
                 onDateRangeChange={handleDateRangeChange}
               />
-            </div>
+            </div> */}
 
             {/* Reset Button */}
             <div className="md:col-span-1 md:mt-0">
@@ -948,7 +1100,7 @@ const Page = () => {
             dataRows={filteredData.inspections}
             dataFields={tableModalConfigs.inspectionsFields}
             emptyStatusIcon=""
-            emptyStatusTitle="You haven’t created inspections"
+            emptyStatusTitle="You haven't created inspections"
             emptyStatusDescription="All inspections you create can be seen and managed here."
             isSingleFacility={true}
             itemsPerPage={5}
