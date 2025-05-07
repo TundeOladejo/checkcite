@@ -321,7 +321,8 @@ const Page = () => {
 
   const handleLocationChange = (value) => {
     setSelectedLocation(value);
-    setFilters((prev) => ({ ...prev, location: value }));
+    const locationName = locations.find((l) => l.id === value);
+    setFilters((prev) => ({ ...prev, location: locationName.address }));
   };
 
   const handleDateRangeChange = (range) => {
@@ -571,6 +572,7 @@ const Page = () => {
     const facility = facilities.find(
       (facility) => facility.facilityName === inspection.facility.name
     );
+    console.log("facility", facility);
     return {
       ...inspection,
       score: scoreData ? scoreData.score : "N/A",
