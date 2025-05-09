@@ -120,50 +120,59 @@ const Page = () => {
 
   const applyFilters = (data) => {
     if (!data) return [];
-
+  
     return data.filter((item) => {
       // Facility filter
       if (filters.facility && item.facility?.id !== filters.facility) {
         return false;
       }
-
+  
       // Facility type filter
-      if (
-        filters.facilityType &&
-        item.facility?.type !== filters.facilityType
-      ) {
+      if (filters.facilityType && item.facility?.type !== filters.facilityType) {
         return false;
       }
-
+  
       // Location filter
       if (filters.location && item.facility?.location !== filters.location) {
         return false;
       }
-
-      // Date range filter - handle multiple possible date fields
-      if (filters.dateRange.from && filters.dateRange.to) {
-        const dateFields = ["date", "createdAt", "completedAt", "schedule"];
+  
+      // Date range filter
+      if (filters.dateRange.from || filters.dateRange.to) {
         let itemDate;
-
-        // Find the first valid date field
-        for (const field of dateFields) {
-          if (item[field]) {
-            itemDate = new Date(item[field]);
-            break;
-          }
+        
+        // Determine which date field to use based on data type
+        if (item.schedule) {
+          itemDate = new Date(item.schedule);
+        } else if (item.createdAt?.seconds) {
+          // Handle Firestore timestamp
+          itemDate = new Date(item.createdAt.seconds * 1000);
+        } else if (item.date) {
+          itemDate = new Date(item.date);
+        } else if (item.createdAt) {
+          itemDate = new Date(item.createdAt);
         }
-
-        if (!itemDate) return false; // Skip if no date found
-
-        const fromDate = new Date(filters.dateRange.from);
-        const toDate = new Date(filters.dateRange.to);
-        toDate.setHours(23, 59, 59, 999); // Include entire end day
-
-        if (itemDate < fromDate || itemDate > toDate) {
+  
+        if (!itemDate) return false; // Skip if no valid date found
+  
+        // Convert filter dates
+        const fromDate = filters.dateRange.from ? new Date(filters.dateRange.from) : null;
+        const toDate = filters.dateRange.to ? new Date(filters.dateRange.to) : null;
+  
+        // Apply time adjustments to include entire day
+        if (toDate) {
+          toDate.setHours(23, 59, 59, 999);
+        }
+  
+        // Check date range
+        if (fromDate && itemDate < fromDate) {
+          return false;
+        }
+        if (toDate && itemDate > toDate) {
           return false;
         }
       }
-
+  
       return true;
     });
   };
@@ -327,7 +336,13 @@ const Page = () => {
 
   const handleDateRangeChange = (range) => {
     setSelectedDateRange(range);
-    setFilters((prev) => ({ ...prev, dateRange: range }));
+    setFilters((prev) => ({ 
+      ...prev, 
+      dateRange: {
+        from: range.from ? new Date(range.from) : null,
+        to: range.to ? new Date(range.to) : null
+      } 
+    }));
   };
 
   const handlePeriodChange = async (period) => {
@@ -383,21 +398,28 @@ const Page = () => {
   }, []);
 
   const fetchDataWithFilters = async () => {
-    const filters = {
+    const currentFilters = {
       facility: selectedFacility,
       facilityType: selectedFacilityType,
       location: selectedLocation,
       dateRange: selectedDateRange,
+      period: activePeriod,
     };
-
-    const issueCounts = await fetchIssueCounts(filters);
-    const scores = await fetchScores(filters);
-    const issuesByStatus = await fetchIssuesByStatus(filters);
-
-    // Update state with filtered data
-    setPieChartData(issueCounts);
-    setBarChartData(scores);
-    setLineChartData(issuesByStatus);
+  
+    try {
+      const [issueCounts, scores, issuesByStatus] = await Promise.all([
+        fetchIssueCounts(currentFilters),
+        fetchScores(currentFilters),
+        fetchIssuesByStatus(currentFilters),
+      ]);
+  
+      setPieChartData(issueCounts);
+      setBarChartData(scores);
+      setLineChartData(issuesByStatus);
+    } catch (error) {
+      console.error("Error fetching filtered data:", error);
+      toast.error("Failed to load filtered data");
+    }
   };
 
   useEffect(() => {
@@ -564,24 +586,23 @@ const Page = () => {
 
   const scoreChartData = barChartData;
   const issuesChartData = lineChartData;
-
   const combinedData = inspections.map((inspection) => {
+    
     const scoreData = inspectionScores.find(
       (score) => score.inspectionId === inspection.id
     );
     const facility = facilities.find(
       (facility) => facility.facilityName === inspection.facility.name
     );
-    console.log("facility", facility);
     return {
       ...inspection,
       score: scoreData ? scoreData.score : "N/A",
       facility: {
-        id: facility ? facility.id : "", // Make sure this matches your filter
-        name: facility ? facility.facilityName : "", // Or whatever field contains the name
-        type: facility ? facility.type : "", // Make sure this exists
-        location: facility ? facility.location : "" // Make sure this exists
-      }
+        id: facility ? facility.id : "",
+        name: facility ? facility.facilityName : "",
+        type: facility ? facility.type : "",
+        location: facility ? facility.location : "",
+      },
     };
   });
 
@@ -684,15 +705,6 @@ const Page = () => {
 
         <div className="md:col-span-2">
           <div className="flex items-center gap-2 md:justify-end">
-            {/* <ExportReport
-              combinedData={combinedData}
-              issues={issues}
-              mappedFacilities={mappedFacilities}
-              mappedFacilityTypes={mappedFacilityTypes}
-              mappedLocation={mappedLocation}
-              overallQualityScore={overallQualityScore}
-            /> */}
-
             <Button
               variant="outline"
               className="flex gap-2 text-[#3B525E] text-sm rounded-lg"
@@ -817,12 +829,12 @@ const Page = () => {
             </div>
 
             {/* Date Range Picker */}
-            {/* <div>
+            <div>
               <DateRangePicker
                 value={selectedDateRange}
                 onDateRangeChange={handleDateRangeChange}
               />
-            </div> */}
+            </div>
 
             {/* Reset Button */}
             <div className="md:col-span-1 md:mt-0">
