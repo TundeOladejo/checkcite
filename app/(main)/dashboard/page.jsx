@@ -187,8 +187,7 @@ const Page = () => {
     const fetchAllData = async () => {
       try {
         setLoading(true);
-
-        // Create filters object from current state
+    
         const currentFilters = {
           facility: selectedFacility,
           facilityType: selectedFacilityType,
@@ -196,8 +195,7 @@ const Page = () => {
           dateRange: selectedDateRange,
           period: activePeriod,
         };
-
-        // Fetch all data in parallel
+    
         const [
           inspectionStats,
           issueCounts,
@@ -207,7 +205,7 @@ const Page = () => {
           facilityTypesData,
           locationsData,
         ] = await Promise.all([
-          fetchInspectionStats(currentFilters.period),
+          fetchInspectionStats(currentFilters.period, currentFilters.dateRange), // Pass dateRange here
           fetchIssueCounts(currentFilters),
           fetchScores(currentFilters),
           fetchIssuesByStatus(currentFilters),
@@ -215,13 +213,11 @@ const Page = () => {
           fetchFacilityTypes(),
           fetchLocations(),
         ]);
-
+    
         // Update state with all fetched data
         setFacilityTypes(inspectionStats.facilityTypeAverages);
         setOverallQualityScore(inspectionStats.overallQualityScore);
-        setPreviousOverallQualityScore(
-          inspectionStats.previousOverallQualityScore
-        );
+        setPreviousOverallQualityScore(inspectionStats.previousOverallQualityScore);
         setPercentageChange(inspectionStats.percentageChange);
         setPieChartData(issueCounts);
         setBarChartData(scores);
@@ -346,18 +342,19 @@ const Page = () => {
   };
 
   const handlePeriodChange = async (period) => {
-    setActivePeriod(period); // Set the active period
-    const {
-      facilityTypeAverages,
-      overallQualityScore,
-      previousOverallQualityScore,
-      percentageChange,
-    } = await fetchInspectionStats(period);
-    setFacilityTypes(facilityTypeAverages);
-    setOverallQualityScore(overallQualityScore);
-    setPreviousOverallQualityScore(previousOverallQualityScore);
-    setPercentageChange(percentageChange);
+    setActivePeriod(period);
+    try {
+      const stats = await fetchInspectionStats(period, selectedDateRange); // Pass selectedDateRange
+      setFacilityTypes(stats.facilityTypeAverages);
+      setOverallQualityScore(stats.overallQualityScore);
+      setPreviousOverallQualityScore(stats.previousOverallQualityScore);
+      setPercentageChange(stats.percentageChange);
+    } catch (error) {
+      console.error("Error changing period:", error);
+      toast.error("Failed to update period filter");
+    }
   };
+
   useEffect(() => {
     const fetchFacilitiesData = async () => {
       try {
