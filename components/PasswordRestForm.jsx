@@ -74,16 +74,20 @@ const ResetForm = () => {
     try {
       const supabase = createClient();
       
-      // Use the proper method for password reset with token
-      const { error } = await supabase.auth.updateUser({
-        password: data.password
-      }, {
-        accessToken: accessToken
+      // First, exchange the token for a session
+      const { error: authError } = await supabase.auth.verifyOtp({
+        token_hash: accessToken,
+        type: 'recovery'
       });
 
-      if (error) {
-        throw error;
-      }
+      if (authError) throw authError;
+
+      // Then update the password
+      const { error: updateError } = await supabase.auth.updateUser({
+        password: data.password
+      });
+
+      if (updateError) throw updateError;
 
       toast.success("Password reset successfully. You can now log in.");
       router.replace("/login");
