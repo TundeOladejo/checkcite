@@ -382,8 +382,6 @@ const ExportReport = ({
       "facility"
     );
 
-    console.log("Facilities Inspected", facilitiesInspected);
-
     // Create a container element for the report
     const reportContainer = document.createElement("div");
     reportContainer.id = "report-container";

@@ -285,6 +285,7 @@ const AddDataConfigs = () => {
       options: [
         { value: "local", label: "Local Used" },
         { value: "foreign", label: "Foreign Used" },
+        { value: "brandNew", label: "Brand New" },
       ],
       required: true,
     },
