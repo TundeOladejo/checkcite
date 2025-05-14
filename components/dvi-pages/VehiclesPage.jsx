@@ -32,6 +32,8 @@ import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 import { fetchVehicles } from "@/lib/fetchVehicles";
 import convertTimestampToISO from "@/utils/formatTimeStamp";
 import { formatDate } from "date-fns";
+import { Check } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const tableConfigs = {
   vehicles: [
@@ -334,12 +336,18 @@ const VehiclesPage = () => {
                       className="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer"
                       onClick={() => handleFilterToggle(activeFilterTab, value)}
                     >
-                      <input
+                      {/* <input
                         type="checkbox"
                         checked={selectedFilters[activeFilterTab].includes(value)}
                         readOnly
                         className="h-4 w-4 rounded border-gray-300 text-[#D22779] focus:ring-[#D22779]"
-                      />
+                      /> */}
+                      <Check
+                    className={cn(
+                      "mr-2 p-0.5 rounded h-4 w-4  ",
+                      selectedFilters[activeFilterTab].includes(value) ? "opacity-100 text-white bg-[#D22779]" : "opacity-50 bg-slate-200 text-slate-200 "
+                    )}
+                  />
                       <label className="ml-2 text-sm text-gray-700">
                         {value}
                       </label>
