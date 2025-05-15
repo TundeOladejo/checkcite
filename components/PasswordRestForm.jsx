@@ -73,14 +73,6 @@ const ResetForm = () => {
 
     try {
       const supabase = createClient();
-      
-      // First, exchange the token for a session
-      const { error: authError } = await supabase.auth.verifyOtp({
-        token_hash: accessToken,
-        type: 'recovery'
-      });
-
-      if (authError) throw authError;
 
       // Then update the password
       const { error: updateError } = await supabase.auth.updateUser({
