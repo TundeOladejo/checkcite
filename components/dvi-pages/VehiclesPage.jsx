@@ -32,6 +32,8 @@ import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 import { fetchVehicles } from "@/lib/fetchVehicles";
 import convertTimestampToISO from "@/utils/formatTimeStamp";
 import { formatDate } from "date-fns";
+import { Check } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const tableConfigs = {
   vehicles: [
@@ -73,14 +75,47 @@ const VehiclesPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [vehicles, setVehicles] = useState([]);
   const [selectedType, setSelectedType] = useState("");
+  const [activeFilterTab, setActiveFilterTab] = useState("make"); // Track active tab
+  const [selectedFilters, setSelectedFilters] = useState({
+    make: [],
+    model: [],
+    year: [],
+    gearBox: [],
+  });
 
   const { addVehicleConfigs } = AddDataConfigs();
-  const filterByOptions = [
-    { value: "make", label: "Make" },
-    { value: "model", label: "Model" },
-    { value: "year", label: "Year" },
-    { value: "gearBox", label: "GearBox" },
-  ];
+
+  const filterOptions = {
+    make: [...new Set(vehicles.map((v) => v.make))].filter(Boolean).sort(),
+    model: [...new Set(vehicles.map((v) => v.model))].filter(Boolean).sort(),
+    year: [...new Set(vehicles.map((v) => v.year))]
+      .filter(Boolean)
+      .sort((a, b) => b - a),
+    gearBox: [...new Set(vehicles.map((v) => v.gearBox))]
+      .filter(Boolean)
+      .sort(),
+  };
+
+  const handleFilterToggle = (category, value) => {
+    setSelectedFilters((prev) => {
+      const newFilters = { ...prev };
+      if (newFilters[category].includes(value)) {
+        newFilters[category] = newFilters[category].filter((v) => v !== value);
+      } else {
+        newFilters[category] = [...newFilters[category], value];
+      }
+      return newFilters;
+    });
+  };
+
+  const clearAllFilters = () => {
+    setSelectedFilters({
+      make: [],
+      model: [],
+      year: [],
+      gearBox: [],
+    });
+  };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -98,14 +133,40 @@ const VehiclesPage = () => {
 
   const filteredData = {
     vehicles: vehicles
-      .filter(
-        (vehicle) =>
-          vehicle.make.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          vehicle.model.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          vehicle.year.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          vehicle.gearBox.toLowerCase().includes(searchTerm.toLowerCase())
-      )
-      .filter((vehicle) => !selectedType || vehicle.status === selectedType),
+      .filter((vehicle) => {
+        // Search filter
+        const searchLower = searchTerm.toLowerCase();
+        const matchesSearch =
+          (vehicle.make?.toLowerCase() || "").includes(searchLower) ||
+          (vehicle.model?.toLowerCase() || "").includes(searchLower) ||
+          (vehicle.year?.toString() || "")
+            .toLowerCase()
+            .includes(searchLower) ||
+          (vehicle.gearBox?.toLowerCase() || "").includes(searchLower) ||
+          (vehicle.location?.toLowerCase() || "").includes(searchLower);
+
+        // Category filters
+        const matchesFilters =
+          (selectedFilters.make.length === 0 ||
+            selectedFilters.make.includes(vehicle.make)) &&
+          (selectedFilters.model.length === 0 ||
+            selectedFilters.model.includes(vehicle.model)) &&
+          (selectedFilters.year.length === 0 ||
+            selectedFilters.year.includes(vehicle.year)) &&
+          (selectedFilters.gearBox.length === 0 ||
+            selectedFilters.gearBox.includes(vehicle.gearBox));
+
+        return matchesSearch && matchesFilters;
+      })
+      .sort((a, b) => {
+        // Default sort by createdAt if no filters are selected
+        if (Object.values(selectedFilters).every((arr) => arr.length === 0)) {
+          const dateA = new Date(a.createdAt).getTime();
+          const dateB = new Date(b.createdAt).getTime();
+          return dateB - dateA;
+        }
+        return 0;
+      }),
   };
 
   const handleAddVehicle = async (vehicleData) => {
@@ -114,15 +175,15 @@ const VehiclesPage = () => {
     // Get current date and format it as YYYY-MM-DD
     const today = new Date();
     const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0'); // Months are 0-indexed
-    const day = String(today.getDate()).padStart(2, '0');
+    const month = String(today.getMonth() + 1).padStart(2, "0"); // Months are 0-indexed
+    const day = String(today.getDate()).padStart(2, "0");
     const formattedDate = `${year}-${month}-${day}`;
 
     // Add organizationId and createdAt to the vehicle data
     const vehicleWithOrgId = {
       ...vehicleData,
       organizationId,
-      createdAt: formattedDate
+      createdAt: formattedDate,
     };
 
     try {
@@ -135,7 +196,7 @@ const VehiclesPage = () => {
 
       if (chassisExists) {
         setIsSubmitting(false);
-        toast.error("A vehicle with this chassis number already exists.");
+        toast.error("A vehicle with this chasis number already exists.");
         return;
       }
 
@@ -145,7 +206,7 @@ const VehiclesPage = () => {
       // Create a new vehicle object with the docRef ID
       const newVehicle = {
         ...vehicleWithOrgId,
-        id: docRef.id
+        id: docRef.id,
       };
 
       // Update the local state to include the new vehicle
@@ -241,38 +302,72 @@ const VehiclesPage = () => {
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="xl">
                 <IoFilterOutline className="h-6 w-6 md:hidden" />
-                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap text-sm font-bold ">
-                  Filter by{" "}
-                  <span className="text-[#D22779]">
-                    {selectedType
-                      ? filterByOptions.find(
-                          (opt) => opt.value === selectedType
-                        ).label
-                      : "Make"}
-                  </span>
+                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap text-sm font-bold">
+                  Filters
+                  {Object.values(selectedFilters).some(
+                    (arr) => arr.length > 0
+                  ) && (
+                    <span className="ml-1 text-[#D22779]">
+                      ({Object.values(selectedFilters).flat().length})
+                    </span>
+                  )}
                 </span>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuLabel>
-                Filter by <span className="text-[#D22779]">Make</span>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuCheckboxItem
-                onClick={() => handleTypeChange("")}
-                checked={!selectedType}
-              >
-                All
-              </DropdownMenuCheckboxItem>
-              {filterByOptions.map((option, index) => (
-                <DropdownMenuCheckboxItem
-                  key={index}
-                  onClick={() => handleTypeChange(option.value)}
-                  checked={selectedType === option.value}
-                >
-                  {option.label}
-                </DropdownMenuCheckboxItem>
-              ))}
+            <DropdownMenuContent className="w-[300px]" align="end">
+              <div className="p-2">
+                <div className="flex justify-between items-center mb-2">
+                  <h3 className="font-semibold">Filter Vehicles</h3>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={clearAllFilters}
+                    disabled={Object.values(selectedFilters).every(
+                      (arr) => arr.length === 0
+                    )}
+                  >
+                    Clear all
+                  </Button>
+                </div>
+
+                <div className="flex border-b">
+                  {Object.keys(filterOptions).map((category) => (
+                    <button
+                      key={category}
+                      className={`px-4 py-2 text-sm font-medium ${
+                        activeFilterTab === category
+                          ? "border-b-2 border-[#D22779] text-[#D22779]"
+                          : "text-gray-500"
+                      }`}
+                      onClick={() => setActiveFilterTab(category)}
+                    >
+                      {category.charAt(0).toUpperCase() + category.slice(1)}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="max-h-[300px] overflow-y-auto mt-2">
+                  {filterOptions[activeFilterTab].map((value) => (
+                    <div
+                      key={value}
+                      className="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer"
+                      onClick={() => handleFilterToggle(activeFilterTab, value)}
+                    >
+                      <Check
+                        className={cn(
+                          "mr-2 p-0.5 rounded h-4 w-4  ",
+                          selectedFilters[activeFilterTab].includes(value)
+                            ? "opacity-100 text-white bg-[#D22779]"
+                            : "opacity-50 bg-slate-200 text-slate-200 "
+                        )}
+                      />
+                      <label className="ml-2 text-sm text-gray-700">
+                        {value}
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
