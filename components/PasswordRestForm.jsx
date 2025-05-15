@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
+import { updatePassword } from "@/utils/supabaseActions";
+import { useEffect, useState, useTransition } from "react";
+import { useFormState } from "react-dom";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { useRouter, useSearchParams } from "next/navigation";
 import {
   Form,
   FormControl,
@@ -17,30 +19,27 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { toast } from "sonner";
-import { createClient } from "@/lib/supabase/client";
 
-const PasswordResetForm = () => {
-  return (
-    <Suspense fallback={<p>Loading...</p>}>
-      <ResetForm />
-    </Suspense>
-  );
+const initialState = {
+  error: "",
+  success: "",
 };
 
-const ResetForm = () => {
+export default function PasswordResetForm() {
+  const [state, formAction] = useFormState(updatePassword, initialState);
+  const [isPending, startTransition] = useTransition();
+  const router = useRouter();
+
+  const { error, success } = state;
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const accessToken = searchParams.get('access_token') || 
-                searchParams.get('token') || searchParams.get('code') || 
-                searchParams.get('supabase-token');
 
   const formSchema = z
     .object({
       password: z.string().min(6, "Password must be at least 6 characters."),
-      confirmPassword: z.string().min(6, "Password must be at least 6 characters."),
+      confirmPassword: z
+        .string()
+        .min(6, "Password must be at least 6 characters."),
     })
     .refine((data) => data.password === data.confirmPassword, {
       message: "Passwords do not match.",
@@ -56,52 +55,28 @@ const ResetForm = () => {
   });
 
   useEffect(() => {
-    if (!accessToken) {
-      toast.error("Invalid or missing reset token. Please request a new password reset link.");
-      router.replace("/forgot-password");
-    }
-  }, [accessToken, router]);
-
-  const handleSubmit = async (data) => {
-    setLoading(true);
-    
-    if (!accessToken) {
-      toast.error("Invalid or missing reset token. Please try again.");
-      setLoading(false);
-      return;
+    if (error) {
+      toast.error(error);
     }
 
-    try {
-      const supabase = createClient();
-
-      // Then update the password
-      const { error: updateError } = await supabase.auth.updateUser({
-        password: data.password
-      });
-
-      if (updateError) throw updateError;
-
+    if (success) {
       toast.success("Password reset successfully. You can now log in.");
       router.replace("/login");
-    } catch (error) {
-      console.error("Error resetting password:", error);
-      toast.error(error.message || "Failed to reset password. Please try again later.");
-    } finally {
-      setLoading(false);
     }
+  }, [error, success]);
+
+  const handleSubmit = (formData) => {
+    startTransition(() => {
+      formAction(formData);
+    });
   };
 
   return (
-    <div className="h-screen flex mx-auto items-center justify-center">
+    <div className="h-screen flex mx-auto items-center justify-center px-4">
       <div className="w-full max-w-sm">
-        <p className="text-4xl font-semibold mb-6">
-          Reset Your Password
-        </p>
+        <p className="text-4xl font-semibold mb-6">Reset Your Password</p>
         <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(handleSubmit)}
-            className="space-y-8"
-          >
+          <form action={handleSubmit} className="space-y-8">
             <FormField
               control={form.control}
               name="password"
@@ -174,9 +149,9 @@ const ResetForm = () => {
               className="w-full mt-4 bg-[#D22779] flex justify-center items-center"
               size="xl"
               type="submit"
-              disabled={loading}
+              disabled={isPending}
             >
-              {loading ? (
+              {isPending ? (
                 <span className="relative flex h-4 w-4 mr-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-50 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-4 w-4 bg-slate-200"></span>
@@ -190,6 +165,4 @@ const ResetForm = () => {
       </div>
     </div>
   );
-};
-
-export default PasswordResetForm;
+}
