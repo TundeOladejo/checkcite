@@ -14,21 +14,16 @@ const PasswordResetPage = () => {
   const [sessionRestored, setSessionRestored] = useState(false)
 
   useEffect(() => {
-    const code = searchParams.get('code')
-
-    if (code) {
-      supabase.auth
-        .exchangeCodeForSession(code)
-        .then(({ error }) => {
-          if (error) {
-            console.error('Session exchange failed', error)
-          }
-          setSessionRestored(true)
-        })
-    } else {
-      console.warn('No code in URL')
-    }
-  }, [searchParams])
+    const url = window.location.href;
+  
+    supabase.auth.exchangeCodeForSession(url).then(({ error }) => {
+      if (error) {
+        console.error("Session exchange failed:", error.message);
+      }
+      setSessionRestored(true);
+    });
+  }, []);
+  
 
   if (!sessionRestored) {
     return <div>Loading...</div> // Or a spinner
