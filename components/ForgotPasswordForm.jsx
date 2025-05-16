@@ -64,6 +64,7 @@ export default function ForgotPasswordForm() {
           onClick: () => router.push("/login"),
         },
       });
+      form.reset();
     }
   }, [error, success]);
 
