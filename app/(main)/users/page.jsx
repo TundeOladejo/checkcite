@@ -19,9 +19,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
-import { db, auth } from "@/lib/firebase";
-import { doc, deleteDoc, updateDoc } from "firebase/firestore";
-import { deleteUser } from "firebase/auth";
+import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { fetchUsers } from "@/lib/fetchUsers";
 
@@ -50,7 +48,7 @@ const Page = () => {
   const [users, setUsers] = useState([]);
   const [userRole, setUserRole] = useState("");
   const { adminUserConfigs } = ActivityConfigs();
-  const [userOrganizationId, setOrganizationId] = useState("");
+  const supabase = createClient()
 
   useEffect(() => {
     const role = localStorage.getItem("userRole");
@@ -60,60 +58,63 @@ const Page = () => {
       setLoading(true);
       const usersData = await fetchUsers();
       setUsers(usersData);
-      setLoading(false);
+        setLoading(false);
     };
 
     fetchData();
   }, []);
 
   const handleUpdate = async (updatedData) => {
-    if (!updatedData || !updatedData.id) return;
-    const inviteRef = doc(db, 'invites', updatedData.id);
     try {
-      // Update the document with the data from updatedData
-      await updateDoc(inviteRef, updatedData);
-
-      // Update the local state immediately after Firestore update
-      setUsers((prevInvites) =>
-        prevInvites.map((invite) =>
-          invite.id === updatedData.id ? { ...invite, ...updatedData } : invite
+      const response = await fetch('/api/update-user', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(updatedData),
+      });
+  
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Update failed');
+      }
+  
+      const updatedUser = await response.json();
+      
+      setUsers(prevUsers => 
+        prevUsers.map(user => 
+          user.id === updatedData.id ? { ...user, ...updatedUser } : user
         )
       );
+      
       toast.success("Record updated successfully.");
     } catch (error) {
-      console.error("Error updating document:", error);
-      toast.error("Failed to update user info. Please try again.");
+      console.error("Update error:", error);
+      toast.error(`Update failed: ${error.message}`);
     }
   };
 
   const handleDelete = async (row) => {
-    const docRef = doc(db, "invites", row.id); // Get the document reference using the row ID
-  
     try {
-      // Delete the document from Firestore
-      await deleteDoc(docRef);
-  
-      // Call the API route to delete the user from Firebase Authentication
+      // Call the API route to handle deletion
       const response = await fetch('/api/delete-user', {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ uid: row.userId }), // Pass the user's UID
+        body: JSON.stringify({ id: row.id }),
       });
   
       if (!response.ok) {
-        throw new Error('Failed to delete user from Firebase Authentication');
+        throw new Error('Failed to delete user');
       }
   
-      // Update the local state by removing the deleted invite
-      setUsers((prevInvites) =>
-        prevInvites.filter((invite) => invite.id !== row.id)
-      );
-  
+      // Update local state
+      setUsers(prevUsers => prevUsers.filter(user => user.id !== row.id));
+      
       toast.success('Record deleted successfully.');
     } catch (error) {
-      console.error('Error deleting document or user:', error);
+      console.error('Error deleting user:', error);
       toast.error('Failed to delete user. Please try again.');
     }
   };
