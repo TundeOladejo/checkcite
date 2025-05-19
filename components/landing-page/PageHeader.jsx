@@ -30,23 +30,22 @@ const PageHeader = ({ showNav }) => {
           </Link>
         </div>
 
-        <Link
-          href={"/anonymous"}
-          className={`${buttonVariants({
-            variant: "ghost",
-            size: "xl",
-          })} text-[#D22779] hidden md:flex`}
-        >
-          Anonymous Inspection
-        </Link>
-
-        <div className="hidden md:flex">
+        <div className="hidden md:flex gap-4">
+          <Link
+            href={"/anonymous"}
+            className={`${buttonVariants({
+              variant: "outline",
+              size: "xl",
+            })} text-[#D22779] hidden md:flex`}
+          >
+            Anonymous Inspection
+          </Link>
           <Button
             className="bg-[#D22779] flex justify-center items-center"
             size="xl"
             asChild
           >
-            <Link href="/login">Login To CheckCITE</Link>
+            <Link href="/login">Login</Link>
           </Button>
         </div>
 
@@ -93,7 +92,7 @@ const PageHeader = ({ showNav }) => {
                   size="xl"
                   asChild
                 >
-                  <Link href="/login">Login To CheckCITE</Link>
+                  <Link href="/login">Login</Link>
                 </Button>
               </div>
             </div>
