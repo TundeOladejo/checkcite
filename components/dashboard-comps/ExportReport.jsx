@@ -112,7 +112,7 @@ const ExportReport = ({
         return combinedData.some((inspection) => {
           const matchesFacility =
             selectedFacilities.length > 0
-              ? selectedFacilities.includes(inspection.facility?.value)
+              ? selectedFacilities.includes(inspection.facility?.id || inspection.facility?.value)
               : true;
           const matchesFacilityType =
             selectedFacilityTypes.length > 0
