@@ -107,12 +107,14 @@ const ExportReport = ({
     console.log("selectedFacilityTypes", selectedFacilityTypes);
     console.log("selectedDateRange", selectedDateRange);
 
+    console.log("combinedData", combinedData)
+
     switch (selectedReportTypes[0]) {
       case "Inspection Report":
         return combinedData.some((inspection) => {
           const matchesFacility =
             selectedFacilities.length > 0
-              ? selectedFacilities.includes(inspection.facility?.value)
+              ? selectedFacilities.includes(inspection.facility?.id || inspection.facility?.value)
               : true;
           const matchesFacilityType =
             selectedFacilityTypes.length > 0
