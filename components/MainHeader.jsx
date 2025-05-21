@@ -26,6 +26,8 @@ import { app } from "@/lib/firebase";
 // import NotificationModal from "./modal/NotificationModal";
 import NotificationPage from "./NotificationPage";
 import ResetPasswordModal from "./ResetPasswordModal";
+import { createClient } from "@/lib/supabase/client";
+
 
 const MainHeader = ({ data }) => {
   const pathname = usePathname();
@@ -36,6 +38,8 @@ const MainHeader = ({ data }) => {
   const [showOverlay, setShowOverlay] = useState(false);
   const [userRole, setUserRole] = useState("");
   const router = useRouter();
+  const supabase = createClient();
+
 
   const logout = () => {
     localStorage.clear();
@@ -76,26 +80,35 @@ const MainHeader = ({ data }) => {
 
     const fetchUserDetails = async () => {
       try {
-        const db = getFirestore(app); // Initialize Firestore
-        const invitesCollection = collection(db, "invites");
-        const q = query(invitesCollection, where("email", "==", storedEmail));
+        const storedEmail = localStorage.getItem("userEmail"); // or get from session/auth
+        if (!storedEmail) {
+          console.warn("No email found in localStorage");
+          return;
+        }
 
-        const querySnapshot = await getDocs(q);
-        if (!querySnapshot.empty) {
-          const userData = querySnapshot.docs[0].data();
-          const { role } = userData;
+        const { data, error } = await supabase
+          .from("Invite")
+          .select("*")
+          .eq("email", storedEmail)
+          .single();
 
-          // Store userRole in state and localStorage
+        if (error) {
+          console.error("Supabase query error:", error.message);
+          return;
+        }
+
+        if (data) {
+          const { role } = data;
+
+          // Store role and full user data
           setUserRole(role);
           localStorage.setItem("userRole", role);
-
-          // Optionally, store any other user data in localStorage
-          localStorage.setItem("userData", JSON.stringify(userData));
+          localStorage.setItem("userData", JSON.stringify(data));
         } else {
-          console.log("No user found with the provided email.");
+          console.warn("No matching user found in Supabase Invite table.");
         }
       } catch (error) {
-        console.error("Error fetching user details:", error);
+        console.error("Unexpected error fetching user details:", error);
       }
     };
 
@@ -180,11 +193,10 @@ const MainHeader = ({ data }) => {
           <Link
             key={index}
             href={item.href}
-            className={`${
-              pathname.startsWith(item.href)
+            className={`${pathname.startsWith(item.href)
                 ? "text-[#D22779]"
                 : "text-gray-500 hover:text-black"
-            } flex flex-col items-center justify-center w-full capitalize font-medium transition-all`}
+              } flex flex-col items-center justify-center w-full capitalize font-medium transition-all`}
           >
             <div className="flex flex-col items-center">
               {item.icon}
@@ -217,11 +229,10 @@ const MainHeader = ({ data }) => {
                 <Link
                   key={index}
                   href={item.href}
-                  className={`${
-                    pathname.startsWith(item.href)
+                  className={`${pathname.startsWith(item.href)
                       ? "text-[#D22779]"
                       : "text-gray-500 hover:text-black"
-                  } flex flex-col items-center justify-center w-full capitalize font-medium transition-all`}
+                    } flex flex-col items-center justify-center w-full capitalize font-medium transition-all`}
                 >
                   <div className="flex flex-col items-center">
                     {item.icon}

@@ -107,6 +107,8 @@ const ExportReport = ({
     console.log("selectedFacilityTypes", selectedFacilityTypes);
     console.log("selectedDateRange", selectedDateRange);
 
+    console.log("combinedData", combinedData)
+
     switch (selectedReportTypes[0]) {
       case "Inspection Report":
         return combinedData.some((inspection) => {
