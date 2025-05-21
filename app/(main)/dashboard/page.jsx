@@ -136,24 +136,24 @@ const Page = () => {
 
       // Facility filter - check if any selected facility matches
       if (filters.facilities.length > 0) {
-        const facilityMatch = filters.facilities.some(facility =>
-          facility === facilityValue || facility === facilityId
+        const facilityMatch = filters.facilities.some(
+          (facility) => facility === facilityValue || facility === facilityId
         );
         if (!facilityMatch) return false;
       }
 
       // Facility type filter - check if any selected type matches
       if (filters.facilityTypes.length > 0) {
-        const typeMatch = filters.facilityTypes.some(type =>
-          type === item.type
+        const typeMatch = filters.facilityTypes.some(
+          (type) => type === item.type
         );
         if (!typeMatch) return false;
       }
 
       // Location filter - check if any selected location matches
       if (filters.locations.length > 0) {
-        const locationMatch = filters.locations.some(locationId => {
-          const location = locations.find(l => l.id === locationId);
+        const locationMatch = filters.locations.some((locationId) => {
+          const location = locations.find((l) => l.id === locationId);
           return location && item.location === location.address;
         });
         if (!locationMatch) return false;
@@ -230,7 +230,9 @@ const Page = () => {
         // Update state with all fetched data
         setFacilityTypes(inspectionStats.facilityTypeAverages);
         setOverallQualityScore(inspectionStats.overallQualityScore);
-        setPreviousOverallQualityScore(inspectionStats.previousOverallQualityScore);
+        setPreviousOverallQualityScore(
+          inspectionStats.previousOverallQualityScore
+        );
         setPercentageChange(inspectionStats.percentageChange);
         setPieChartData(issueCounts);
         setBarChartData(scores);
@@ -250,15 +252,15 @@ const Page = () => {
   }, [filters]);
 
   const handleFacilityChange = (values) => {
-    setFilters(prev => ({ ...prev, facilities: values }));
+    setFilters((prev) => ({ ...prev, facilities: values }));
   };
 
   const handleFacilityTypeChange = (values) => {
-    setFilters(prev => ({ ...prev, facilityTypes: values }));
+    setFilters((prev) => ({ ...prev, facilityTypes: values }));
   };
 
   const handleLocationChange = (values) => {
-    setFilters(prev => ({ ...prev, locations: values }));
+    setFilters((prev) => ({ ...prev, locations: values }));
   };
 
   const handleDateRangeChange = (range) => {
@@ -274,7 +276,7 @@ const Page = () => {
 
   const handlePeriodChange = async (period) => {
     setActivePeriod(period);
-    setFilters(prev => ({ ...prev, period }));
+    setFilters((prev) => ({ ...prev, period }));
     try {
       const stats = await fetchInspectionStats(period, filters.dateRange);
       setFacilityTypes(stats.facilityTypeAverages);
@@ -326,10 +328,12 @@ const Page = () => {
     fetchLocationsData();
   }, []);
 
-  const mappedFacilities = facilities.map((facility) => ({
-    value: facility.id,
-    name: facility.facilityName,
-  }));
+  const mappedFacilities = facilities
+    .filter((facility) => facility.status === "active") // Keep only active facilities
+    .map((facility) => ({
+      value: facility.id,
+      name: facility.facilityName,
+    }));
 
   const mappedFacilityTypes = facilityTypeOptions.map((facility) => ({
     value: facility.value,
@@ -367,8 +371,6 @@ const Page = () => {
   //     })
   //   : mappedFacilityTypes;
 
-
-
   // // Filter facilities based on selected location (if any)
   // const filteredFacilities = selectedLocation
   //   ? mappedFacilities.filter((facility) => {
@@ -386,27 +388,28 @@ const Page = () => {
   //     })
   //   : mappedFacilityTypes;
 
+  // Update filteredFacilities whenever locations filter changes
+  const filteredFacilities =
+    filters.locations.length > 0
+      ? mappedFacilities.filter((facility) => {
+          const facilityData = facilities.find((f) => f.id === facility.value);
+          const selectedLocations = filters.locations.map(
+            (locationId) => locations.find((l) => l.id === locationId)?.address
+          );
+          return selectedLocations.includes(facilityData?.location);
+        })
+      : mappedFacilities;
 
-// Update filteredFacilities whenever locations filter changes
-const filteredFacilities = filters.locations.length > 0
-  ? mappedFacilities.filter((facility) => {
-      const facilityData = facilities.find((f) => f.id === facility.value);
-      const selectedLocations = filters.locations.map(locationId =>
-        locations.find(l => l.id === locationId)?.address
-      );
-      return selectedLocations.includes(facilityData?.location);
-    })
-  : mappedFacilities;
-
-// Update filteredFacilityTypes whenever facilities filter changes
-const filteredFacilityTypes = filters.facilities.length > 0
-  ? mappedFacilityTypes.filter((type) => {
-      const selectedFacilities = filters.facilities.map(facilityId =>
-        facilities.find(f => f.id === facilityId)
-      );
-      return selectedFacilities.some(f => f?.type === type.value);
-    })
-  : mappedFacilityTypes;
+  // Update filteredFacilityTypes whenever facilities filter changes
+  const filteredFacilityTypes =
+    filters.facilities.length > 0
+      ? mappedFacilityTypes.filter((type) => {
+          const selectedFacilities = filters.facilities.map((facilityId) =>
+            facilities.find((f) => f.id === facilityId)
+          );
+          return selectedFacilities.some((f) => f?.type === type.value);
+        })
+      : mappedFacilityTypes;
 
   itemsDropdown = [
     {
@@ -691,71 +694,71 @@ const filteredFacilityTypes = filters.facilities.length > 0
         />
       )}
 
-{activePanel === "filters" && (
-  <div>
-    <p className="font-semibold text-lg">Filter</p>
+      {activePanel === "filters" && (
+        <div>
+          <p className="font-semibold text-lg">Filter</p>
 
-    <div className="flex flex-wrap gap-2 mt-4 items-center">
-      {/* Location Filter */}
-      <div>
-        <MultiSelectComboBox
-          data={mappedLocations}
-          selectedValues={filters.locations}
-          onChange={handleLocationChange}
-          placeholder="Select Locations"
-        />
-      </div>
+          <div className="flex flex-wrap gap-2 mt-4 items-center">
+            {/* Location Filter */}
+            <div>
+              <MultiSelectComboBox
+                data={mappedLocations}
+                selectedValues={filters.locations}
+                onChange={handleLocationChange}
+                placeholder="Select Locations"
+              />
+            </div>
 
-      {/* Facility Filter */}
-      <div>
-        <MultiSelectComboBox
-          data={filteredFacilities}
-          selectedValues={filters.facilities}
-          onChange={handleFacilityChange}
-          placeholder="Select Facilities"
-        />
-      </div>
+            {/* Facility Filter */}
+            <div>
+              <MultiSelectComboBox
+                data={filteredFacilities}
+                selectedValues={filters.facilities}
+                onChange={handleFacilityChange}
+                placeholder="Select Facilities"
+              />
+            </div>
 
-      {/* Facility Type Filter */}
-      <div>
-        <MultiSelectComboBox
-          data={filteredFacilityTypes}
-          selectedValues={filters.facilityTypes}
-          onChange={handleFacilityTypeChange}
-          placeholder="Select Facility Types"
-        />
-      </div>
+            {/* Facility Type Filter */}
+            <div>
+              <MultiSelectComboBox
+                data={filteredFacilityTypes}
+                selectedValues={filters.facilityTypes}
+                onChange={handleFacilityTypeChange}
+                placeholder="Select Facility Types"
+              />
+            </div>
 
-      {/* Date Range Picker */}
-      <div>
-        <DateRangePicker
-          value={selectedDateRange}
-          onDateRangeChange={handleDateRangeChange}
-        />
-      </div>
+            {/* Date Range Picker */}
+            <div>
+              <DateRangePicker
+                value={selectedDateRange}
+                onDateRangeChange={handleDateRangeChange}
+              />
+            </div>
 
-      {/* Reset Button */}
-      <div className="md:col-span-1 md:mt-0">
-        <button
-          className="bg-[#0063B2] h-12 text-white py-2 px-4 rounded w-full"
-          onClick={handleReset}
-        >
-          Clear Filter
-        </button>
-      </div>
+            {/* Reset Button */}
+            <div className="md:col-span-1 md:mt-0">
+              <button
+                className="bg-[#0063B2] h-12 text-white py-2 px-4 rounded w-full"
+                onClick={handleReset}
+              >
+                Clear Filter
+              </button>
+            </div>
 
-      {/* Close Filter */}
-      <Button
-        variant="outline"
-        size="icon"
-        className="h-12 w-12"
-        onClick={closePanel}
-      >
-        <IoCloseCircleSharp className="size-6 text-[#D22779]" />
-      </Button>
-    </div>
-  </div>
-)}
+            {/* Close Filter */}
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-12 w-12"
+              onClick={closePanel}
+            >
+              <IoCloseCircleSharp className="size-6 text-[#D22779]" />
+            </Button>
+          </div>
+        </div>
+      )}
 
       <div className="border rounded-xl bg-white">
         <div className="grid mt-8 px-4">
