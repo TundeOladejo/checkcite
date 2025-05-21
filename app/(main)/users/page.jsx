@@ -24,6 +24,8 @@ import { doc, deleteDoc, updateDoc } from "firebase/firestore";
 import { deleteUser } from "firebase/auth";
 import { toast } from "sonner";
 import { fetchUsers } from "@/lib/fetchUsers";
+import { createClient } from "@/lib/supabase/client";
+
 
 const tableConfigs = {
   users: [
@@ -51,6 +53,8 @@ const Page = () => {
   const [userRole, setUserRole] = useState("");
   const { adminUserConfigs } = ActivityConfigs();
   const [userOrganizationId, setOrganizationId] = useState("");
+  const supabase = createClient();
+
 
   useEffect(() => {
     const role = localStorage.getItem("userRole");
@@ -66,55 +70,75 @@ const Page = () => {
     fetchData();
   }, []);
 
-  const handleUpdate = async (updatedData) => {
-    if (!updatedData || !updatedData.id) return;
-    const inviteRef = doc(db, 'invites', updatedData.id);
-    try {
-      // Update the document with the data from updatedData
-      await updateDoc(inviteRef, updatedData);
 
-      // Update the local state immediately after Firestore update
-      setUsers((prevInvites) =>
-        prevInvites.map((invite) =>
-          invite.id === updatedData.id ? { ...invite, ...updatedData } : invite
+  const handleUpdate = async (updatedData) => {
+    try {
+      const { id, email, role, userId, organizationId, facilities } = updatedData;
+
+      const { error } = await supabase
+        .from("Invite")
+        .update({
+          email,
+          role,
+          userId,
+          organizationId,
+          facilities,
+        })
+        .eq("id", id)
+        .select();
+
+      if (error) {
+        console.error("Supabase update error:", error.message);
+        toast.error("Failed to update user info.");
+        return;
+      }
+
+      setUsers((prevUsers) =>
+        prevUsers.map((user) =>
+          user.id === updatedData.id ? { ...user, ...updatedData } : user
         )
       );
-      toast.success("Record updated successfully.");
+
+      toast.success("User updated successfully.");
+      // Optionally update local state here
     } catch (error) {
-      console.error("Error updating document:", error);
-      toast.error("Failed to update user info. Please try again.");
+      console.error("Unexpected error:", error.message);
+      toast.error("Something went wrong during the update.");
     }
   };
 
+
   const handleDelete = async (row) => {
-    const docRef = doc(db, "invites", row.id); // Get the document reference using the row ID
-  
     try {
-      // Delete the document from Firestore
-      await deleteDoc(docRef);
-  
-      // Call the API route to delete the user from Firebase Authentication
-      const response = await fetch('/api/delete-user', {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ uid: row.userId }), // Pass the user's UID
-      });
-  
-      if (!response.ok) {
-        throw new Error('Failed to delete user from Firebase Authentication');
+      // Delete the record from the Invite table in Supabase
+      const { error } = await supabase
+        .from("Invite")
+        .delete()
+        .eq("id", row.id);
+
+      if (error) {
+        throw new Error("Failed to delete user from database: " + error.message);
       }
-  
-      // Update the local state by removing the deleted invite
-      setUsers((prevInvites) =>
-        prevInvites.filter((invite) => invite.id !== row.id)
-      );
-  
-      toast.success('Record deleted successfully.');
+
+      // Optional: Call your API route to delete the user from Supabase Auth
+      const response = await fetch("/api/delete-user", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ uid: row.userId }), // Use Supabase Auth UID
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to delete user from Supabase Auth");
+      }
+
+      // Remove from local state
+      setUsers((prev) => prev.filter((invite) => invite.id !== row.id));
+      toast.success("User deleted successfully.");
     } catch (error) {
-      console.error('Error deleting document or user:', error);
-      toast.error('Failed to delete user. Please try again.');
+      console.error("Error deleting user:", error);
+      toast.error("Failed to delete user. Please try again.", error);
     }
   };
 
