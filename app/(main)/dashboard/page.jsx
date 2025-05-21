@@ -117,86 +117,6 @@ const Page = () => {
     period: "monthly",
   });
 
-  // const applyFilters = (data) => {
-  //   if (!data) return [];
-
-  //   return data.filter((item) => {
-  //     const facilityId = item.facility?.id;
-  //     const facilityValue = item.facility?.value;
-  //     const facilityLocation = facilities.find(
-  //       (facility) =>
-  //         facility.id === facilityValue || facility.id === facilityId
-  //     );
-
-  //     // Add location to facility object
-  //     item = {
-  //       ...item,
-  //       location: facilityLocation ? facilityLocation.location : "",
-  //     };
-
-  //     // Facility filter - check if any selected facility matches
-  //     if (filters.facilities.length > 0) {
-  //       const facilityMatch = filters.facilities.some(
-  //         (selectedFacility) =>
-  //           facilityValue === selectedFacility ||
-  //           facilityId === selectedFacility
-  //       );
-  //       if (!facilityMatch) return false;
-  //     }
-
-  //     // Facility type filter - check if any selected type matches
-  //     if (filters.facilityTypes.length > 0) {
-  //       if (!filters.facilityTypes.includes(item.type)) {
-  //         return false;
-  //       }
-  //     }
-
-  //     // Location filter - check if any selected location matches
-  //     if (filters.location.length > 0) {
-  //       if (!filters.location.includes(item.location)) {
-  //         return false;
-  //       }
-  //     }
-
-  //     // Date range filter (unchanged)
-  //     if (filters.dateRange.from || filters.dateRange.to) {
-  //       let itemDate;
-
-  //       if (item.schedule) {
-  //         itemDate = new Date(item.schedule);
-  //       } else if (item.createdAt?.seconds) {
-  //         itemDate = new Date(item.createdAt.seconds * 1000);
-  //       } else if (item.date) {
-  //         itemDate = new Date(item.date);
-  //       } else if (item.createdAt) {
-  //         itemDate = new Date(item.createdAt);
-  //       }
-
-  //       if (!itemDate) return false;
-
-  //       const fromDate = filters.dateRange.from
-  //         ? new Date(filters.dateRange.from)
-  //         : null;
-  //       const toDate = filters.dateRange.to
-  //         ? new Date(filters.dateRange.to)
-  //         : null;
-
-  //       if (toDate) {
-  //         toDate.setHours(23, 59, 59, 999);
-  //       }
-
-  //       if (fromDate && itemDate < fromDate) {
-  //         return false;
-  //       }
-  //       if (toDate && itemDate > toDate) {
-  //         return false;
-  //       }
-  //     }
-
-  //     return true;
-  //   });
-  // };
-
   const applyFilters = (data) => {
     if (!data) return [];
 
@@ -204,7 +124,8 @@ const Page = () => {
       const facilityId = item.facility?.id;
       const facilityValue = item.facility?.value;
       const facilityLocation = facilities.find(
-        (facility) => facility.id === facilityValue || facility.id === facilityId
+        (facility) =>
+          facility.id === facilityValue || facility.id === facilityId
       );
 
       // Add location to facility object
@@ -215,7 +136,10 @@ const Page = () => {
 
       // Facility filter
       if (filters.facility) {
-        if (facilityValue !== filters.facility && facilityId !== filters.facility) {
+        if (
+          facilityValue !== filters.facility &&
+          facilityId !== filters.facility
+        ) {
           return false;
         }
       }
@@ -249,8 +173,12 @@ const Page = () => {
         if (!itemDate) return false; // Skip if no valid date found
 
         // Convert filter dates
-        const fromDate = filters.dateRange.from ? new Date(filters.dateRange.from) : null;
-        const toDate = filters.dateRange.to ? new Date(filters.dateRange.to) : null;
+        const fromDate = filters.dateRange.from
+          ? new Date(filters.dateRange.from)
+          : null;
+        const toDate = filters.dateRange.to
+          ? new Date(filters.dateRange.to)
+          : null;
 
         // Apply time adjustments to include entire day
         if (toDate) {
@@ -336,7 +264,7 @@ const Page = () => {
     selectedLocation,
     selectedDateRange,
   ]);
-  setFilters
+  setFilters;
   const handleFacilityChange = (value) => {
     setSelectedFacility(value);
     setFilters((prev) => ({ ...prev, facility: value }));
@@ -350,7 +278,7 @@ const Page = () => {
   const handleLocationChange = (value) => {
     const locationName = locations.find((l) => l.id === value);
     setFilters((prev) => ({ ...prev, location: locationName.address }));
-    setSelectedLocation(locationName.address);
+    setSelectedLocation(value);
   };
 
   // const handleFacilityChange = (values) => {
@@ -367,7 +295,6 @@ const Page = () => {
   //   setFilters((prev) => ({ ...prev, locations: value }));
   //   // setSelectedLocation(selectedAddresses);
   // };
-  
 
   const handleDateRangeChange = (range) => {
     setSelectedDateRange(range);
@@ -456,6 +383,40 @@ const Page = () => {
       seenNames.add(name);
       return true; // Include unique names
     });
+
+  // // Filter facilities based on selected location
+  // const filteredFacilities = selectedLocation
+  //   ? mappedFacilities.filter((facility) => {
+  //       const facilityData = facilities.find((f) => f.id === facility.value);
+  //       const locationName = locations.find((l) => l.id === selectedLocation);
+  //       return facilityData?.location === locationName?.address;
+  //     })
+  //   : mappedFacilities;
+
+  // // Filter facility types based on selected facility
+  // const filteredFacilityTypes = selectedFacility
+  //   ? mappedFacilityTypes.filter((type) => {
+  //       const facilityData = facilities.find((f) => f.id === selectedFacility);
+  //       return facilityData?.type === type.value;
+  //     })
+  //   : mappedFacilityTypes;
+
+  // Filter facilities based on selected location (if any)
+  const filteredFacilities = selectedLocation
+    ? mappedFacilities.filter((facility) => {
+        const facilityData = facilities.find((f) => f.id === facility.value);
+        const locationName = locations.find((l) => l.id === selectedLocation);
+        return facilityData?.location === locationName?.address;
+      })
+    : mappedFacilities;
+
+  // Filter facility types based on selected facility (if any)
+  const filteredFacilityTypes = selectedFacility
+    ? mappedFacilityTypes.filter((type) => {
+        const facilityData = facilities.find((f) => f.id === selectedFacility);
+        return facilityData?.type === type.value;
+      })
+    : mappedFacilityTypes;
 
   itemsDropdown = [
     {
@@ -761,75 +722,15 @@ const Page = () => {
           <p className="font-semibold text-lg">Filter</p>
 
           <div className="flex flex-wrap gap-2 mt-4 items-center">
-            {/* Facility Filter */}
-            <div>
-              <Select
-                value={selectedFacility}
-                onValueChange={handleFacilityChange}
-              >
-                <SelectTrigger className="w-full bg-white">
-                  <SelectValue placeholder="All Facilities" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectLabel>Facility</SelectLabel>
-                    {mappedFacilities.map((facility, index) => (
-                      <SelectItem value={facility.value} key={index}>
-                        {facility.name}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-
-              {/* <UsersComboBox
-                comboBoxData={mappedFacilities.map((facility) => ({
-                  name: facility.name,
-                  value: facility.value,
-                }))}
-                value={filters.facilities}
-                onSelect={handleFacilityChange}
-                multiple
-              /> */}
-            </div>
-
-            {/* Facility Type Filter */}
-            <div>
-              <Select
-                value={selectedFacilityType}
-                onValueChange={handleFacilityTypeChange}
-              >
-                <SelectTrigger className="w-full bg-white">
-                  <SelectValue placeholder="Select Facility Type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectLabel>Facility Type</SelectLabel>
-                    {mappedFacilityTypes.map((type, index) => (
-                      <SelectItem value={type.value} key={index}>
-                        {type.name}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-
-              {/* <UsersComboBox
-                comboBoxData={mappedFacilityTypes.map((type) => ({
-                  name: type.name,
-                  value: type.value,
-                }))}
-                value={filters.facilityTypes}
-                onSelect={handleFacilityTypeChange}
-                multiple
-              /> */}
-            </div>
-
             {/* Location Filter */}
             <div>
               <Select
                 value={selectedLocation}
-                onValueChange={handleLocationChange}
+                onValueChange={(value) => {
+                  handleLocationChange(value);
+                  // Optional: Reset facility when location changes if you want to maintain some relationship
+                  // setSelectedFacility("");
+                }}
               >
                 <SelectTrigger className="w-full bg-white">
                   <SelectValue placeholder="Select Location" />
@@ -845,17 +746,51 @@ const Page = () => {
                   </SelectGroup>
                 </SelectContent>
               </Select>
-              {/* <UsersComboBox
-                comboBoxData={mappedLocations.map((location) => ({
-                  name: location.name,
-                  value: location.value,
-                }))}
-                value={filters.locations}
-                onSelect={handleLocationChange}
-                multiple
-              /> */}
             </div>
 
+            {/* Facility Filter */}
+            <div>
+              <Select
+                value={selectedFacility}
+                onValueChange={handleFacilityChange}
+              >
+                <SelectTrigger className="w-full bg-white">
+                  <SelectValue placeholder="All Facilities" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectLabel>Facility</SelectLabel>
+                    {filteredFacilities.map((facility, index) => (
+                      <SelectItem value={facility.value} key={index}>
+                        {facility.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Facility Type Filter */}
+            <div>
+              <Select
+                value={selectedFacilityType}
+                onValueChange={handleFacilityTypeChange}
+              >
+                <SelectTrigger className="w-full bg-white">
+                  <SelectValue placeholder="All Facility Types" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectLabel>Facility Type</SelectLabel>
+                    {filteredFacilityTypes.map((type, index) => (
+                      <SelectItem value={type.value} key={index}>
+                        {type.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
             {/* Date Range Picker */}
             <div>
               <DateRangePicker
