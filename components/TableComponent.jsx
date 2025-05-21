@@ -406,6 +406,7 @@ export default function TableComponent({
                             item.key === "schedule" ||
                             item.key === "dueDate" ||
                             item.key === "score" ||
+                            item.key === "locationName" ||
                             item.key === "role_name" ||
                             item.key === "users_num" ||
                             item.key === "created_on" ||

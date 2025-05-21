@@ -36,7 +36,7 @@ const tableConfigs = {
   facilities: [
     { key: "facilityName", label: "Facility Name" },
     { key: "type", label: "Type" },
-    { key: "location", label: "Location" },
+    { key: "locationName", label: "Location" },
     { key: "status", label: "Status" },
   ],
 };
@@ -47,7 +47,7 @@ const tableModalConfigs = {
     id: "id",
     dataFields: [
       { label: "Type", key: "type" },
-      { label: "Location", key: "location" },
+      { label: "Location", key: "locationName" },
       { label: "Status", key: "status" },
     ],
   },
@@ -71,7 +71,11 @@ const FacilityPage = () => {
     const fetchData = async () => {
       setLoading(true);
       const fetchedFacilities = await fetchFacilities();
-      setFacilities(fetchedFacilities);
+      const renamedFacilities = fetchedFacilities.map(({ location, ...rest }) => ({
+  ...rest,
+  locationName: location
+}));
+      setFacilities(renamedFacilities);
       setLoading(false);
     };
 
