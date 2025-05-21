@@ -19,9 +19,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
-import { db, auth } from "@/lib/firebase";
-import { doc, deleteDoc, updateDoc } from "firebase/firestore";
-import { deleteUser } from "firebase/auth";
+import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { fetchUsers } from "@/lib/fetchUsers";
 import { createClient } from "@/lib/supabase/client";
@@ -64,7 +62,7 @@ const Page = () => {
       setLoading(true);
       const usersData = await fetchUsers();
       setUsers(usersData);
-      setLoading(false);
+        setLoading(false);
     };
 
     fetchData();
@@ -72,41 +70,24 @@ const Page = () => {
 
 
   const handleUpdate = async (updatedData) => {
+    if (!updatedData || !updatedData.id) return;
+    const inviteRef = doc(db, 'invites', updatedData.id);
     try {
-      const { id, email, role, userId, organizationId, facilities } = updatedData;
+      // Update the document with the data from updatedData
+      await updateDoc(inviteRef, updatedData);
 
-      const { error } = await supabase
-        .from("Invite")
-        .update({
-          email,
-          role,
-          userId,
-          organizationId,
-          facilities,
-        })
-        .eq("id", id)
-        .select();
-
-      if (error) {
-        console.error("Supabase update error:", error.message);
-        toast.error("Failed to update user info.");
-        return;
-      }
-
-      setUsers((prevUsers) =>
-        prevUsers.map((user) =>
-          user.id === updatedData.id ? { ...user, ...updatedData } : user
+      // Update the local state immediately after Firestore update
+      setUsers((prevInvites) =>
+        prevInvites.map((invite) =>
+          invite.id === updatedData.id ? { ...invite, ...updatedData } : invite
         )
       );
-
-      toast.success("User updated successfully.");
-      // Optionally update local state here
+      toast.success("Record updated successfully.");
     } catch (error) {
-      console.error("Unexpected error:", error.message);
-      toast.error("Something went wrong during the update.");
+      console.error("Error updating document:", error);
+      toast.error("Failed to update user info. Please try again.");
     }
   };
-
 
   const handleDelete = async (row) => {
     try {
@@ -124,23 +105,30 @@ const Page = () => {
       const response = await fetch("/api/delete-user", {
         method: "DELETE",
         headers: {
-          "Content-Type": "application/json",
+          'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ uid: row.userId }), // Use Supabase Auth UID
+        body: JSON.stringify({ uid: row.userId }), // Pass the user's UID
       });
-
+  
       if (!response.ok) {
-        throw new Error("Failed to delete user from Supabase Auth");
+        throw new Error('Failed to delete user from Firebase Authentication');
       }
+  
+      // Update the local state by removing the deleted invite
+      setUsers((prevInvites) =>
+        prevInvites.filter((invite) => invite.id !== row.id)
+      );
 
-      // Remove from local state
-      setUsers((prev) => prev.filter((invite) => invite.id !== row.id));
-      toast.success("User deleted successfully.");
+      toast.success("User updated successfully.");
+      // Optionally update local state here
     } catch (error) {
-      console.error("Error deleting user:", error);
-      toast.error("Failed to delete user. Please try again.", error);
+      console.error("Unexpected error:", error.message);
+      toast.error("Something went wrong during the update.");
     }
   };
+
+
+  
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
 

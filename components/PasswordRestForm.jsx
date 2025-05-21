@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { updatePassword } from "@/utils/supabaseActions";
+import { useEffect, useState, useTransition } from "react";
+import { useFormState } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,24 +19,32 @@ import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { createClient } from "@/lib/supabase/client";
 
-const formSchema = z
-  .object({
-    password: z.string().min(6, "Password must be at least 6 characters."),
-    confirmPassword: z.string().min(6, "Password must be at least 6 characters."),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match.",
-    path: ["confirmPassword"],
-  });
+const initialState = {
+  error: "",
+  success: "",
+};
 
 export default function PasswordResetForm() {
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [state, formAction] = useFormState(updatePassword, initialState);
+  const [isPending, startTransition] = useTransition();
   const router = useRouter();
-  const supabase = createClient();
+
+  const { error, success } = state;
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+
+  const formSchema = z
+    .object({
+      password: z.string().min(6, "Password must be at least 6 characters."),
+      confirmPassword: z
+        .string()
+        .min(6, "Password must be at least 6 characters."),
+    })
+    .refine((data) => data.password === data.confirmPassword, {
+      message: "Passwords do not match.",
+      path: ["confirmPassword"],
+    });
 
   const form = useForm({
     resolver: zodResolver(formSchema),
@@ -44,23 +54,21 @@ export default function PasswordResetForm() {
     },
   });
 
-  const onSubmit = async (data) => {
-    setLoading(true);
-    const { password } = data;
-
-    const { error } = await supabase.auth.updateUser({
-      password,
-    });
-
-    setLoading(false);
-
+  useEffect(() => {
     if (error) {
-      console.error(error.message);
-      toast.error("Failed to reset password. Try again.");
-    } else {
-      toast.success("Password updated. You can now log in.");
+      toast.error(error);
+    }
+
+    if (success) {
+      toast.success("Password reset successfully. You can now log in.");
       router.replace("/login");
     }
+  }, [error, success]);
+
+  const handleSubmit = (formData) => {
+    startTransition(() => {
+      formAction(formData);
+    });
   };
 
   return (
@@ -68,7 +76,7 @@ export default function PasswordResetForm() {
       <div className="w-full max-w-sm">
         <p className="text-4xl font-semibold mb-6">Reset Your Password</p>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+          <form action={handleSubmit} className="space-y-8">
             <FormField
               control={form.control}
               name="password"
@@ -141,9 +149,9 @@ export default function PasswordResetForm() {
               className="w-full mt-4 bg-[#D22779] flex justify-center items-center"
               size="xl"
               type="submit"
-              disabled={loading}
+              disabled={isPending}
             >
-              {loading ? (
+              {isPending ? (
                 <span className="relative flex h-4 w-4 mr-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-50 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-4 w-4 bg-slate-200"></span>

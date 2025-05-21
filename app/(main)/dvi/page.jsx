@@ -11,6 +11,13 @@ import ExportReport from "@/components/dvi-comps/ExportReport";
 import { fetchDviInspections } from "@/lib/fetchDviInspections";
 import { fetchLocations } from "@/lib/fetchLocations";
 import { fetchDviTypes } from "@/lib/fetchDviTypes";
+import { db } from "@/lib/firebase";
+import {
+  collection,
+  getDocs,
+  doc,
+  updateDoc,
+} from "firebase/firestore";
 
 let itemsDropdown = [];
 

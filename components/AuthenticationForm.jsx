@@ -41,19 +41,23 @@ const AuthenticationForm = () => {
     defaultValues: { otp: "" },
   });
 
-  const getUserRoleFromInvites = async (email) => {
+  const getUserDataFromInvites = async (email) => {
+    console.log("email", email);
     const { data, error } = await supabase
-      .from('Invite')
-      .select('role')
-      .eq('email', email)
+      .from("Invite")
+      .select("*")
+      .eq("email", email)
       .single();
 
     if (error) {
-      console.error('Error fetching user role:', error);
+      console.error("Error fetching user data:", error);
       return null;
     }
 
-    return data?.role || null;
+    localStorage.setItem("userData", JSON.stringify(data));
+
+    console.log("data", data);
+    return data;
   };
 
   const handleSubmit = async (formData) => {
@@ -66,22 +70,22 @@ const AuthenticationForm = () => {
 
     try {
       const email = localStorage.getItem("userEmail");
-      
+
       // Verify OTP with Supabase
       const { data, error } = await supabase.auth.signInWithOtp({
         email,
         token: formData.otp,
-        type: 'email',
+        type: "email",
       });
-      
 
       if (error) throw error;
 
       // Get user role from invites table
-      const role = await getUserRoleFromInvites(email);
-      
+      const userData = await getUserDataFromInvites(email);
+      const role = userData?.role;
+
       if (!role) {
-        throw new Error('No role assigned for this user');
+        throw new Error("No role assigned for this user");
       }
 
       localStorage.setItem("userRole", role);
@@ -114,22 +118,27 @@ const AuthenticationForm = () => {
   return (
     <div className="w-full h-screen flex items-center justify-center">
       <div className="w-full max-w-md">
-        <Button 
-          variant="outline" 
-          size="icon" 
-          onClick={() => router.back()} 
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={() => router.back()}
           className="mb-8"
         >
           <FiArrowLeft className="h-4 w-4" />
         </Button>
 
         <div className="mb-6">
-          <p className="text-2xl md:text-4xl font-semibold">Confirm that it&apos;s you</p>
+          <p className="text-2xl md:text-4xl font-semibold">
+            Confirm that it&apos;s you
+          </p>
           <p>Please enter your 6-digit OneToken code to proceed.</p>
         </div>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-8">
+          <form
+            onSubmit={form.handleSubmit(handleSubmit)}
+            className="space-y-8"
+          >
             <InputOTP
               maxLength={6}
               value={form.watch("otp")}
@@ -165,10 +174,13 @@ const AuthenticationForm = () => {
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle className="text-center">Access restricted</DialogTitle>
+              <DialogTitle className="text-center">
+                Access restricted
+              </DialogTitle>
             </DialogHeader>
             <p className="text-center text-[#4E5D6C]">
-              Your account has been locked due to failed login attempts. Contact admin for assistance.
+              Your account has been locked due to failed login attempts. Contact
+              admin for assistance.
             </p>
           </DialogContent>
         </Dialog>

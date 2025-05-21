@@ -4,6 +4,7 @@ import ExportReport from "@/components/dashboard-comps/ExportReport";
 import { HiFilter } from "react-icons/hi";
 import { IoCloseCircleSharp } from "react-icons/io5";
 import { PiExportFill } from "react-icons/pi";
+import UsersComboBox from "@/components/UsersComboBox";
 
 import {
   Pie,
@@ -98,8 +99,6 @@ const Page = () => {
   const [previousOverallQualityScore, setPreviousOverallQualityScore] =
     useState(0);
   const [percentageChange, setPercentageChange] = useState("0%");
-  // const [NextStep, setNextStep] = useState(null);
-  // const [isTourCompleted, setIsTourCompleted] = useState(false);
   const [userId, setUserId] = useState("");
   const [selectedFacility, setSelectedFacility] = useState(""); // Track selected facility
   const [selectedFacilityType, setSelectedFacilityType] = useState(""); // Track selected facility type
@@ -111,36 +110,54 @@ const Page = () => {
   const [activePanel, setActivePanel] = useState(null);
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState({
-    facility: "",
-    facilityType: "",
-    location: "",
+    facility: "", // Array of facility IDs
+    facilityType: "", // Array of facility type values
+    location: "", // Array of location values
     dateRange: { from: null, to: null },
     period: "monthly",
   });
 
   const applyFilters = (data) => {
     if (!data) return [];
-  
+
     return data.filter((item) => {
+      const facilityId = item.facility?.id;
+      const facilityValue = item.facility?.value;
+      const facilityLocation = facilities.find(
+        (facility) =>
+          facility.id === facilityValue || facility.id === facilityId
+      );
+
+      // Add location to facility object
+      item = {
+        ...item,
+        location: facilityLocation ? facilityLocation.location : "",
+      };
+
       // Facility filter
-      if (filters.facility && item.facility?.id !== filters.facility) {
-        return false;
+      if (filters.facility) {
+        if (
+          facilityValue !== filters.facility &&
+          facilityId !== filters.facility
+        ) {
+          return false;
+        }
       }
-  
+
       // Facility type filter
-      if (filters.facilityType && item.facility?.type !== filters.facilityType) {
+      if (filters.facilityType && item.type !== filters.facilityType) {
         return false;
       }
-  
+
       // Location filter
-      if (filters.location && item.facility?.location !== filters.location) {
+      if (filters.location && item.location !== filters.location) {
         return false;
       }
-  
+
       // Date range filter
       if (filters.dateRange.from || filters.dateRange.to) {
         let itemDate;
-        
+
         // Determine which date field to use based on data type
         if (item.schedule) {
           itemDate = new Date(item.schedule);
@@ -152,18 +169,22 @@ const Page = () => {
         } else if (item.createdAt) {
           itemDate = new Date(item.createdAt);
         }
-  
+
         if (!itemDate) return false; // Skip if no valid date found
-  
+
         // Convert filter dates
-        const fromDate = filters.dateRange.from ? new Date(filters.dateRange.from) : null;
-        const toDate = filters.dateRange.to ? new Date(filters.dateRange.to) : null;
-  
+        const fromDate = filters.dateRange.from
+          ? new Date(filters.dateRange.from)
+          : null;
+        const toDate = filters.dateRange.to
+          ? new Date(filters.dateRange.to)
+          : null;
+
         // Apply time adjustments to include entire day
         if (toDate) {
           toDate.setHours(23, 59, 59, 999);
         }
-  
+
         // Check date range
         if (fromDate && itemDate < fromDate) {
           return false;
@@ -172,7 +193,7 @@ const Page = () => {
           return false;
         }
       }
-  
+
       return true;
     });
   };
@@ -187,7 +208,7 @@ const Page = () => {
     const fetchAllData = async () => {
       try {
         setLoading(true);
-    
+
         const currentFilters = {
           facility: selectedFacility,
           facilityType: selectedFacilityType,
@@ -195,7 +216,7 @@ const Page = () => {
           dateRange: selectedDateRange,
           period: activePeriod,
         };
-    
+
         const [
           inspectionStats,
           issueCounts,
@@ -213,11 +234,13 @@ const Page = () => {
           fetchFacilityTypes(),
           fetchLocations(),
         ]);
-    
+
         // Update state with all fetched data
         setFacilityTypes(inspectionStats.facilityTypeAverages);
         setOverallQualityScore(inspectionStats.overallQualityScore);
-        setPreviousOverallQualityScore(inspectionStats.previousOverallQualityScore);
+        setPreviousOverallQualityScore(
+          inspectionStats.previousOverallQualityScore
+        );
         setPercentageChange(inspectionStats.percentageChange);
         setPieChartData(issueCounts);
         setBarChartData(scores);
@@ -241,79 +264,7 @@ const Page = () => {
     selectedLocation,
     selectedDateRange,
   ]);
-
-  // useEffect(() => {
-  //   const fetchData = async () => {
-  //     try {
-  //       const {
-  //         facilityTypeAverages,
-  //         overallQualityScore,
-  //         previousOverallQualityScore,
-  //         percentageChange,
-  //       } = await fetchInspectionStats(activePeriod);
-  //       setFacilityTypes(facilityTypeAverages);
-  //       setOverallQualityScore(overallQualityScore);
-  //       setPreviousOverallQualityScore(previousOverallQualityScore);
-  //       setPercentageChange(percentageChange);
-  //     } catch (error) {
-  //       console.error("Error fetching facility stats:", error);
-  //     }
-  //   };
-  //   fetchData();
-  // }, [activePeriod]);
-
-  // useEffect(() => {
-  //   // Dynamically import NextStep only on client side
-  //   import('nextstepjs').then((module) => {
-  //     setNextStep(module.default);
-  //   });
-  // }, []);
-
-  // useEffect(() => {
-  //   const initializeTour = async () => {
-  //     // Only run in browser environment
-  //     if (typeof window === 'undefined') return;
-
-  //     try {
-  //       const data = localStorage.getItem("userData");
-  //       if (!data) return;
-
-  //       const userData = JSON.parse(data);
-  //       const dataId = userData.userId;
-  //       const dataRole = userData.role;
-  //       setUserId(dataId);
-
-  //       if (!dataId) return;
-
-  //       // Dynamically import nextstepjs only on client side
-  //       const NextStep = (await import('nextstepjs')).default;
-
-  //       const userDocRef = doc(db, "tour-guide", dataId);
-  //       const userDoc = await getDoc(userDocRef);
-
-  //       if (userDoc.exists() && userDoc.data().tourCompleted) {
-  //         setIsTourCompleted(true);
-  //         return;
-  //       }
-
-  //       if (dataRole === "supervisor") {
-  //         NextStep.startNextStep("supervisor");
-  //       } else if (dataRole === "handler") {
-  //         NextStep.startNextStep("handler");
-  //       } else if (dataRole === "inspector") {
-  //         NextStep.startNextStep("inspector");
-  //       } else {
-  //         NextStep.startNextStep("firsttour");
-  //       }
-  //     } catch (error) {
-  //       console.error("Error initializing tour:", error);
-  //     }
-  //   };
-
-  //   initializeTour();
-  // }, []);
-
-  // Handle filter changes
+  setFilters;
   const handleFacilityChange = (value) => {
     setSelectedFacility(value);
     setFilters((prev) => ({ ...prev, facility: value }));
@@ -325,19 +276,34 @@ const Page = () => {
   };
 
   const handleLocationChange = (value) => {
-    setSelectedLocation(value);
     const locationName = locations.find((l) => l.id === value);
     setFilters((prev) => ({ ...prev, location: locationName.address }));
+    setSelectedLocation(value);
   };
+
+  // const handleFacilityChange = (values) => {
+  //   setFilters((prev) => ({ ...prev, facilities: values }));
+  // };
+
+  // const handleFacilityTypeChange = (values) => {
+  //   setFilters((prev) => ({ ...prev, facilityTypes: values }));
+  // };
+
+  // const handleLocationChange = (value) => {
+  //   // const selectedLocations = locations.filter((l) => values.includes(l.id));
+  //   // const selectedAddresses = selectedLocations.map((l) => l.address);
+  //   setFilters((prev) => ({ ...prev, locations: value }));
+  //   // setSelectedLocation(selectedAddresses);
+  // };
 
   const handleDateRangeChange = (range) => {
     setSelectedDateRange(range);
-    setFilters((prev) => ({ 
-      ...prev, 
+    setFilters((prev) => ({
+      ...prev,
       dateRange: {
         from: range.from ? new Date(range.from) : null,
-        to: range.to ? new Date(range.to) : null
-      } 
+        to: range.to ? new Date(range.to) : null,
+      },
     }));
   };
 
@@ -394,35 +360,6 @@ const Page = () => {
     fetchLocationsData();
   }, []);
 
-  const fetchDataWithFilters = async () => {
-    const currentFilters = {
-      facility: selectedFacility,
-      facilityType: selectedFacilityType,
-      location: selectedLocation,
-      dateRange: selectedDateRange,
-      period: activePeriod,
-    };
-  
-    try {
-      const [issueCounts, scores, issuesByStatus] = await Promise.all([
-        fetchIssueCounts(currentFilters),
-        fetchScores(currentFilters),
-        fetchIssuesByStatus(currentFilters),
-      ]);
-  
-      setPieChartData(issueCounts);
-      setBarChartData(scores);
-      setLineChartData(issuesByStatus);
-    } catch (error) {
-      console.error("Error fetching filtered data:", error);
-      toast.error("Failed to load filtered data");
-    }
-  };
-
-  useEffect(() => {
-    fetchDataWithFilters();
-  }, [selectedDateRange]);
-
   const mappedFacilities = facilities.map((facility) => ({
     value: facility.id,
     name: facility.facilityName,
@@ -434,7 +371,7 @@ const Page = () => {
   }));
 
   const seenNames = new Set();
-  const mappedLocation = locations
+  const mappedLocations = locations
     .map((location) => ({
       value: location.id,
       name: location.address,
@@ -446,6 +383,40 @@ const Page = () => {
       seenNames.add(name);
       return true; // Include unique names
     });
+
+  // // Filter facilities based on selected location
+  // const filteredFacilities = selectedLocation
+  //   ? mappedFacilities.filter((facility) => {
+  //       const facilityData = facilities.find((f) => f.id === facility.value);
+  //       const locationName = locations.find((l) => l.id === selectedLocation);
+  //       return facilityData?.location === locationName?.address;
+  //     })
+  //   : mappedFacilities;
+
+  // // Filter facility types based on selected facility
+  // const filteredFacilityTypes = selectedFacility
+  //   ? mappedFacilityTypes.filter((type) => {
+  //       const facilityData = facilities.find((f) => f.id === selectedFacility);
+  //       return facilityData?.type === type.value;
+  //     })
+  //   : mappedFacilityTypes;
+
+  // Filter facilities based on selected location (if any)
+  const filteredFacilities = selectedLocation
+    ? mappedFacilities.filter((facility) => {
+        const facilityData = facilities.find((f) => f.id === facility.value);
+        const locationName = locations.find((l) => l.id === selectedLocation);
+        return facilityData?.location === locationName?.address;
+      })
+    : mappedFacilities;
+
+  // Filter facility types based on selected facility (if any)
+  const filteredFacilityTypes = selectedFacility
+    ? mappedFacilityTypes.filter((type) => {
+        const facilityData = facilities.find((f) => f.id === selectedFacility);
+        return facilityData?.type === type.value;
+      })
+    : mappedFacilityTypes;
 
   itemsDropdown = [
     {
@@ -461,7 +432,7 @@ const Page = () => {
     {
       value: "Select Location",
       label: "Location",
-      options: mappedLocation,
+      options: mappedLocations,
     },
   ];
 
@@ -497,7 +468,6 @@ const Page = () => {
           }))
           .filter((issue) => issue.organizationId === orgId);
         setIssues(issuesList);
-        console.log("issuesList", issuesList);
       } catch (error) {
         console.error("Error fetching inspections:", error);
       } finally {
@@ -550,15 +520,6 @@ const Page = () => {
     selectedDateRange,
   ]);
 
-  useEffect(() => {
-    fetchDataWithFilters();
-  }, [
-    selectedFacility,
-    selectedFacilityType,
-    selectedLocation,
-    selectedDateRange,
-  ]);
-
   const barChartConfig = {
     fail: {
       label: "Fail",
@@ -584,12 +545,14 @@ const Page = () => {
   const scoreChartData = barChartData;
   const issuesChartData = lineChartData;
   const combinedData = inspections.map((inspection) => {
-    
     const scoreData = inspectionScores.find(
       (score) => score.inspectionId === inspection.id
     );
     const facility = facilities.find(
       (facility) => facility.facilityName === inspection.facility.name
+    );
+    const location = locations.find(
+      (location) => location.address === facility?.location
     );
     return {
       ...inspection,
@@ -598,7 +561,7 @@ const Page = () => {
         id: facility ? facility.id : "",
         name: facility ? facility.facilityName : "",
         type: facility ? facility.type : "",
-        location: facility ? facility.location : "",
+        location: location ? location.id : "",
       },
     };
   });
@@ -615,12 +578,12 @@ const Page = () => {
     setSelectedLocation("");
     setSelectedDateRange({ from: null, to: null });
     setFilters({
-      facility: "",
-      facilityType: "",
-      location: "",
+      facilities: [],
+      facilityTypes: [],
+      locations: [],
       dateRange: { from: null, to: null },
       period: "monthly",
-    })
+    });
   };
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
@@ -748,7 +711,7 @@ const Page = () => {
           issues={issues}
           mappedFacilities={mappedFacilities}
           mappedFacilityTypes={mappedFacilityTypes}
-          mappedLocation={mappedLocation}
+          mappedLocations={mappedLocations}
           overallQualityScore={overallQualityScore}
           closePanel={closePanel}
         />
@@ -759,6 +722,32 @@ const Page = () => {
           <p className="font-semibold text-lg">Filter</p>
 
           <div className="flex flex-wrap gap-2 mt-4 items-center">
+            {/* Location Filter */}
+            <div>
+              <Select
+                value={selectedLocation}
+                onValueChange={(value) => {
+                  handleLocationChange(value);
+                  // Optional: Reset facility when location changes if you want to maintain some relationship
+                  // setSelectedFacility("");
+                }}
+              >
+                <SelectTrigger className="w-full bg-white">
+                  <SelectValue placeholder="Select Location" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectLabel>Location</SelectLabel>
+                    {mappedLocations.map((location, index) => (
+                      <SelectItem value={location.value} key={index}>
+                        {location.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+
             {/* Facility Filter */}
             <div>
               <Select
@@ -771,7 +760,7 @@ const Page = () => {
                 <SelectContent>
                   <SelectGroup>
                     <SelectLabel>Facility</SelectLabel>
-                    {mappedFacilities.map((facility, index) => (
+                    {filteredFacilities.map((facility, index) => (
                       <SelectItem value={facility.value} key={index}>
                         {facility.name}
                       </SelectItem>
@@ -788,12 +777,12 @@ const Page = () => {
                 onValueChange={handleFacilityTypeChange}
               >
                 <SelectTrigger className="w-full bg-white">
-                  <SelectValue placeholder="Select Facility Type" />
+                  <SelectValue placeholder="All Facility Types" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
                     <SelectLabel>Facility Type</SelectLabel>
-                    {mappedFacilityTypes.map((type, index) => (
+                    {filteredFacilityTypes.map((type, index) => (
                       <SelectItem value={type.value} key={index}>
                         {type.name}
                       </SelectItem>
@@ -802,29 +791,6 @@ const Page = () => {
                 </SelectContent>
               </Select>
             </div>
-
-            {/* Location Filter */}
-            <div>
-              <Select
-                value={selectedLocation}
-                onValueChange={handleLocationChange}
-              >
-                <SelectTrigger className="w-full bg-white">
-                  <SelectValue placeholder="Select Location" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectLabel>Location</SelectLabel>
-                    {mappedLocation.map((location, index) => (
-                      <SelectItem value={location.value} key={index}>
-                        {location.name}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </div>
-
             {/* Date Range Picker */}
             <div>
               <DateRangePicker
@@ -1072,7 +1038,7 @@ const Page = () => {
             ) : (
               <TableComponent
                 dataHead={tableConfigs.issueResolution}
-                dataRows={issues}
+                dataRows={filteredData.issues}
                 dataFields={tableModalConfigs.inspectionsResolutionFields}
                 emptyStatusIcon=""
                 emptyStatusTitle="You haven’t assigned issues"
