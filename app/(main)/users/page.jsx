@@ -22,7 +22,6 @@ import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { fetchUsers } from "@/lib/fetchUsers";
-import { createClient } from "@/lib/supabase/client";
 
 
 const tableConfigs = {
@@ -109,11 +108,11 @@ const Page = () => {
         },
         body: JSON.stringify({ uid: row.userId }), // Pass the user's UID
       });
-  
+
       if (!response.ok) {
         throw new Error('Failed to delete user from Firebase Authentication');
       }
-  
+
       // Update the local state by removing the deleted invite
       setUsers((prevInvites) =>
         prevInvites.filter((invite) => invite.id !== row.id)
@@ -128,7 +127,7 @@ const Page = () => {
   };
 
 
-  
+
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
 
