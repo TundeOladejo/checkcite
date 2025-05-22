@@ -12,7 +12,15 @@ import {
 } from "@/components/ui/popover";
 import CustomIcons from "@/components/CustomIcons";
 
-const DatePicker = ({ date, onChange, displayIcon = <CustomIcons name="calendar" />,  disableDate, datePickerClass, placeholder = "Pick a date" }) => {
+const DatePicker = ({
+  date,
+  onChange,
+  disabledFrom,
+  displayIcon = <CustomIcons name="calendar" />,
+  disableDate,
+  datePickerClass,
+  placeholder = "Pick a date",
+}) => {
   // Ensure date is a Date object
   const dateObj = date instanceof Date ? date : new Date(date);
 
@@ -20,17 +28,16 @@ const DatePicker = ({ date, onChange, displayIcon = <CustomIcons name="calendar"
   const displayDate = date ? format(dateObj, "PPP") : placeholder;
 
   const handleDateChange = (selectedDate) => {
-    // Convert the selectedDate to string if it's a Date object
     const formattedDate = selectedDate ? format(selectedDate, "yyyy-MM-dd") : "";
     onChange(formattedDate);
   };
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const defaultDisabledFrom = new Date();
+  defaultDisabledFrom.setHours(0, 0, 0, 0);
 
   return (
     <Popover>
-      <PopoverTrigger asChild disabled={disableDate} className={datePickerClass} >
+      <PopoverTrigger asChild disabled={disableDate} className={datePickerClass}>
         <Button
           variant={"outline"}
           className={cn(
@@ -47,7 +54,9 @@ const DatePicker = ({ date, onChange, displayIcon = <CustomIcons name="calendar"
           mode="single"
           selected={date ? new Date(date) : undefined}
           disabled={(date) =>
-            date < today
+            disableDate
+              ? disableDate(date)
+              : date < (disabledFrom || defaultDisabledFrom)
           }
           onSelect={handleDateChange}
           initialFocus

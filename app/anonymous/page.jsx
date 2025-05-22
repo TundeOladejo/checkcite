@@ -21,11 +21,12 @@ import { Input } from "@/components/ui/input";
 import DatePicker from "@/components/DatePicker";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import MultiSelectComboBox from "@/components/MultiSelectComboBox";
 import { db } from "@/lib/firebase";
 import { collection, getDocs } from "firebase/firestore";
 import { ComboBox } from "@/components/ComboBox";
 import { ChevronDown } from "lucide-react";
+import { GoogleReCaptchaProvider, GoogleReCaptchaCheckbox } from '@google-recaptcha/react';
+import { toast } from "sonner";
 
 const formSchema = z.object({
   schedule: z.date({
@@ -40,6 +41,8 @@ const Page = () => {
   const [selectedLocation, setSelectedLocation] = useState("");
   const [selectedFacility, setSelectedFacility] = useState("");
   const router = useRouter();
+  const [recaptchaToken, setRecaptchaToken] = useState(null);
+  const [recaptchaReady, setRecaptchaReady] = useState(false);
 
   useEffect(() => {
     const fetchLocationsData = async () => {
@@ -75,6 +78,10 @@ const Page = () => {
     fetchLocationsData();
     fetchFacilitiesData();
   }, []);
+
+  const handleRecaptchaChange = (token) => {
+    setRecaptchaToken(token);
+  };
 
   const seenNames = new Set();
   const mappedLocations = locations
@@ -126,8 +133,16 @@ const Page = () => {
     console.log("Selected files:", files);
   };
 
+  const threeDaysAgo = new Date();
+  threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
+  threeDaysAgo.setHours(0, 0, 0, 0);
+
   const handleSubmit = async (data) => {
     console.log("Form data:", data);
+    if (!recaptchaToken) {
+      toast.warning("Please complete the reCAPTCHA verification.");
+      return;
+    }
     setLoading(true);
     try {
       router.push("/anonymous");
@@ -139,6 +154,7 @@ const Page = () => {
   };
 
   return (
+    <GoogleReCaptchaProvider type="v2-checkbox" siteKey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY}>
     <section className="h-screen p-6 mx-auto flex flex-col gap-4 bg-[#F8F9FA]">
       <div className="container mx-auto flex gap-12 items-center justify-between md:justify-start">
         <Link href="/">
@@ -170,28 +186,28 @@ const Page = () => {
                   <FormField
                     control={form.control}
                     name="schedule"
-                    className="mb-8"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="mb-5">
                         <FormLabel className="text-lg font-bold">
                           <span className="pr-2">1.</span> Date of Observation
                         </FormLabel>
                         <FormControl>
                           <div className="border rounded-lg">
                             <DatePicker
-                            date={field.value}
-                            displayIcon={
-                              <Image
-                                src={"/icons/calendar.svg"}
-                                width={24}
-                                height={24}
-                                alt="calendar icon"
-                              />
-                            }
-                            onChange={field.onChange}
-                            placeholder="Select date"
-                            datePickerClass="h-12 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
-                          />
+                              disabledFrom={threeDaysAgo}
+                              date={field.value}
+                              displayIcon={
+                                <Image
+                                  src={"/icons/calendar.svg"}
+                                  width={24}
+                                  height={24}
+                                  alt="calendar icon"
+                                />
+                              }
+                              onChange={field.onChange}
+                              placeholder="Select date"
+                              datePickerClass="h-12 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                            />
                           </div>
                         </FormControl>
                         <FormMessage />
@@ -203,7 +219,7 @@ const Page = () => {
                     control={form.control}
                     name="observation"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="mb-5">
                         <FormLabel className="text-lg font-bold">
                           <span className="pr-2">2.</span>Observation
                         </FormLabel>
@@ -223,7 +239,7 @@ const Page = () => {
                     control={form.control}
                     name="images"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="mb-5">
                         <FormLabel className="text-lg font-bold">
                           <span className="pr-2">3.</span>Upload Images
                           (Optional)
@@ -276,7 +292,7 @@ const Page = () => {
                     control={form.control}
                     name="location"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="mb-5">
                         <FormLabel className="text-lg font-bold">
                           <span className="pr-2">4.</span>Location
                         </FormLabel>
@@ -296,6 +312,7 @@ const Page = () => {
                             onSelect={(selectedValue) =>
                               handleLocationChange(selectedValue)
                             }
+                            placeholder="Select location"
                           />
                         </FormControl>
                         <FormMessage />
@@ -307,21 +324,21 @@ const Page = () => {
                     control={form.control}
                     name="facility"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="mb-5">
                         <FormLabel className="text-lg font-bold">
                           <span className="pr-2">5.</span>Facility
                         </FormLabel>
                         <FormControl>
                           <ComboBox
-                          displayIcon={
-                              <ChevronDown color="#D22779" />
-                            }
+                            displayIcon={<ChevronDown color="#D22779" />}
+                            searchBoxDisable={!selectedLocation}
                             comboBoxData={filteredFacilities}
                             searchQuery={selectedFacility}
                             value={selectedFacility}
                             onSelect={(selectedValue) =>
                               handleFacilityChange(selectedValue)
                             }
+                            placeholder="Select facility"
                           />
                         </FormControl>
                         <FormMessage />
@@ -329,8 +346,14 @@ const Page = () => {
                     )}
                   />
 
+                  <GoogleReCaptchaCheckbox
+                    siteKey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY}
+                    onVerify={setRecaptchaToken}
+                      onLoad={() => setRecaptchaReady(true)}
+                  />
+
                   <Button
-                    className="w-full mt-4 bg-[#D22779] flex justify-center items-center"
+                    className="w-full mt-4 mb-10 bg-[#D22779] flex justify-center items-center"
                     size="xl"
                     type="submit"
                     disabled={loading}
@@ -351,6 +374,7 @@ const Page = () => {
         </div>
       </div>
     </section>
+    </GoogleReCaptchaProvider>
   );
 };
 
