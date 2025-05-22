@@ -18,6 +18,7 @@ import {
   Legend,
   Line,
   LineChart,
+  ResponsiveContainer
 } from "recharts";
 import {
   Card,
@@ -847,8 +848,8 @@ const Page = () => {
                 <div>
                   <Badge
                     className={`${parseFloat(overallQualityScore) > parseFloat(previousOverallQualityScore)
-                        ? "bg-[#E0F6E9] text-[#01B348]"
-                        : "bg-[#F9E5E5] text-[#D22727]" 
+                      ? "bg-[#E0F6E9] text-[#01B348]"
+                      : "bg-[#F9E5E5] text-[#D22727]"
                       } py-1 font-normal shadow-none`}
                   >
                     {parseFloat(overallQualityScore) > parseFloat(previousOverallQualityScore) ? (
@@ -903,49 +904,48 @@ const Page = () => {
             <Card className="shadow-none border-none rounded-none">
               <CardHeader className="items-center" />
               <CardContent className="pb-0 !m-0">
-                <ChartContainer config={pieChartConfig} style={{ height: 300 }}>
-                  <BarChart
-                    layout="vertical"
-                    height={300}
-                    data={pieChartData}
-                    margin={{ top: 0, right: 110, bottom: 0, left: 5 }}
-                  >
-                    <CartesianGrid horizontal={true} vertical={false} />
-                    <XAxis type="number" />
-                    {/* <YAxis hide type="category" dataKey="label" /> */}
-                    <YAxis
-                      type="category"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={false}
-                      width={20}
-                      label={{
-                        value: 'Category',
-                        angle: -90,
-                        position: 'insideLeft',
-                        offset: 10,
-                        style: { textAnchor: 'middle', fill: '#555', fontSize: 12 },
-                      }}
-                    />
-                    <YAxis hide type="category" dataKey="label" />
-
-                    <ChartTooltip
-                      cursor={{ fill: "rgba(0, 0, 0, 0.1)" }}
-                      content={<ChartTooltipContent hideLabel />}
-                    />
-                    {/* Remove Legend since we’ll add custom one below */}
-                    <Bar dataKey="value" nameKey="label" radius={[4, 4, 4, 4]}>
-                      {pieChartData.map((entry, index) => (
-                        <Cell
-                          key={`cell-${index}`}
-                          fill={COLORS[index % COLORS.length]}
-                        />
-                      ))}
-                    </Bar>
-                  </BarChart>
+                <ChartContainer config={pieChartConfig} className="mt-12">
+                  <ResponsiveContainer width="100%" height={300}>
+                    <BarChart
+                      layout="vertical"
+                      data={pieChartData}
+                      margin={{ top: 0, right: 20, bottom: 0, left: 5 }}
+                    >
+                      <CartesianGrid horizontal={true} vertical={false} />
+                      <XAxis type="number" />
+                      <YAxis
+                        type="category"
+                        axisLine={false}
+                        tickLine={false}
+                        tick={false}
+                        width={20}
+                        label={{
+                          value: 'Category',
+                          angle: -90,
+                          position: 'insideLeft',
+                          offset: 10,
+                          style: { textAnchor: 'middle', fill: '#555', fontSize: 12 },
+                        }}
+                      />
+                      <YAxis hide type="category" dataKey="label" />
+                      <ChartTooltip
+                        cursor={{ fill: "rgba(0, 0, 0, 0.1)" }}
+                        content={<ChartTooltipContent hideLabel />}
+                      />
+                      <Bar dataKey="value" nameKey="label" radius={[4, 4, 4, 4]}>
+                        {pieChartData.map((entry, index) => (
+                          <Cell
+                            key={`cell-${index}`}
+                            fill={COLORS[index % COLORS.length]}
+                          />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
                 </ChartContainer>
 
-                {/* ✅ Custom Legend Below */}
+
+                {/* Custom Legend Below */}
                 <div className="flex flex-wrap justify-center gap-4 mt-4 text-sm">
                   {pieChartData.map((entry, index) => (
                     <div key={index} className="flex items-center gap-2">
