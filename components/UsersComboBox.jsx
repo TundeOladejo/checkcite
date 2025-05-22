@@ -55,16 +55,25 @@ const UsersComboBox = ({
           className="w-full justify-between text-sm px-3"
           size="xl"
         >
-          {selectedValues.length > 0
-            ? selectedValues
-                .map((selectedValue) => {
-                  const selectedItem = comboBoxData.find(
-                    (item) => item.value === selectedValue
-                  );
-                  return selectedItem ? selectedItem.name : "";
-                })
-                .join(", ") || "Select options..."
-            : "Select options..."}
+          {selectedValues.length > 0 ? (
+            <div className="flex flex-wrap gap-1">
+              {selectedValues.slice(0, 1).map((value) => (
+                <span
+                  key={value}
+                  className="border border-rose-500 px-2 py-1 rounded"
+                >
+                  {comboBoxData.find((option) => option.value === value)?.name}
+                </span>
+              ))}
+              {selectedValues.length > 1 && (
+                <span className="border border-rose-500 px-2 py-1 rounded">
+                  +{selectedValues.length - 1}
+                </span>
+              )}
+            </div>
+          ) : (
+            "Select options..."
+          )}
           <ChevronsUpDown className="h-4 w-4 opacity-50" />
         </Button>
       </PopoverTrigger>

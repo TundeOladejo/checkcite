@@ -1,4 +1,6 @@
 import React from "react";
+import { Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -35,11 +37,11 @@ const MultiSelectComboBox = ({
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            className="w-full h-12 justify-start text-sm"
+            className="w-full h-12 justify-between text-sm px-3"
           >
             {selectedValues.length > 0 ? (
               <div className="flex flex-wrap gap-1">
-                {selectedValues.slice(0, 2).map((value) => (
+                {selectedValues.slice(0, 1).map((value) => (
                   <span
                     key={value}
                     className="border border-rose-500 px-2 py-1 rounded"
@@ -47,37 +49,44 @@ const MultiSelectComboBox = ({
                     {data.find((option) => option.value === value)?.name}
                   </span>
                 ))}
-                {selectedValues.length > 2 && (
+                {selectedValues.length > 1 && (
                   <span className="border border-rose-500 px-2 py-1 rounded">
-                    +{selectedValues.length - 2}
+                    +{selectedValues.length - 1}
                   </span>
                 )}
               </div>
             ) : (
               placeholder
             )}
+            <ChevronsUpDown className="h-4 w-4 opacity-50" />
           </Button>
         </PopoverTrigger>
 
-        <PopoverContent>
+        <PopoverContent className="w-full p-0">
           <Command>
             <CommandInput placeholder="Search options..." />
             <CommandList>
               <CommandEmpty>No options found.</CommandEmpty>
               <CommandGroup>
-                {data.map((option) => (
+                {data.map((option) => {
+                  const isSelected = selectedValues.includes(option.value);
+                  return (
                   <CommandItem
                     key={option.value}
+                    value={option.name}
                     onSelect={() => toggleSelect(option.value)}
                   >
-                    <div className="flex justify-between items-center w-full">
-                      {option.name}
-                      {selectedValues.includes(option.value) && (
-                        <span className="text-rose-500">✔</span>
+                    <Check
+                      className={cn(
+                        "mr-2 h-4 w-4 rounded",
+                        isSelected
+                          ? "opacity-100 text-white bg-[#D22779]"
+                          : "opacity-50 bg-slate-200 text-slate-200 "
                       )}
-                    </div>
-                  </CommandItem>
-                ))}
+                    />
+                    {option.name}
+                  </CommandItem>)
+})}
               </CommandGroup>
             </CommandList>
           </Command>

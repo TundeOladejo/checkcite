@@ -18,6 +18,7 @@ import {
   Legend,
   Line,
   LineChart,
+  ResponsiveContainer,
 } from "recharts";
 import {
   Card,
@@ -835,39 +836,44 @@ const Page = () => {
 
           <div>
             <Card className="flex flex-col shadow-none border-none rounded-none">
-              <CardHeader className="items-center pb-0"></CardHeader>
-              <CardContent className="flex-1 pb-0">
-                <ChartContainer config={pieChartConfig}>
-                  <BarChart
-                    id="bar-chart"
-                    layout="vertical"
-                    data={pieChartData}
-                    margin={{ left: 20 }}
-                  >
-                    <CartesianGrid horizontal={true} vertical={false} />
-                    <XAxis type="number" />
-                    <YAxis
-                      type="category"
-                      dataKey="label"
-                      width={50}
-                      tickLine={false}
-                      axisLine={false}
-                    />
-                    <ChartTooltip
-                      cursor={{ fill: "rgba(0, 0, 0, 0.1)" }}
-                      content={<ChartTooltipContent hideLabel />}
-                    />
-                    <Legend />
-                    <Bar dataKey="value" nameKey="label" radius={[4, 4, 4, 4]}>
-                      {pieChartData.map((entry, index) => (
-                        <Cell
-                          key={`cell-${index}`}
-                          fill={COLORS[index % COLORS.length]}
-                        />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ChartContainer>
+              <CardContent className="flex-1 pb-0 justify-center items-center">
+                <ResponsiveContainer width="100%" height={200}>
+                  <ChartContainer config={pieChartConfig}>
+                    <BarChart
+                      id="bar-chart"
+                      layout="vertical"
+                      data={pieChartData}
+                      margin={{ left: 20 }}
+                    >
+                      <CartesianGrid horizontal={true} vertical={false} />
+                      <XAxis type="number" />
+                      <YAxis
+                        type="category"
+                        dataKey="label"
+                        width={50}
+                        tickLine={false}
+                        axisLine={false}
+                      />
+                      <ChartTooltip
+                        cursor={{ fill: "rgba(0, 0, 0, 0.1)" }}
+                        content={<ChartTooltipContent hideLabel />}
+                      />
+                      <Legend />
+                      <Bar
+                        dataKey="value"
+                        nameKey="label"
+                        radius={[4, 4, 4, 4]}
+                      >
+                        {pieChartData.map((entry, index) => (
+                          <Cell
+                            key={`cell-${index}`}
+                            fill={COLORS[index % COLORS.length]}
+                          />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ChartContainer>
+                </ResponsiveContainer>
               </CardContent>
             </Card>
           </div>
@@ -893,6 +899,7 @@ const Page = () => {
                       axisLine={false}
                       tickFormatter={(value) => value.slice(0, 40)}
                     />
+                    <YAxis type="number" />
                     <ChartTooltip
                       cursor={false}
                       content={<ChartTooltipContent indicator="dashed" />}
@@ -936,6 +943,7 @@ const Page = () => {
                       tickMargin={8}
                       tickFormatter={(value) => value.slice(0, 3)}
                     />
+                    <YAxis type="number" />
                     <ChartTooltip
                       cursor={false}
                       content={<ChartTooltipContent />}
