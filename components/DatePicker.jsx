@@ -12,12 +12,12 @@ import {
 } from "@/components/ui/popover";
 import CustomIcons from "@/components/CustomIcons";
 
-const DatePicker = ({ date, onChange, disableDate, datePickerClass }) => {
+const DatePicker = ({ date, onChange, displayIcon = <CustomIcons name="calendar" />,  disableDate, datePickerClass, placeholder = "Pick a date" }) => {
   // Ensure date is a Date object
   const dateObj = date instanceof Date ? date : new Date(date);
 
   // Format date for display
-  const displayDate = date ? format(dateObj, "PPP") : "Pick a date";
+  const displayDate = date ? format(dateObj, "PPP") : placeholder;
 
   const handleDateChange = (selectedDate) => {
     // Convert the selectedDate to string if it's a Date object
@@ -34,12 +34,12 @@ const DatePicker = ({ date, onChange, disableDate, datePickerClass }) => {
         <Button
           variant={"outline"}
           className={cn(
-            "w-full justify-between text-left font-normal border-none text-sm shadow-none",
+            "w-full flex justify-between items-center text-left font-normal border-none text-sm shadow-none",
             !date && "text-muted-foreground"
           )}
         >
           {displayDate}
-          <CustomIcons name="calendar" />
+          {displayIcon}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0">

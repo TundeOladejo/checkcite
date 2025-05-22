@@ -18,7 +18,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
-export function ComboBox({ comboBoxData, searchQuery, value, onSelect }) {
+export function ComboBox({ comboBoxData, displayIcon = <ChevronsUpDown className="h-4 w-4 opacity-50" />, searchQuery, value, onSelect }) {
   const [open, setOpen] = React.useState(false);
   const [searchTerm, setSearchTerm] = React.useState(searchQuery || "");
 
@@ -35,7 +35,7 @@ export function ComboBox({ comboBoxData, searchQuery, value, onSelect }) {
           {value
             ? comboBoxData.find((item) => item.name === value)?.name
             : "Select an option..."}
-          <ChevronsUpDown className="h-4 w-4 opacity-50" />
+            {displayIcon}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-full p-0">

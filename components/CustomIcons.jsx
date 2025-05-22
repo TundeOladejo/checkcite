@@ -15,6 +15,7 @@ const iconPaths = {
   facilityIcon: '/icons/facilityIcon.svg',
   locationIcon: '/icons/locationIcon.svg',
   usersIcon: '/icons/usersIcon.svg',
+  upload: '/icons/upload.svg',
 };
 
 // Caching fetched icons to avoid redundant requests
