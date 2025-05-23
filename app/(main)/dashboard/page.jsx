@@ -282,21 +282,6 @@ const Page = () => {
     setSelectedLocation(value);
   };
 
-  // const handleFacilityChange = (values) => {
-  //   setFilters((prev) => ({ ...prev, facilities: values }));
-  // };
-
-  // const handleFacilityTypeChange = (values) => {
-  //   setFilters((prev) => ({ ...prev, facilityTypes: values }));
-  // };
-
-  // const handleLocationChange = (value) => {
-  //   // const selectedLocations = locations.filter((l) => values.includes(l.id));
-  //   // const selectedAddresses = selectedLocations.map((l) => l.address);
-  //   setFilters((prev) => ({ ...prev, locations: value }));
-  //   // setSelectedLocation(selectedAddresses);
-  // };
-
   const handleDateRangeChange = (range) => {
     setSelectedDateRange(range);
     setFilters((prev) => ({
@@ -384,23 +369,6 @@ const Page = () => {
       seenNames.add(name);
       return true; // Include unique names
     });
-
-  // // Filter facilities based on selected location
-  // const filteredFacilities = selectedLocation
-  //   ? mappedFacilities.filter((facility) => {
-  //       const facilityData = facilities.find((f) => f.id === facility.value);
-  //       const locationName = locations.find((l) => l.id === selectedLocation);
-  //       return facilityData?.location === locationName?.address;
-  //     })
-  //   : mappedFacilities;
-
-  // // Filter facility types based on selected facility
-  // const filteredFacilityTypes = selectedFacility
-  //   ? mappedFacilityTypes.filter((type) => {
-  //       const facilityData = facilities.find((f) => f.id === selectedFacility);
-  //       return facilityData?.type === type.value;
-  //     })
-  //   : mappedFacilityTypes;
 
   // Filter facilities based on selected location (if any)
   const filteredFacilities = selectedLocation
@@ -729,8 +697,6 @@ const Page = () => {
                 value={selectedLocation}
                 onValueChange={(value) => {
                   handleLocationChange(value);
-                  // Optional: Reset facility when location changes if you want to maintain some relationship
-                  // setSelectedFacility("");
                 }}
               >
                 <SelectTrigger className="w-full bg-white">
