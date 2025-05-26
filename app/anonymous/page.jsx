@@ -279,10 +279,10 @@ const Page = () => {
       recaptchaToken,
     };
 
-    if (!recaptchaToken) {
-      toast.warning("Please complete the reCAPTCHA verification.");
-      return;
-    }
+    // if (!recaptchaToken) {
+    //   toast.warning("Please complete the reCAPTCHA verification.");
+    //   return;
+    // }
 
     setLoading(true);
     try {
