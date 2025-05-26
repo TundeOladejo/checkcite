@@ -18,7 +18,7 @@ export default function TableModal({
   modalOpen,
   setModalOpen,
   isSingleFacility,
-  isObject
+  isObject,
 }) {
   if (!row) {
     return null;
@@ -73,50 +73,69 @@ export default function TableModal({
           </CardHeader>
 
           <ScrollArea className="h-[400px] px-5 mb-4">
-          <CardContent className="p-6 text-sm capitalize">
-            {fields.dataFields.map((field, index) => (
-              <>
-                {field.key === "assignee" && isObject || field.key === "facility" && isSingleFacility || field.key === "location" && isSingleFacility ? (
-                  <div key={index} className="grid grid-cols-3 gap-4 mb-3">
-                    <div className="font-semibold col-span-1">
-                      {field.label}
+            <CardContent className="p-6 text-sm capitalize">
+              {fields.dataFields.map((field, index) => (
+                <>
+                  {(field.key === "assignee" && isObject) ||
+                  (field.key === "facility" && isSingleFacility) ||
+                  (field.key === "location" && isSingleFacility) ? (
+                    <div key={index} className="grid grid-cols-3 gap-4 mb-3">
+                      <div className="font-semibold col-span-1">
+                        {field.label}
+                      </div>
+                      <div className="text-muted-foreground col-span-2">
+                        {row[field.key].name}
+                      </div>
                     </div>
-                    <div className="text-muted-foreground col-span-2">
-                      {row[field.key].name}
+                  ) : field.key === "hasDvi" ? (
+                    <div key={index} className="grid grid-cols-3 gap-4 mb-3">
+                      <div className="font-semibold col-span-1">
+                        {field.label}
+                      </div>
+                      <div className="text-muted-foreground col-span-2">
+                        <span
+                          className={`px-2 py-1 rounded-full text-xs ${
+                            row[field.key]
+                              ? "bg-green-100 text-green-800"
+                              : "bg-gray-100 text-gray-800"
+                          }`}
+                        >
+                          {row[field.key] ? "DVI Enabled" : "No DVI"}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                ) : (
-                  <div
-                    key={index}
-                    className={`${
-                      field.key === "summary"
-                        ? "grid"
-                        : "grid grid-cols-3 gap-4"
-                    } mb-3`}
-                  >
-                    <div className="font-semibold col-span-1">
-                      {field.label}
+                  ) : (
+                    <div
+                      key={index}
+                      className={`${
+                        field.key === "summary"
+                          ? "grid"
+                          : "grid grid-cols-3 gap-4"
+                      } mb-3`}
+                    >
+                      <div className="font-semibold col-span-1">
+                        {field.label}
+                      </div>
+                      <div className="text-muted-foreground col-span-2">
+                        <span
+                          className={`${
+                            field.key === "status"
+                              ? `${getStatusClass(
+                                  row[field.key]
+                                )} px-4 py-2 rounded-lg border`
+                              : ""
+                          }`}
+                        >
+                          {row[field.key]}
+                        </span>
+                      </div>
                     </div>
-                    <div className="text-muted-foreground col-span-2">
-                      <span
-                        className={`${
-                          field.key === "status"
-                            ? `${getStatusClass(
-                                row[field.key]
-                              )} px-4 py-2 rounded-lg border`
-                            : ""
-                        }`}
-                      >
-                        {row[field.key]}
-                      </span>
-                    </div>
-                  </div>
-                )}
+                  )}
 
-                <Separator className="my-4" />
-              </>
-            ))}
-          </CardContent>
+                  <Separator className="my-4" />
+                </>
+              ))}
+            </CardContent>
           </ScrollArea>
 
           <CardFooter className="flex justify-end">
