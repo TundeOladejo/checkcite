@@ -36,6 +36,7 @@ const tableConfigs = {
     { key: "role", label: "Role" },
     { key: "organizationName", label: "Organization Name" },
     { key: "hasDvi", label: "DVI" },
+    { key: "groupEmail", label: "Group Email" },
   ],
 };
 
@@ -47,6 +48,7 @@ const tableModalConfigs = {
       { label: "Role", key: "role" },
       { label: "Organization Name", key: "organizationName" },
       { label: "DVI", key: "hasDvi" },
+      { key: "groupEmail", label: "Group Email" },
     ],
   },
 };

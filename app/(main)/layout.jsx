@@ -5,13 +5,12 @@ import Image from "next/image";
 import MainHeader from "@/components/MainHeader";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import CustomIcons from "@/components/CustomIcons";
 import { Button } from "@/components/ui/button";
 import { CircleHelp } from "lucide-react";
 import { HiClipboardCheck } from "react-icons/hi";
 import { BsFillGrid1X2Fill, BsExclamationOctagonFill } from "react-icons/bs";
 import { FaCarOn, FaLocationDot, FaFileCircleExclamation } from "react-icons/fa6";
-import { FaWarehouse } from "react-icons/fa";
+import { FaWarehouse, FaBuilding } from "react-icons/fa";
 import { BiSolidCategoryAlt } from "react-icons/bi";
 import { HiUsers } from "react-icons/hi2";
 import {
@@ -81,7 +80,7 @@ const navLinks = [
   },
   {
     label: "Organizations",
-    icon: <CustomIcons name="usersIcon" />,
+    icon: <FaBuilding className="size-4 text-[#D22779]" />,
     href: "/organizations",
     id: "",
   },

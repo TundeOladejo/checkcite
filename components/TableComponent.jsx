@@ -404,6 +404,7 @@ export default function TableComponent({
                           >
                             {item.key === "id" ||
                             item.key === "schedule" ||
+                            item.key === "groupEmail" ||
                             item.key === "dueDate" ||
                             item.key === "score" ||
                             item.key === "locationName" ||
