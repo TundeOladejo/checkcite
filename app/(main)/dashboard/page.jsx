@@ -18,6 +18,7 @@ import {
   Legend,
   Line,
   LineChart,
+  ResponsiveContainer,
 } from "recharts";
 import {
   Card,
@@ -62,6 +63,7 @@ import { fetchFacilityTypes } from "@/lib/fetchFacilityTypes";
 import { fetchLocations } from "@/lib/fetchLocations";
 import { toast } from "sonner";
 import { Progress } from "@/components/ui/progress";
+import MultiSelectComboBox from "@/components/MultiSelectComboBox";
 
 const lineChartConfig = {
   resolved: {
@@ -110,9 +112,9 @@ const Page = () => {
   const [activePanel, setActivePanel] = useState(null);
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState({
-    facility: "", // Array of facility IDs
-    facilityType: "", // Array of facility type values
-    location: "", // Array of location values
+    facilities: [],
+    facilityTypes: [],
+    locations: [],
     dateRange: { from: null, to: null },
     period: "monthly",
   });
@@ -134,35 +136,38 @@ const Page = () => {
         location: facilityLocation ? facilityLocation.location : "",
       };
 
-      // Facility filter
-      if (filters.facility) {
-        if (
-          facilityValue !== filters.facility &&
-          facilityId !== filters.facility
-        ) {
-          return false;
-        }
+      // Facility filter - check if any selected facility matches
+      if (filters.facilities.length > 0) {
+        const facilityMatch = filters.facilities.some(
+          (facility) => facility === facilityValue || facility === facilityId
+        );
+        if (!facilityMatch) return false;
       }
 
-      // Facility type filter
-      if (filters.facilityType && item.type !== filters.facilityType) {
-        return false;
+      // Facility type filter - check if any selected type matches
+      if (filters.facilityTypes.length > 0) {
+        const typeMatch = filters.facilityTypes.some(
+          (type) => type === item.type
+        );
+        if (!typeMatch) return false;
       }
 
-      // Location filter
-      if (filters.location && item.location !== filters.location) {
-        return false;
+      // Location filter - check if any selected location matches
+      if (filters.locations.length > 0) {
+        const locationMatch = filters.locations.some((locationId) => {
+          const location = locations.find((l) => l.id === locationId);
+          return location && item.location === location.address;
+        });
+        if (!locationMatch) return false;
       }
 
-      // Date range filter
+      // Date range filter (unchanged)
       if (filters.dateRange.from || filters.dateRange.to) {
         let itemDate;
 
-        // Determine which date field to use based on data type
         if (item.schedule) {
           itemDate = new Date(item.schedule);
         } else if (item.createdAt?.seconds) {
-          // Handle Firestore timestamp
           itemDate = new Date(item.createdAt.seconds * 1000);
         } else if (item.date) {
           itemDate = new Date(item.date);
@@ -170,9 +175,8 @@ const Page = () => {
           itemDate = new Date(item.createdAt);
         }
 
-        if (!itemDate) return false; // Skip if no valid date found
+        if (!itemDate) return false;
 
-        // Convert filter dates
         const fromDate = filters.dateRange.from
           ? new Date(filters.dateRange.from)
           : null;
@@ -180,12 +184,10 @@ const Page = () => {
           ? new Date(filters.dateRange.to)
           : null;
 
-        // Apply time adjustments to include entire day
         if (toDate) {
           toDate.setHours(23, 59, 59, 999);
         }
 
-        // Check date range
         if (fromDate && itemDate < fromDate) {
           return false;
         }
@@ -209,14 +211,6 @@ const Page = () => {
       try {
         setLoading(true);
 
-        const currentFilters = {
-          facility: selectedFacility,
-          facilityType: selectedFacilityType,
-          location: selectedLocation,
-          dateRange: selectedDateRange,
-          period: activePeriod,
-        };
-
         const [
           inspectionStats,
           issueCounts,
@@ -226,10 +220,10 @@ const Page = () => {
           facilityTypesData,
           locationsData,
         ] = await Promise.all([
-          fetchInspectionStats(currentFilters.period, currentFilters.dateRange), // Pass dateRange here
-          fetchIssueCounts(currentFilters),
-          fetchScores(currentFilters),
-          fetchIssuesByStatus(currentFilters),
+          fetchInspectionStats(filters.period, filters.dateRange),
+          fetchIssueCounts(filters),
+          fetchScores(filters),
+          fetchIssuesByStatus(filters),
           fetchFacilities(),
           fetchFacilityTypes(),
           fetchLocations(),
@@ -257,44 +251,19 @@ const Page = () => {
     };
 
     fetchAllData();
-  }, [
-    activePeriod,
-    selectedFacility,
-    selectedFacilityType,
-    selectedLocation,
-    selectedDateRange,
-  ]);
-  setFilters;
-  const handleFacilityChange = (value) => {
-    setSelectedFacility(value);
-    setFilters((prev) => ({ ...prev, facility: value }));
+  }, [filters]);
+
+  const handleFacilityChange = (values) => {
+    setFilters((prev) => ({ ...prev, facilities: values }));
   };
 
-  const handleFacilityTypeChange = (value) => {
-    setSelectedFacilityType(value);
-    setFilters((prev) => ({ ...prev, facilityType: value }));
+  const handleFacilityTypeChange = (values) => {
+    setFilters((prev) => ({ ...prev, facilityTypes: values }));
   };
 
-  const handleLocationChange = (value) => {
-    const locationName = locations.find((l) => l.id === value);
-    setFilters((prev) => ({ ...prev, location: locationName.address }));
-    setSelectedLocation(value);
+  const handleLocationChange = (values) => {
+    setFilters((prev) => ({ ...prev, locations: values }));
   };
-
-  // const handleFacilityChange = (values) => {
-  //   setFilters((prev) => ({ ...prev, facilities: values }));
-  // };
-
-  // const handleFacilityTypeChange = (values) => {
-  //   setFilters((prev) => ({ ...prev, facilityTypes: values }));
-  // };
-
-  // const handleLocationChange = (value) => {
-  //   // const selectedLocations = locations.filter((l) => values.includes(l.id));
-  //   // const selectedAddresses = selectedLocations.map((l) => l.address);
-  //   setFilters((prev) => ({ ...prev, locations: value }));
-  //   // setSelectedLocation(selectedAddresses);
-  // };
 
   const handleDateRangeChange = (range) => {
     setSelectedDateRange(range);
@@ -309,8 +278,9 @@ const Page = () => {
 
   const handlePeriodChange = async (period) => {
     setActivePeriod(period);
+    setFilters((prev) => ({ ...prev, period }));
     try {
-      const stats = await fetchInspectionStats(period, selectedDateRange); // Pass selectedDateRange
+      const stats = await fetchInspectionStats(period, filters.dateRange);
       setFacilityTypes(stats.facilityTypeAverages);
       setOverallQualityScore(stats.overallQualityScore);
       setPreviousOverallQualityScore(stats.previousOverallQualityScore);
@@ -384,39 +354,28 @@ const Page = () => {
       return true; // Include unique names
     });
 
-  // // Filter facilities based on selected location
-  // const filteredFacilities = selectedLocation
-  //   ? mappedFacilities.filter((facility) => {
-  //       const facilityData = facilities.find((f) => f.id === facility.value);
-  //       const locationName = locations.find((l) => l.id === selectedLocation);
-  //       return facilityData?.location === locationName?.address;
-  //     })
-  //   : mappedFacilities;
+  // Update filteredFacilities whenever locations filter changes
+  const filteredFacilities =
+    filters.locations.length > 0
+      ? mappedFacilities.filter((facility) => {
+          const facilityData = facilities.find((f) => f.id === facility.value);
+          const selectedLocations = filters.locations.map(
+            (locationId) => locations.find((l) => l.id === locationId)?.address
+          );
+          return selectedLocations.includes(facilityData?.location);
+        })
+      : mappedFacilities;
 
-  // // Filter facility types based on selected facility
-  // const filteredFacilityTypes = selectedFacility
-  //   ? mappedFacilityTypes.filter((type) => {
-  //       const facilityData = facilities.find((f) => f.id === selectedFacility);
-  //       return facilityData?.type === type.value;
-  //     })
-  //   : mappedFacilityTypes;
-
-  // Filter facilities based on selected location (if any)
-  const filteredFacilities = selectedLocation
-    ? mappedFacilities.filter((facility) => {
-      const facilityData = facilities.find((f) => f.id === facility.value);
-      const locationName = locations.find((l) => l.id === selectedLocation);
-      return facilityData?.location === locationName?.address;
-    })
-    : mappedFacilities;
-
-  // Filter facility types based on selected facility (if any)
-  const filteredFacilityTypes = selectedFacility
-    ? mappedFacilityTypes.filter((type) => {
-      const facilityData = facilities.find((f) => f.id === selectedFacility);
-      return facilityData?.type === type.value;
-    })
-    : mappedFacilityTypes;
+  // Update filteredFacilityTypes whenever facilities filter changes
+  const filteredFacilityTypes =
+    filters.facilities.length > 0
+      ? mappedFacilityTypes.filter((type) => {
+          const selectedFacilities = filters.facilities.map((facilityId) =>
+            facilities.find((f) => f.id === facilityId)
+          );
+          return selectedFacilities.some((f) => f?.type === type.value);
+        })
+      : mappedFacilityTypes;
 
   itemsDropdown = [
     {
@@ -494,32 +453,6 @@ const Page = () => {
     fetchInspectionScores(); // Call the new function
   }, []);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      const filters = {
-        facility: selectedFacility,
-        facilityType: selectedFacilityType,
-        location: selectedLocation,
-        dateRange: selectedDateRange,
-      };
-
-      const issueCounts = await fetchIssueCounts(filters);
-      const scores = await fetchScores(filters);
-      const issuesByStatus = await fetchIssuesByStatus(filters);
-
-      setPieChartData(issueCounts);
-      setBarChartData(scores);
-      setLineChartData(issuesByStatus);
-    };
-
-    fetchData();
-  }, [
-    selectedFacility,
-    selectedFacilityType,
-    selectedLocation,
-    selectedDateRange,
-  ]);
-
   const barChartConfig = {
     fail: {
       label: "Fail",
@@ -573,10 +506,6 @@ const Page = () => {
   };
 
   const handleReset = () => {
-    setSelectedFacility("");
-    setSelectedFacilityType("");
-    setSelectedLocation("");
-    setSelectedDateRange({ from: null, to: null });
     setFilters({
       facilities: [],
       facilityTypes: [],
@@ -724,73 +653,34 @@ const Page = () => {
           <div className="flex flex-wrap gap-2 mt-4 items-center">
             {/* Location Filter */}
             <div>
-              <Select
-                value={selectedLocation}
-                onValueChange={(value) => {
-                  handleLocationChange(value);
-                  // Optional: Reset facility when location changes if you want to maintain some relationship
-                  // setSelectedFacility("");
-                }}
-              >
-                <SelectTrigger className="w-full bg-white">
-                  <SelectValue placeholder="Select Location" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectLabel>Location</SelectLabel>
-                    {mappedLocations.map((location, index) => (
-                      <SelectItem value={location.value} key={index}>
-                        {location.name}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+              <MultiSelectComboBox
+                data={mappedLocations}
+                selectedValues={filters.locations}
+                onChange={handleLocationChange}
+                placeholder="Select Locations"
+              />
             </div>
 
             {/* Facility Filter */}
             <div>
-              <Select
-                value={selectedFacility}
-                onValueChange={handleFacilityChange}
-              >
-                <SelectTrigger className="w-full bg-white">
-                  <SelectValue placeholder="All Facilities" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectLabel>Facility</SelectLabel>
-                    {filteredFacilities.map((facility, index) => (
-                      <SelectItem value={facility.value} key={index}>
-                        {facility.name}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+              <MultiSelectComboBox
+                data={filteredFacilities}
+                selectedValues={filters.facilities}
+                onChange={handleFacilityChange}
+                placeholder="Select Facilities"
+              />
             </div>
 
             {/* Facility Type Filter */}
             <div>
-              <Select
-                value={selectedFacilityType}
-                onValueChange={handleFacilityTypeChange}
-              >
-                <SelectTrigger className="w-full bg-white">
-                  <SelectValue placeholder="All Facility Types" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectLabel>Facility Type</SelectLabel>
-                    {filteredFacilityTypes.map((type, index) => (
-                      <SelectItem value={type.value} key={index}>
-                        {type.name}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+              <MultiSelectComboBox
+                data={filteredFacilityTypes}
+                selectedValues={filters.facilityTypes}
+                onChange={handleFacilityTypeChange}
+                placeholder="Select Facility Types"
+              />
             </div>
+
             {/* Date Range Picker */}
             <div>
               <DateRangePicker
@@ -846,12 +736,15 @@ const Page = () => {
 
                 <div>
                   <Badge
-                    className={`${parseFloat(overallQualityScore) > parseFloat(previousOverallQualityScore)
+                    className={`${
+                      parseFloat(overallQualityScore) >
+                      parseFloat(previousOverallQualityScore)
                         ? "bg-[#E0F6E9] text-[#01B348]"
-                        : "bg-[#F9E5E5] text-[#D22727]" 
-                      } py-1 font-normal shadow-none`}
+                        : "bg-[#F9E5E5] text-[#D22727]"
+                    } py-1 font-normal shadow-none`}
                   >
-                    {parseFloat(overallQualityScore) > parseFloat(previousOverallQualityScore) ? (
+                    {parseFloat(overallQualityScore) >
+                    parseFloat(previousOverallQualityScore) ? (
                       <FaCaretUp />
                     ) : (
                       <FaCaretDown />
@@ -860,20 +753,23 @@ const Page = () => {
                   </Badge>
                 </div>
               </div>
-
             </div>
           </div>
         </div>
         <div
-          className={`${facilityTypes.length === 1
-            ? "flex justify-center"
-            : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5"
-            }`}
+          className={`${
+            facilityTypes.length === 1
+              ? "flex justify-center"
+              : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5"
+          }`}
         >
           {facilityTypes.map((facilityType, index) => (
             <div
-              className={`${index > 0 ? "border-l" : ""} ${index === facilityTypes.length - 1 && index > 0 ? "border-l" : ""
-                }`}
+              className={`${index > 0 ? "border-l" : ""} ${
+                index === facilityTypes.length - 1 && index > 0
+                  ? "border-l"
+                  : ""
+              }`}
               key={index}
             >
               <div>
@@ -881,13 +777,14 @@ const Page = () => {
                   {facilityType.facilityType}
                 </p>
                 <div className="flex flex-col gap-2 pt-6 p-4">
-                  <p className="font-bold text-5xl">{facilityType.averageScore}</p>
+                  <p className="font-bold text-5xl">
+                    {facilityType.averageScore}
+                  </p>
                 </div>
               </div>
             </div>
           ))}
         </div>
-
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-5 md:gap-4 mt-4">
@@ -903,55 +800,63 @@ const Page = () => {
             <Card className="shadow-none border-none rounded-none">
               <CardHeader className="items-center" />
               <CardContent className="pb-0 !m-0">
-                <ChartContainer config={pieChartConfig} style={{ height: 300 }}>
-                  <BarChart
-                    layout="vertical"
-                    height={300}
-                    data={pieChartData}
-                    margin={{ top: 0, right: 110, bottom: 0, left: 5 }}
-                  >
-                    <CartesianGrid horizontal={true} vertical={false} />
-                    <XAxis type="number" />
-                    {/* <YAxis hide type="category" dataKey="label" /> */}
-                    <YAxis
-                      type="category"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={false}
-                      width={20}
-                      label={{
-                        value: 'Category',
-                        angle: -90,
-                        position: 'insideLeft',
-                        offset: 10,
-                        style: { textAnchor: 'middle', fill: '#555', fontSize: 12 },
-                      }}
-                    />
-                    <YAxis hide type="category" dataKey="label" />
-
-                    <ChartTooltip
-                      cursor={{ fill: "rgba(0, 0, 0, 0.1)" }}
-                      content={<ChartTooltipContent hideLabel />}
-                    />
-                    {/* Remove Legend since we’ll add custom one below */}
-                    <Bar dataKey="value" nameKey="label" radius={[4, 4, 4, 4]}>
-                      {pieChartData.map((entry, index) => (
-                        <Cell
-                          key={`cell-${index}`}
-                          fill={COLORS[index % COLORS.length]}
-                        />
-                      ))}
-                    </Bar>
-                  </BarChart>
+                <ChartContainer config={pieChartConfig} className="mt-12">
+                  <ResponsiveContainer width="100%" height={300}>
+                    <BarChart
+                      layout="vertical"
+                      data={pieChartData}
+                      margin={{ top: 0, right: 20, bottom: 0, left: 5 }}
+                    >
+                      <CartesianGrid horizontal={true} vertical={false} />
+                      <XAxis type="number" />
+                      <YAxis
+                        type="category"
+                        axisLine={false}
+                        tickLine={false}
+                        tick={false}
+                        width={20}
+                        label={{
+                          value: "Category",
+                          angle: -90,
+                          position: "insideLeft",
+                          offset: 10,
+                          style: {
+                            textAnchor: "middle",
+                            fill: "#555",
+                            fontSize: 12,
+                          },
+                        }}
+                      />
+                      <YAxis hide type="category" dataKey="label" />
+                      <ChartTooltip
+                        cursor={{ fill: "rgba(0, 0, 0, 0.1)" }}
+                        content={<ChartTooltipContent hideLabel />}
+                      />
+                      <Bar
+                        dataKey="value"
+                        nameKey="label"
+                        radius={[4, 4, 4, 4]}
+                      >
+                        {pieChartData.map((entry, index) => (
+                          <Cell
+                            key={`cell-${index}`}
+                            fill={COLORS[index % COLORS.length]}
+                          />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
                 </ChartContainer>
 
-                {/* ✅ Custom Legend Below */}
+                {/* Custom Legend Below */}
                 <div className="flex flex-wrap justify-center gap-4 mt-4 text-sm">
                   {pieChartData.map((entry, index) => (
                     <div key={index} className="flex items-center gap-2">
                       <div
                         className="w-3 h-3 rounded-sm"
-                        style={{ backgroundColor: COLORS[index % COLORS.length] }}
+                        style={{
+                          backgroundColor: COLORS[index % COLORS.length],
+                        }}
                       ></div>
                       <span>{entry.label}</span>
                     </div>
@@ -959,7 +864,6 @@ const Page = () => {
                 </div>
               </CardContent>
             </Card>
-
           </div>
         </div>
         <div className="col-span-3 border rounded-lg bg-white">
@@ -982,6 +886,25 @@ const Page = () => {
                       tickMargin={10}
                       axisLine={false}
                       tickFormatter={(value) => value.slice(0, 40)}
+                    />
+                    <YAxis
+                      ticks={[0, 20, 40, 60, 80, 100]}
+                      type="number"
+                      domain={[0, 100]}
+                      axisLine={false}
+                      tickLine={false}
+                      tickFormatter={(value) => value} // Format the tick as is
+                      label={{
+                        value: "Percentage",
+                        angle: -90,
+                        position: "insideLeft",
+                        offset: 10,
+                        style: {
+                          textAnchor: "middle",
+                          fill: "#555",
+                          fontSize: 12,
+                        },
+                      }}
                     />
                     <ChartTooltip
                       cursor={false}
@@ -1025,6 +948,12 @@ const Page = () => {
                       axisLine={false}
                       tickMargin={8}
                       tickFormatter={(value) => value.slice(0, 3)}
+                    />
+                    <YAxis
+                      type="number"
+                      axisLine={false}
+                      tickLine={false}
+                      tickFormatter={(value) => value}
                     />
                     <ChartTooltip
                       cursor={false}
