@@ -698,7 +698,7 @@ const CreateInspection = () => {
           id: selectedAssignee.id,
           name: selectedAssignee ? selectedAssignee.name : "",
         },
-        schedule: '2025-02-27',//,formValues.schedule,
+        // schedule: inspectionDateAt9.toDateString(),//,formValues.schedule,
         category: formValues.category,
         status,
         createdAt,
@@ -763,6 +763,7 @@ const CreateInspection = () => {
             repeatInspectionType,
             inspectionDate: inspectionDateAt9.toISOString(),
             inspectionDay: inspectionDateAt9.toDateString(),
+            schedule: inspectionDateAt9.toDateString()
           };
         });
 
