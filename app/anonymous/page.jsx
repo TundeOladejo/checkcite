@@ -25,24 +25,34 @@ import { db } from "@/lib/firebase";
 import { collection, getDocs } from "firebase/firestore";
 import { ComboBox } from "@/components/ComboBox";
 import { ChevronDown } from "lucide-react";
-import { GoogleReCaptchaProvider, GoogleReCaptchaCheckbox } from '@google-recaptcha/react';
+import {
+  GoogleReCaptchaProvider,
+  GoogleReCaptchaCheckbox,
+} from "@google-recaptcha/react";
 import { toast } from "sonner";
+import { FaRegTrashAlt } from "react-icons/fa";
 
 const formSchema = z.object({
-  schedule: z.date({
+  schedule: z.coerce.date({
     required_error: "Date of observation is required",
   }),
+  observation: z
+    .string()
+    .min(1, "Observation is required")
+    .max(1000, "Observation too long"),
+  selectedLocation: z.string().min(1, "Location is required"),
+  selectedFacility: z.string().min(1, "Facility is required"),
 });
 
 const Page = () => {
   const [loading, setLoading] = useState(false);
   const [locations, setLocations] = useState([]);
   const [facilities, setFacilities] = useState([]);
-  const [selectedLocation, setSelectedLocation] = useState("");
-  const [selectedFacility, setSelectedFacility] = useState("");
   const router = useRouter();
   const [recaptchaToken, setRecaptchaToken] = useState(null);
   const [recaptchaReady, setRecaptchaReady] = useState(false);
+  const [selectedImages, setSelectedImages] = useState([]);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   useEffect(() => {
     const fetchLocationsData = async () => {
@@ -79,28 +89,51 @@ const Page = () => {
     fetchFacilitiesData();
   }, []);
 
-  const handleRecaptchaChange = (token) => {
-    setRecaptchaToken(token);
-  };
-
   const seenNames = new Set();
   const mappedLocations = locations
-    .map((location) => ({
-      value: location.id,
-      name: location.address,
-    }))
-    .filter(({ name }) => {
-      if (seenNames.has(name)) {
-        return false; // Skip duplicates
-      }
-      seenNames.add(name);
-      return true; // Include unique names
-    });
+  .filter((location) =>
+    facilities.some((facility) => facility.location === location.address)
+  )
+  .map((location) => ({
+    value: location.id,
+    name: location.address,
+  }))
+  .filter(({ name }) => {
+    if (seenNames.has(name)) {
+      return false;
+    }
+    seenNames.add(name);
+    return true;
+  });
+
 
   const mappedFacilities = facilities.map((facility) => ({
     value: facility.id,
     name: facility.facilityName,
   }));
+
+  const form = useForm({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      schedule: new Date(),
+      observation: "",
+      selectedImages: [],
+      selectedFacility: "",
+      selectedLocation: "",
+    },
+  });
+
+  const selectedLocation = form.watch("selectedLocation");
+  const selectedFacility = form.watch("selectedFacility");
+
+  const watchSchedule = form.watch("schedule");
+  const watchObservation = form.watch("observation");
+
+  const formValid =
+    watchSchedule &&
+    watchObservation?.trim() !== "" &&
+    selectedLocation !== "" &&
+    selectedFacility !== "";
 
   const filteredFacilities = selectedLocation
     ? mappedFacilities.filter((facility) => {
@@ -112,89 +145,203 @@ const Page = () => {
       })
     : mappedFacilities;
 
-  const handleLocationChange = (selectedValue) => {
-    setSelectedLocation(selectedValue);
+  const handleImageChange = (e) => {
+    const files = Array.from(e.target.files);
+    const newFiles = files.slice(0, 3 - selectedImages.length); // limit total to 3
+    const withPreviews = newFiles.map((file) => ({
+      file,
+      preview: URL.createObjectURL(file),
+    }));
+
+    setSelectedImages((prev) => [...prev, ...withPreviews]);
   };
 
-  const handleFacilityChange = (selectedValue) => {
-    setSelectedFacility(selectedValue);
-  };
-
-  const form = useForm({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      schedule: undefined,
-    },
-  });
-
-  const handleImageChange = (event) => {
-    const files = Array.from(event.target.files);
-
-    console.log("Selected files:", files);
+  const removeImage = (indexToRemove) => {
+    setSelectedImages((prev) => {
+      const updated = [...prev];
+      updated.splice(indexToRemove, 1);
+      return updated;
+    });
   };
 
   const threeDaysAgo = new Date();
   threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
   threeDaysAgo.setHours(0, 0, 0, 0);
 
+  // const getNextReportSerialNumber = async () => {
+  //   try {
+  //     const reportsQuery = query(
+  //       collection(db, "reportedIncidents"),
+  //       orderBy("serialNumber", "desc"),
+  //       limit(1)
+  //     );
+  //     const snapshot = await getDocs(reportsQuery);
+
+  //     if (!snapshot.empty) {
+  //       const lastSerialNumber = snapshot.docs[0].data().serialNumber;
+  //       const numericPart = parseInt(lastSerialNumber.split("-")[1], 10);
+  //       return numericPart + 1;
+  //     }
+
+  //     // Start from 1 if there are no documents
+  //     return 1;
+  //   } catch (error) {
+  //     console.error("Error fetching serial number:", error);
+  //     throw new Error("Failed to generate serial number.");
+  //   }
+  // };
+
+  // const saveReportIncidents = async (data) => {
+  //   try {
+  //     if (!Array.isArray(data) || data.length === 0) {
+  //       console.warn("No reported incidents to process.");
+  //       return;
+  //     }
+
+  //     const usersIincidentComments = data;
+  //     const reportsToCreate = [];
+  //     const startingSerialNumber = await getNextReportSerialNumber();
+  //     const organizationId = await fetchOrganizationId();
+  //     let nextSerialNumber = startingSerialNumber;
+
+  //     // Step 2: Process matching escalations and create issues
+  //     usersIincidentComments.forEach((report) => {
+  //       const formattedSerialNumber = `RPT-${String(nextSerialNumber).padStart(
+  //         3,
+  //         "0"
+  //       )}`;
+  //       nextSerialNumber++;
+  //       reportsToCreate.push({
+  //         facility: {
+  //           name: inspectionDetails.facility.name,
+  //           value: inspectionDetails.facility.value,
+  //         },
+  //         type: null,
+  //         status: "pending",
+  //         serialNumber: formattedSerialNumber,
+  //         reportedAt: report.schedule,
+  //         createdAt: new Date(),
+  //         reportee: null,
+  //         comment: report.observation,
+  //         images: report.selectedImages,
+  //         organizationId: organizationId,
+  //         reportedFrom: "Anonymous Report"
+  //       });
+  //     });
+
+  //     console.log("usersIincidentComments", usersIincidentComments);
+  //     console.log("reportsToCreate", reportsToCreate);
+
+  //     // Step 3: Save issues to the database
+
+  //     // if (reportsToCreate.length > 0) {
+  //     //   try {
+  //     //     const batch = writeBatch(db); // Use Firestore batch for optimized writes
+  //     //     reportsToCreate.forEach((report) => {
+  //     //       const newReportRef = doc(collection(db, "reportedIncidents"));
+  //     //       batch.set(newReportRef, report);
+  //     //     });
+  //     //     await batch.commit();
+
+  //     //     // Step 4: Notify users about their assigned tasks
+  //     //     const notificationPromises = reportsToCreate.map((report) =>
+  //     //       fetch("/api/incident-mail", {
+  //     //         method: "POST",
+  //     //         headers: {
+  //     //           "Content-Type": "application/json",
+  //     //         },
+  //     //         body: JSON.stringify({
+  //     //           reportee: report.reportee,
+  //     //           serialNumber: report.serialNumber,
+  //     //         }),
+  //     //       })
+  //     //     );
+
+  //     //     await Promise.all(notificationPromises);
+
+  //     //     toast.success("Issues created and notifications sent successfully.");
+  //     //   } catch (error) {
+  //     //     console.error("Error saving issues:", error);
+  //     //     toast.error("Failed to save issues. Please try again.");
+  //     //   }
+  //     // } else {
+  //     //   toast.warning("No issues were generated from the flagged data.");
+  //     //   console.warn("No issues were generated from the flagged data.");
+  //     // }
+  //   } catch (error) {
+  //     console.error("Error saving issues:", error);
+  //     toast.error("Failed to save issues. Please try again.");
+  //   }
+  // };
+
   const handleSubmit = async (data) => {
-    console.log("Form data:", data);
-    if (!recaptchaToken) {
-      toast.warning("Please complete the reCAPTCHA verification.");
-      return;
-    }
+    const finalData = {
+      ...data,
+      selectedImages,
+      selectedLocation,
+      selectedFacility,
+      recaptchaToken,
+    };
+
+    // if (!recaptchaToken) {
+    //   toast.warning("Please complete the reCAPTCHA verification.");
+    //   return;
+    // }
+
     setLoading(true);
     try {
-      router.push("/anonymous");
+      toast.success("Great!");
+      setShowSuccessModal(true); // show modal here
     } catch (error) {
-      console.error("error:", error);
+      console.error("Submission error:", error);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <GoogleReCaptchaProvider type="v2-checkbox" siteKey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY}>
-    <section className="h-screen p-6 mx-auto flex flex-col gap-4 bg-[#F8F9FA]">
-      <div className="container mx-auto flex gap-12 items-center justify-between md:justify-start">
-        <Link href="/">
-          <Image
-            src={"/logo.svg"}
-            width={144}
-            height={65}
-            alt="checkCITE's logo"
-          />
-        </Link>
-      </div>
+    <GoogleReCaptchaProvider
+      type="v2-checkbox"
+      siteKey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY}
+    >
+      <section className="h-screen p-6 mx-auto flex flex-col gap-4 bg-[#F8F9FA] overflow-y-auto">
+        <div className="container mx-auto flex gap-12 items-center justify-between md:justify-start">
+          <Link href="/">
+            <Image
+              src={"/logo.svg"}
+              width={144}
+              height={65}
+              alt="checkCITE's logo"
+            />
+          </Link>
+        </div>
 
-      <div className="flex mx-auto bg-white w-full max-w-5xl p-4 h-5/6 rounded-2xl  overflow-y-auto mt-6">
-        <div className="flex flex-col gap-2 w-full">
-          <p className="text-3xl font-semibold mb-6">
-            Anonymous Facility Inspection
-          </p>
-          <p className="bg-[#FCF2F7] p-2 rounded-l-lg font-bold">
-            Inspection Details
-          </p>
+        <div className="flex mx-auto bg-white w-full max-w-2xl rounded-2xl mt-6">
+          <div className="flex flex-col gap-2 w-full">
+            <p className="bg-[#FCF2F7] text-2xl md:text-3xl font-semibold rounded-t-2xl p-4 mb-6">
+              Anonymous Inspection
+            </p>
 
-          <div className="flex flex-col gap-2 rounded-lg w-full max-w-2xl mt-4">
-            <Form {...form}>
-              <form
-                onSubmit={form.handleSubmit(handleSubmit)}
-                className="space-y-8"
-              >
-                <ScrollArea className="h-auto">
+            <div className="flex flex-col gap-2 rounded-lg w-full max-w-2xl p-4">
+              <Form {...form}>
+                <form
+                  onSubmit={form.handleSubmit(handleSubmit)}
+                  className="space-y-8"
+                >
                   <FormField
                     control={form.control}
                     name="schedule"
                     render={({ field }) => (
                       <FormItem className="mb-5">
                         <FormLabel className="text-lg font-bold">
-                          <span className="pr-2">1.</span> Date of Observation
+                          <span className="pr-2">1.</span> When Did You Notice
+                          This?
                         </FormLabel>
                         <FormControl>
                           <div className="border rounded-lg">
                             <DatePicker
                               disabledFrom={threeDaysAgo}
+                              disableFuture={true}
                               date={field.value}
                               displayIcon={
                                 <Image
@@ -211,6 +358,10 @@ const Page = () => {
                           </div>
                         </FormControl>
                         <FormMessage />
+                        <FormDescription className="italic text-sm">
+                          Select the exact date the observation occurred. Only
+                          today and up to 3 days earlier are allowed.
+                        </FormDescription>
                       </FormItem>
                     )}
                   />
@@ -221,7 +372,7 @@ const Page = () => {
                     render={({ field }) => (
                       <FormItem className="mb-5">
                         <FormLabel className="text-lg font-bold">
-                          <span className="pr-2">2.</span>Observation
+                          <span className="pr-2">2.</span>What Did You Observe?
                         </FormLabel>
                         <FormControl>
                           <Textarea
@@ -231,6 +382,10 @@ const Page = () => {
                           />
                         </FormControl>
                         <FormMessage />
+                        <FormDescription className="italic text-sm">
+                          Describe clearly what you observed. Be specific to
+                          help the facility address the issue.
+                        </FormDescription>
                       </FormItem>
                     )}
                   />
@@ -245,12 +400,12 @@ const Page = () => {
                           (Optional)
                         </FormLabel>
                         <FormControl>
-                          <>
+                          <div className="mt-4 flex flex-col items-center w-full">
                             <label
-                              htmlFor={`file-upload`}
+                              htmlFor="file-upload"
                               className="cursor-pointer w-full"
                             >
-                              <div className="border p-4 py-6 flex flex-col items-center rounded-lg">
+                              <div className="border p-4 py-8 flex flex-col items-center rounded-lg">
                                 <Image
                                   src={"/icons/upload.svg"}
                                   width={55}
@@ -270,31 +425,53 @@ const Page = () => {
                               </div>
                             </label>
                             <Input
-                              id={`file-upload`}
+                              id="file-upload"
                               type="file"
                               accept="image/*"
                               multiple
-                              onChange={(e) => handleImageChange(e, index)}
                               className="hidden"
+                              onChange={handleImageChange}
+                              disabled={selectedImages.length >= 3}
                             />
-                          </>
+                          </div>
                         </FormControl>
+
+                        {/* Previews */}
+                        <div className="flex flex-wrap mt-4 gap-4">
+                          {selectedImages.map((image, index) => (
+                            <div key={index} className="relative">
+                              <img
+                                src={image.preview}
+                                alt={`Preview ${index}`}
+                                className="max-w-[150px] max-h-[100px] object-cover rounded-md"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => removeImage(index)}
+                                className="absolute -top-2 -right-2 bg-white text-red-600 rounded-full shadow-md p-1 hover:bg-gray-100"
+                                title="Remove"
+                              >
+                                <FaRegTrashAlt size={14} />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
                         <FormDescription className="italic text-sm">
                           Take or upload clear photos that support your
                           observation.
                         </FormDescription>
-                        <FormMessage />
                       </FormItem>
                     )}
                   />
 
                   <FormField
                     control={form.control}
-                    name="location"
+                    name="selectedLocation"
                     render={({ field }) => (
                       <FormItem className="mb-5">
                         <FormLabel className="text-lg font-bold">
-                          <span className="pr-2">4.</span>Location
+                          <span className="pr-2">4.</span>Where Did You Notice
+                          This?
                         </FormLabel>
                         <FormControl>
                           <ComboBox
@@ -307,10 +484,10 @@ const Page = () => {
                               />
                             }
                             comboBoxData={mappedLocations}
-                            searchQuery={selectedLocation}
-                            value={selectedLocation}
-                            onSelect={(selectedValue) =>
-                              handleLocationChange(selectedValue)
+                            searchQuery={field.value}
+                            value={field.value}
+                            onSelect={(val) =>
+                              form.setValue("selectedLocation", val)
                             }
                             placeholder="Select location"
                           />
@@ -322,21 +499,22 @@ const Page = () => {
 
                   <FormField
                     control={form.control}
-                    name="facility"
+                    name="selectedFacility"
                     render={({ field }) => (
                       <FormItem className="mb-5">
                         <FormLabel className="text-lg font-bold">
-                          <span className="pr-2">5.</span>Facility
+                          <span className="pr-2">5.</span>At What Facility Did
+                          You Notice This?
                         </FormLabel>
                         <FormControl>
                           <ComboBox
                             displayIcon={<ChevronDown color="#D22779" />}
                             searchBoxDisable={!selectedLocation}
                             comboBoxData={filteredFacilities}
-                            searchQuery={selectedFacility}
-                            value={selectedFacility}
-                            onSelect={(selectedValue) =>
-                              handleFacilityChange(selectedValue)
+                            searchQuery={field.value}
+                            value={field.value}
+                            onSelect={(val) =>
+                              form.setValue("selectedFacility", val)
                             }
                             placeholder="Select facility"
                           />
@@ -347,16 +525,15 @@ const Page = () => {
                   />
 
                   <GoogleReCaptchaCheckbox
-                    siteKey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY}
                     onVerify={setRecaptchaToken}
-                      onLoad={() => setRecaptchaReady(true)}
+                    onLoad={() => setRecaptchaReady(true)}
                   />
 
                   <Button
                     className="w-full mt-4 mb-10 bg-[#D22779] flex justify-center items-center"
                     size="xl"
                     type="submit"
-                    disabled={loading}
+                    disabled={!formValid || loading}
                   >
                     {loading ? (
                       <span className="relative flex h-4 w-4 mr-2">
@@ -367,13 +544,41 @@ const Page = () => {
                       "Submit"
                     )}
                   </Button>
-                </ScrollArea>
-              </form>
-            </Form>
+                </form>
+              </Form>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+
+        {showSuccessModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 m-4">
+            <div className="bg-white rounded-lg shadow-lg max-w-md p-6 w-full text-center">
+              <h2 className="text-2xl font-bold text-green-600 mb-4">
+                Report Submitted Successfully!
+              </h2>
+              <p className="mb-6">
+                Would you like to submit another anonymous inspection?
+              </p>
+              <div className="flex justify-center gap-4">
+                <Button
+                  className="bg-[#D22779]"
+                  onClick={() => {
+                    form.reset(); // reset form fields
+                    setSelectedImages([]); // clear selected images
+                    setRecaptchaToken(null); // reset recaptcha if needed
+                    setShowSuccessModal(false); // close modal
+                  }}
+                >
+                  Yes, Continue
+                </Button>
+                <Button variant="outline" onClick={() => router.push("/")}>
+                  No, Exit
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
     </GoogleReCaptchaProvider>
   );
 };

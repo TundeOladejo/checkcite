@@ -83,6 +83,13 @@ const ActivityConfigs = () => {
       placeholder: "Xyz Company",
       required: true,
     },
+    {
+      type: "text",
+      id: "groupEmail",
+      name: "groupEmail",
+      label: "Group Email",
+      placeholder: "johndoe@example.com",
+    },
   ];
 
 

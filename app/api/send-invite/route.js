@@ -16,7 +16,7 @@ export async function POST(req) {
   );
   try {
     const body = await req.json();
-    const { email, role, facilities, organizationId, organizationName } = body;
+    const { email, role, facilities, organizationId, organizationName, groupEmail } = body;
 
     // Generate password
     const password = generatePassword();
@@ -42,6 +42,7 @@ export async function POST(req) {
         organizationId: organizationId,
         organizationName: organizationName,
         role,
+        groupEmail,
         userId: authData.user.id,
         createdAt: new Date().toISOString(),
       })

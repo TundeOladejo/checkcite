@@ -32,10 +32,11 @@ import { toast } from "sonner";
 
 const tableConfigs = {
   users: [
-    { key: "email", label: "Name" },
-    { key: "role", label: "Role" },
     { key: "organizationName", label: "Organization Name" },
-    { key: "hasDvi", label: "DVI" },
+    { key: "groupEmail", label: "Organization Email" },
+    { key: "email", label: "Contact Person" },
+    { key: "role", label: "Role" },
+    { key: "hasDvi", label: "DVI?" },
   ],
 };
 
@@ -47,6 +48,7 @@ const tableModalConfigs = {
       { label: "Role", key: "role" },
       { label: "Organization Name", key: "organizationName" },
       { label: "DVI", key: "hasDvi" },
+      { key: "groupEmail", label: "Group Email" },
     ],
   },
 };
