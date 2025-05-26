@@ -91,17 +91,21 @@ const Page = () => {
 
   const seenNames = new Set();
   const mappedLocations = locations
-    .map((location) => ({
-      value: location.id,
-      name: location.address,
-    }))
-    .filter(({ name }) => {
-      if (seenNames.has(name)) {
-        return false; // Skip duplicates
-      }
-      seenNames.add(name);
-      return true; // Include unique names
-    });
+  .filter((location) =>
+    facilities.some((facility) => facility.location === location.address)
+  )
+  .map((location) => ({
+    value: location.id,
+    name: location.address,
+  }))
+  .filter(({ name }) => {
+    if (seenNames.has(name)) {
+      return false;
+    }
+    seenNames.add(name);
+    return true;
+  });
+
 
   const mappedFacilities = facilities.map((facility) => ({
     value: facility.id,
@@ -314,8 +318,8 @@ const Page = () => {
 
         <div className="flex mx-auto bg-white w-full max-w-2xl rounded-2xl mt-6">
           <div className="flex flex-col gap-2 w-full">
-            <p className="bg-[#FCF2F7] text-3xl font-semibold rounded-t-2xl p-4 mb-6">
-              Anonymous Facility Inspection
+            <p className="bg-[#FCF2F7] text-2xl md:text-3xl font-semibold rounded-t-2xl p-4 mb-6">
+              Anonymous Inspection
             </p>
 
             <div className="flex flex-col gap-2 rounded-lg w-full max-w-2xl p-4">
@@ -547,13 +551,13 @@ const Page = () => {
         </div>
 
         {showSuccessModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 m-4">
             <div className="bg-white rounded-lg shadow-lg max-w-md p-6 w-full text-center">
               <h2 className="text-2xl font-bold text-green-600 mb-4">
-                Report Sent Successful!
+                Report Submitted Successfully!
               </h2>
               <p className="mb-6">
-                Would you like to create another report or leave this page?
+                Would you like to submit another anonymous inspection?
               </p>
               <div className="flex justify-center gap-4">
                 <Button
@@ -565,10 +569,10 @@ const Page = () => {
                     setShowSuccessModal(false); // close modal
                   }}
                 >
-                  Create Another
+                  Yes, Continue
                 </Button>
                 <Button variant="outline" onClick={() => router.push("/")}>
-                  Leave Page
+                  No, Exit
                 </Button>
               </div>
             </div>
