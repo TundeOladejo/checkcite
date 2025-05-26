@@ -1,4 +1,3 @@
-// schema.prisma
 generator client {
   provider = "prisma-client-js"
 }
@@ -9,7 +8,7 @@ datasource db {
 }
 
 model Category {
-  id              String   @id
+  id              String @id
   category        String
   organizationId  String
   value           String
@@ -20,45 +19,45 @@ model Category {
 }
 
 model CompletedInspection {
-  id              String   @id
-  savedNotes      Json
+  id               String   @id
+  savedNotes       Json
   incidentComments Json
-  inspectionId    String
-  answers         Json
-  notes           Json
-  images          Json
-  flaggedIssues   Json
-  score           Int
-  category        String
-  comment         String
-  serialNumber    String
-  type            String
-  completedAt     DateTime
-  status          String
-  organizationId  String
+  inspectionId     String
+  answers          Json
+  notes            Json
+  images           Json
+  flaggedIssues    Json
+  score            Int
+  category         String
+  comment          String
+  serialNumber     String
+  type             String
+  completedAt      DateTime
+  status           String
+  organizationId   String
 }
 
 model DviCompletedInspection {
-  id              String   @id
+  id               String   @id
   incidentComments Json
-  inspectionId    String
-  answers         Json
-  notes           Json
-  savedNotes      Json
-  images          Json
-  flaggedIssues   Json
-  score           Int
-  category        String
-  comment         String
-  serialNumber    String
-  type            Json
-  completedAt     DateTime
-  status          String
-  organizationId  String
+  inspectionId     String
+  answers          Json
+  notes            Json
+  savedNotes       Json
+  images           Json
+  flaggedIssues    Json
+  score            Int
+  category         String
+  comment          String
+  serialNumber     String
+  type             Json
+  completedAt      DateTime
+  status           String
+  organizationId   String
 }
 
 model DviAccess {
-  id         String @id
+  id         String   @id
   itemId     String
   hasDvi     Boolean
   dviAddedAt DateTime
@@ -75,7 +74,7 @@ model DviCategory {
 }
 
 model DviInspection {
-  id             String @id
+  id             String   @id
   handlers       Json
   activeUsers    Json
   location       Json
@@ -91,30 +90,30 @@ model DviInspection {
 }
 
 model DviIssue {
-  id               String @id
-  comment          Json
-  location         Json
-  type             Json
-  status           String
-  serialNumber     String
-  dueDate          DateTime?
-  inspectionId     String
-  flaggedAt        DateTime
-  createdAt        DateTime
-  issueHandler     String
-  flaggedIssues    Json
-  organizationId   String
-  category         String
-  isReassigned     String
+  id                 String    @id
+  comment            Json
+  location           Json
+  type               Json
+  status             String
+  serialNumber       String
+  dueDate            DateTime?
+  inspectionId       String
+  flaggedAt          DateTime
+  createdAt          DateTime
+  issueHandler       String
+  flaggedIssues      Json
+  organizationId     String
+  category           String
+  isReassigned       String
   inspectionAssignee Json
 }
 
 model DviQuestion {
-  id             String @id
-  text           String
-  type           String
-  answerType     String
-  createdAt      DateTime
+  id         String   @id
+  text       String
+  type       String
+  answerType String
+  createdAt  DateTime
 }
 
 model DviType {
@@ -125,11 +124,11 @@ model DviType {
 }
 
 model Escalation {
-  id             String @id
-  facility       Json
-  target         Json
-  reminder       Json
-  categoryData   Json
+  id           String @id
+  facility     Json
+  target       Json
+  reminder     Json
+  categoryData Json
 }
 
 model Facility {
@@ -149,7 +148,7 @@ model FacilityType {
 }
 
 model Inspection {
-  id             String @id
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   activeUsers    Json?
   facility       Json
   type           String
@@ -165,33 +164,33 @@ model Inspection {
 }
 
 model Invite {
-  id             String @id
-  email          String
-  role           String
-  userId         String
-  organizationId String
+  id               String   @id @default(dbgenerated("gen_random_uuid()"))
+  email            String
+  role             String
+  userId           String
+  organizationId   String
   organizationName String?
-  createdAt      DateTime
-  facilities     Json?
-  facility        String?
+  createdAt        DateTime
+  facilities       Json?
+  facility         String?
 }
 
 model Issue {
-  id             String @id
-  comment        Json
-  facility       Json
-  type           String
-  status         String
-  serialNumber   String
-  dueDate        DateTime?
-  inspectionId   String
-  flaggedAt      DateTime
-  createdAt      DateTime
-  issueHandler   String?
-  flaggedIssues  Json
-  organizationId String
-  category       String
-  isReassigned   String
+  id                 String    @id
+  comment            Json
+  facility           Json
+  type               String
+  status             String
+  serialNumber       String
+  dueDate            DateTime?
+  inspectionId       String
+  flaggedAt          DateTime
+  createdAt          DateTime
+  issueHandler       String?
+  flaggedIssues      Json
+  organizationId     String
+  category           String
+  isReassigned       String
   inspectionAssignee Json?
 }
 
@@ -204,21 +203,21 @@ model Location {
 }
 
 model Organization {
-  id             String @id
-  organizationId String
+  id               String    @id @default(dbgenerated("gen_random_uuid()"))
+  organizationId   String
   organizationName String
-  email          String
-  role           String
-  createdAt      DateTime
-  userId         String?
-  itemId         String?
-  dviAddedAt     DateTime?
-  hasDvi         Boolean?
-  dviRemovedAt   DateTime?
+  email            String
+  role             String
+  createdAt        DateTime
+  userId           String?
+  itemId           String?
+  dviAddedAt       DateTime?
+  hasDvi           Boolean?
+  dviRemovedAt     DateTime?
 }
 
 model Otp {
-  id        String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email     String
   otp       String
   expiresAt DateTime
@@ -226,12 +225,12 @@ model Otp {
 }
 
 model Permission {
-  id             String @id
+  id              String @id
   userPermissions Json
 }
 
 model ReportedIncident {
-  id             String @id
+  id             String   @id
   images         Json
   facility       Json
   type           String
@@ -249,7 +248,7 @@ model ReportedIncident {
 }
 
 model SavedCustomQuestion {
-  id             String @id
+  id             String   @id
   question       String
   type           String
   category       String
@@ -260,26 +259,26 @@ model SavedCustomQuestion {
 }
 
 model TourGuide {
-  id            String @id
+  id            String  @id
   tourCompleted Boolean
 }
 
 model Vehicle {
-  id               String @id
-  make             String
-  model            String
-  year             String
-  gearBox          String
-  engineHorsePower String
-  bodyType         String
-  bodyColor        String
-  mileage          String
-  wheelBase        String?
-  condition        String
-  chasis           String
-  driveWheel       String?
-  location         String?
-  organizationId   String
-  createdAt        String
+  id                          String  @id
+  make                        String
+  model                       String
+  year                        String
+  gearBox                     String
+  engineHorsePower            String
+  bodyType                    String
+  bodyColor                   String
+  mileage                     String
+  wheelBase                   String?
+  condition                   String
+  chasis                      String
+  driveWheel                  String?
+  location                    String?
+  organizationId              String
+  createdAt                   String
   vehicleIdentificationNumber String
 }
