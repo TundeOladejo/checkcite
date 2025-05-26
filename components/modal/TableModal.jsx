@@ -100,7 +100,7 @@ export default function TableModal({
                               : "bg-gray-100 text-gray-800"
                           }`}
                         >
-                          {row[field.key] ? "DVI Enabled" : "No DVI"}
+                          {row[field.key] ? "Enabled" : "Disabled"}
                         </span>
                       </div>
                     </div>

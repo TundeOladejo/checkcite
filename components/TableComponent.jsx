@@ -366,7 +366,7 @@ export default function TableComponent({
                                 : "bg-gray-100 text-gray-800"
                             }`}
                           >
-                            {row[item.key] ? "DVI Enabled" : "No DVI"}
+                            {row[item.key] ? "Enabled" : "Disabled"}
                           </span>
                         ) : item.key === "email" ? (
                           <div className="flex items-center gap-3">
