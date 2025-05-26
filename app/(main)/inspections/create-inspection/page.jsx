@@ -114,6 +114,8 @@ const CreateInspection = () => {
   const [savedEntries, setSavedEntries] = useState([]); // Saved assignments
   const [formCategories, setFormCategories] = useState([]);
   const [generatedDates, setGeneratedDates] = useState([]);
+  const [selectedRepeatOption, setSelectedRepeatOption] = useState(null);
+
 
 
   useEffect(() => {
@@ -636,6 +638,12 @@ const CreateInspection = () => {
     event.preventDefault();
     setLoading(true);
 
+    if (!generatedDates.length) {
+      toast.error("No generated dates available for insertion.");
+      console.warn("No generated dates available for insertion.", generatedDates.length);
+      return;
+    }
+
     try {
       const selectedFacility = facilities.find(
         (facility) => facility.value === formValues.facility
@@ -738,37 +746,44 @@ const CreateInspection = () => {
         });
         console.log(inspectionData)
 
-        const daata = {
-          facility: inspectionData.facility,
-          type: inspectionData.type,
-          assignee: inspectionData.assignee,
-          schedule: inspectionData.schedule,
-          category: inspectionData.category,
-          status: inspectionData.status,
-          createdAt: inspectionData.createdAt,
-          serialNumber: inspectionData.serialNumber,
-          entries: inspectionData.entries,
-          handlers: inspectionData.handlers,
-          organizationId: inspectionData.organizationId,
-          activeUsers: inspectionData.activeUsers
-        };
+        const inspectionStartDate = formValues.schedule?.from;
+        const inspectionEndDate = formValues.schedule?.to || inspectionStartDate;
+
+        // This must come from DateRangePicker — you’ll need to track it via state in CreateInspection
+        const repeatInspectionType = selectedRepeatOption || "Everyday";
+
+        const inspectionsToInsert = generatedDates.map((date) => {
+          const inspectionDateAt9 = new Date(date);
+          inspectionDateAt9.setHours(9, 0, 0, 0); // 9:00 AM
+
+          return {
+            ...inspectionData,
+            inspectionStartDate: inspectionStartDate?.toISOString(),
+            inspectionEndDate: inspectionEndDate?.toISOString(),
+            repeatInspectionType,
+            inspectionDate: inspectionDateAt9.toISOString(),
+            inspectionDay: inspectionDateAt9.toDateString(),
+          };
+        });
 
         const { data, error } = await supabase
-          .from('Inspection')
-          .insert([daata]);
+          .from("Inspection")
+          .insert(inspectionsToInsert);
 
         if (error) {
-          console.error('Error inserting inspection:', error);
+          console.error("Error inserting inspections:", error);
           return;
         }
 
-        console.log('Inspection inserted successfully:', data);
+        console.log("Inspections inserted successfully:", data);
+        toast.success("Inspection(s) created successfully!");
+
 
         toast.success("Inspection created successfully!");
       }
 
       setLoading(false);
-      // router.push("/inspections");
+      router.push("/inspections");
     } catch (error) {
       console.error("Error creating/updating inspection:", error);
       setLoading(false);
@@ -844,6 +859,7 @@ const CreateInspection = () => {
                       value={formValues.schedule}
                       onDateRangeChange={handleDateChange}
                       onGeneratedDates={setGeneratedDates}
+                      onRepeatTypeChange={setSelectedRepeatOption}
                     />
                   ) : field.name === "facility" ? (
                     inspectionId ? (

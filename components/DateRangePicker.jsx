@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { generateRecurringDates } from "@/components/generateRecurringDates";
 import { toast } from "sonner";
+import { isValid, parseISO } from "date-fns"
 
 const DateRangePicker = ({ value, onDateRangeChange, onGeneratedDates, className }) => {
   const [selectedOption, setSelectedOption] = useState(null);
@@ -77,7 +78,7 @@ const DateRangePicker = ({ value, onDateRangeChange, onGeneratedDates, className
 
   return (
     <div className={cn("grid gap-2 text-sm", className)}>
-    {/* <div onGeneratedDates={cn("grid gap-2 text-sm", className)}> */}
+      {/* <div onGeneratedDates={cn("grid gap-2 text-sm", className)}> */}
       <Popover>
         <PopoverTrigger asChild>
           <Button
