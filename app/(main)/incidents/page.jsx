@@ -28,8 +28,8 @@ const tableConfigs = {
     { key: "facility", label: "Facility" },
     // { key: "reportedAt", label: "Date Reported" },
     { key: "status", label: "Status" },
-    // { key: "isReassigned", label: "Reassigned?" },
-    // { key: "reportedFrom", label: "Reported From"}
+    { key: "isReassigned", label: "Reassigned?" },
+    { key: "reportedFrom", label: "Reported From"}
   ],
 };
 
