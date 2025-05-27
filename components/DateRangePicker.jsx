@@ -7,13 +7,12 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { generateRecurringDates } from "@/components/generateRecurringDates";
 import { toast } from "sonner";
-import { isValid, parseISO } from "date-fns"
 
 const DateRangePicker = ({ value, onDateRangeChange, onGeneratedDates, className }) => {
   const [selectedOption, setSelectedOption] = useState(null);
   const [selectedDays, setSelectedDays] = useState([]);
   const [selectedMonthDay, setSelectedMonthDay] = useState([]);
-
+  const [isPopoverOpen, setIsPopoverOpen] = useState(false); // 🔐 Popover state
 
   const handleOptionClick = (option) => {
     setSelectedOption(option);
@@ -25,8 +24,7 @@ const DateRangePicker = ({ value, onDateRangeChange, onGeneratedDates, className
   };
 
   const handleDateRangeChange = (range) => {
-    onDateRangeChange(range); // Pass to parent if needed
-
+    onDateRangeChange(range);
     if (range?.from) {
       const start = range.from;
       const end = range.to || range.from;
@@ -34,8 +32,6 @@ const DateRangePicker = ({ value, onDateRangeChange, onGeneratedDates, className
     }
   };
 
-
-  // Handle custom day selection
   const handleDaySelect = (day) => {
     if (selectedDays.includes(day)) {
       setSelectedDays(selectedDays.filter((d) => d !== day));
@@ -46,7 +42,6 @@ const DateRangePicker = ({ value, onDateRangeChange, onGeneratedDates, className
 
   const generateAndPrintDates = (start, end, repeatOption = selectedOption) => {
     const repeatType = repeatOption || "Everyday";
-
     const dates = generateRecurringDates(start, end, repeatType, {
       days:
         repeatType === "Custom"
@@ -62,7 +57,6 @@ const DateRangePicker = ({ value, onDateRangeChange, onGeneratedDates, className
 
     onGeneratedDates?.(formattedDates);
 
-
     console.log("Repeat Type:", repeatType);
     console.log("Start Date:", format(start, "yyyy-MM-dd"));
     console.log("End Date:", format(end, "yyyy-MM-dd"));
@@ -75,11 +69,9 @@ const DateRangePicker = ({ value, onDateRangeChange, onGeneratedDates, className
     });
   };
 
-
   return (
     <div className={cn("grid gap-2 text-sm", className)}>
-      {/* <div onGeneratedDates={cn("grid gap-2 text-sm", className)}> */}
-      <Popover>
+      <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
         <PopoverTrigger asChild>
           <Button
             id="date"
@@ -88,13 +80,13 @@ const DateRangePicker = ({ value, onDateRangeChange, onGeneratedDates, className
               "w-full justify-start text-left font-normal px-2 h-10",
               !value?.from && "text-muted-foreground"
             )}
+            onClick={() => setIsPopoverOpen(true)} // Open popover
           >
             <CalendarIcon className="mr-2 h-4 w-4" />
             {value?.from ? (
               value.to ? (
                 <>
-                  {format(value.from, "LLL dd, y")} -{" "}
-                  {format(value.to, "LLL dd, y")}
+                  {format(value.from, "LLL dd, y")} - {format(value.to, "LLL dd, y")}
                 </>
               ) : (
                 format(value.from, "LLL dd, y")
@@ -106,7 +98,6 @@ const DateRangePicker = ({ value, onDateRangeChange, onGeneratedDates, className
         </PopoverTrigger>
         <PopoverContent align="start" className="w-auto p-0 border-none bg-transparent shadow-none">
           <div className="flex flex-col md:flex-row gap-4 -mt-12">
-            {/* Calendar Box */}
             <div className="w-full md:flex-1 border rounded-md p-3 bg-white">
               <Calendar
                 initialFocus
@@ -116,14 +107,10 @@ const DateRangePicker = ({ value, onDateRangeChange, onGeneratedDates, className
                 onSelect={handleDateRangeChange}
                 numberOfMonths={1}
               />
-
             </div>
 
-            {/* Additional Info Box */}
             <div className="w-full md:w-[300px] border rounded-md p-3 bg-white relative">
               <h3 className="text-md font-semibold mb-2 text-gray-600">Repeat Inspection</h3>
-
-              {/* List of Clickable Options */}
               <div className="space-y-2">
                 {["Everyday", "Every 2 weeks", "Once a Month", "Weekdays", "Custom"].map((option) => (
                   <Button
@@ -135,48 +122,66 @@ const DateRangePicker = ({ value, onDateRangeChange, onGeneratedDates, className
                     {option}
                   </Button>
                 ))}
-                <Button
-                  className="mt-4 w-full bg-[#D22779] text-white"
-                  onClick={() => {
-                    if (!value?.from) {
-                      toast.error("No date selected!");
-                      console.log("No date selected");
-                      return;
-                    }
+                <div className="flex justify-between mt-4 space-x-2">
+                  <Button
+                    className="w-1/2 bg-gray-200 text-black hover:bg-gray-300"
+                    onClick={() => {
+                      //Just close the popover, no date generation
+                      setIsPopoverOpen(false);
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    className="w-1/2 bg-[#D22779] text-white hover:bg-[#b61b63]"
+                    onClick={() => {
+                      if (!value?.from) {
+                        toast.error("No date selected!");
+                        console.log("No date selected");
+                        return;
+                      }
 
-                    const startDate = value.from;
-                    const endDate = value.to || value.from;
-                    const repeatType = selectedOption || "Everyday";
+                      const startDate = value.from;
+                      const endDate = value.to || value.from;
+                      const repeatType = selectedOption || "Everyday";
 
-                    const dates = generateRecurringDates(startDate, endDate, repeatType, {
-                      days:
-                        repeatType === "Custom"
-                          ? selectedDays
-                          : repeatType === "Once a Month"
-                            ? selectedMonthDay
-                            : [],
-                    });
+                      const dates = generateRecurringDates(startDate, endDate, repeatType, {
+                        days:
+                          repeatType === "Custom"
+                            ? selectedDays
+                            : repeatType === "Once a Month"
+                              ? selectedMonthDay
+                              : [],
+                      });
 
-                    console.log("➡️ Repeat Type:", repeatType);
-                    console.log("➡️ Start Date:", format(startDate, "yyyy-MM-dd"));
-                    console.log("➡️ End Date:", format(endDate, "yyyy-MM-dd"));
+                      const formattedDates = dates.map((date) =>
+                        setSeconds(setMinutes(setHours(date, 9), 0), 0)
+                      );
 
-                    dates.forEach((date) => {
-                      const dateAtNine = setSeconds(setMinutes(setHours(date, 9), 0), 0);
-                      const formatted1 = format(dateAtNine, "yyyy-MM-dd HH:mm:ss");
-                      const formatted2 = dateAtNine.toDateString();
-                      console.log(`📅 ${formatted1} | ${formatted2}`);
-                    });
-                  }}
-                >
-                  Generate Dates
-                </Button>
+                      onGeneratedDates?.(formattedDates);
 
+                      console.log("Repeat Type:", repeatType);
+                      console.log("Start Date:", format(startDate, "yyyy-MM-dd"));
+                      console.log("End Date:", format(endDate, "yyyy-MM-dd"));
+
+                      dates.forEach((date) => {
+                        const dateAtNine = setSeconds(setMinutes(setHours(date, 9), 0), 0);
+                        const formatted1 = format(dateAtNine, "yyyy-MM-dd HH:mm:ss");
+                        const formatted2 = dateAtNine.toDateString();
+                        console.log(`${formatted1} | ${formatted2}`);
+                      });
+
+                      // ✅ Close the popover
+                      setIsPopoverOpen(false);
+                    }}
+                  >
+                    Done
+                  </Button>
+                </div>
 
               </div>
 
-
-              {/* Monthly Card */}
+              {/* Monthly Day Selector */}
               {selectedOption === "Once a Month" && (
                 <div className="absolute top-0 left-[80%] md:left-[240px] mt-2 w-[220px] border rounded-md p-3 bg-white shadow-lg z-10">
                   <h4 className="text-md font-semibold mb-2 text-gray-600">Monthly Settings</h4>
@@ -202,7 +207,7 @@ const DateRangePicker = ({ value, onDateRangeChange, onGeneratedDates, className
                 </div>
               )}
 
-              {/* Custom Card with Clickable Days */}
+              {/* Custom Weekday Selector */}
               {selectedOption === "Custom" && (
                 <div className="absolute top-0 left-[80%] md:left-[240px] mt-2 w-[220px] border rounded-md p-3 bg-white shadow-lg z-10">
                   <h4 className="text-md font-semibold mb-2 text-gray-600">Custom</h4>
