@@ -70,7 +70,6 @@ const LoginForm = ({ forgotPasswordLink }) => {
         password: data.password,
       });
 
-
       if (error) {
         throw error;
       }
@@ -79,8 +78,6 @@ const LoginForm = ({ forgotPasswordLink }) => {
       const otp = Math.floor(100000 + Math.random() * 900000).toString();
       await sendOtp(data.email, otp);
       toast.success("OTP sent to your email. Please check your inbox.");
-
-
 
       // Store email in localStorage if needed
       localStorage.setItem("userEmail", data.email);
