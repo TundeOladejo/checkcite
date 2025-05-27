@@ -122,7 +122,7 @@ const DateRangePicker = ({ value, onDateRangeChange, onGeneratedDates, className
                     {option}
                   </Button>
                 ))}
-                <div className="flex justify-between mt-4 space-x-2">
+                <div className="flex justify-between mt-4 pt-4 space-x-2">
                   <Button
                     className="w-1/2 bg-gray-200 text-black hover:bg-gray-300"
                     onClick={() => {
