@@ -415,6 +415,7 @@ export default function TableComponent({
                             item.key === "serialNumber" ||
                             item.key === "reportedAt" ||
                             item.key === "description" ||
+                            item.key === "reportedFrom" ||
                             item.key === "inspectionCount" ||
                             item.key === "categoryStatus" ||
                             item.key === "category" ||

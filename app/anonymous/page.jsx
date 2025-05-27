@@ -22,7 +22,6 @@ import DatePicker from "@/components/DatePicker";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { db } from "@/lib/firebase";
-import { collection, getDocs } from "firebase/firestore";
 import { ComboBox } from "@/components/ComboBox";
 import { ChevronDown } from "lucide-react";
 import {
@@ -31,6 +30,21 @@ import {
 } from "@google-recaptcha/react";
 import { toast } from "sonner";
 import { FaRegTrashAlt } from "react-icons/fa";
+import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
+import {
+  doc,
+  collection,
+  getDoc,
+  getDocs,
+  setDoc,
+  addDoc,
+  deleteDoc,
+  updateDoc,
+  writeBatch,
+  limit,
+  query,
+  orderBy,
+} from "firebase/firestore";
 
 const formSchema = z.object({
   schedule: z.coerce.date({
@@ -48,6 +62,7 @@ const Page = () => {
   const [loading, setLoading] = useState(false);
   const [locations, setLocations] = useState([]);
   const [facilities, setFacilities] = useState([]);
+  const [organizations, setOrganizations] = useState([]);
   const router = useRouter();
   const [recaptchaToken, setRecaptchaToken] = useState(null);
   const [recaptchaReady, setRecaptchaReady] = useState(false);
@@ -85,27 +100,42 @@ const Page = () => {
       }
     };
 
+    const fetchOrganizationsData = async () => {
+      try {
+        const querySnapshot = await getDocs(collection(db, "organizations"));
+        const organizationsData = querySnapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+        }));
+        setOrganizations(organizationsData);
+      } catch (error) {
+        console.error("Error fetching pass/fail data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchLocationsData();
     fetchFacilitiesData();
+    fetchOrganizationsData();
   }, []);
 
   const seenNames = new Set();
   const mappedLocations = locations
-  .filter((location) =>
-    facilities.some((facility) => facility.location === location.address)
-  )
-  .map((location) => ({
-    value: location.id,
-    name: location.address,
-  }))
-  .filter(({ name }) => {
-    if (seenNames.has(name)) {
-      return false;
-    }
-    seenNames.add(name);
-    return true;
-  });
-
+    .filter((location) =>
+      facilities.some((facility) => facility.location === location.address)
+    )
+    .map((location) => ({
+      value: location.id,
+      name: location.address,
+    }))
+    .filter(({ name }) => {
+      if (seenNames.has(name)) {
+        return false;
+      }
+      seenNames.add(name);
+      return true;
+    });
 
   const mappedFacilities = facilities.map((facility) => ({
     value: facility.id,
@@ -168,111 +198,94 @@ const Page = () => {
   threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
   threeDaysAgo.setHours(0, 0, 0, 0);
 
-  // const getNextReportSerialNumber = async () => {
-  //   try {
-  //     const reportsQuery = query(
-  //       collection(db, "reportedIncidents"),
-  //       orderBy("serialNumber", "desc"),
-  //       limit(1)
-  //     );
-  //     const snapshot = await getDocs(reportsQuery);
+  const getNextReportSerialNumber = async () => {
+    try {
+      const reportsQuery = query(
+        collection(db, "reportedIncidents"),
+        orderBy("serialNumber", "desc"),
+        limit(1)
+      );
+      const snapshot = await getDocs(reportsQuery);
 
-  //     if (!snapshot.empty) {
-  //       const lastSerialNumber = snapshot.docs[0].data().serialNumber;
-  //       const numericPart = parseInt(lastSerialNumber.split("-")[1], 10);
-  //       return numericPart + 1;
-  //     }
+      if (!snapshot.empty) {
+        const lastSerialNumber = snapshot.docs[0].data().serialNumber;
+        const numericPart = parseInt(lastSerialNumber.split("-")[1], 10);
+        return numericPart + 1;
+      }
 
-  //     // Start from 1 if there are no documents
-  //     return 1;
-  //   } catch (error) {
-  //     console.error("Error fetching serial number:", error);
-  //     throw new Error("Failed to generate serial number.");
-  //   }
-  // };
+      // Start from 1 if there are no documents
+      return 1;
+    } catch (error) {
+      console.error("Error fetching serial number:", error);
+      throw new Error("Failed to generate serial number.");
+    }
+  };
 
-  // const saveReportIncidents = async (data) => {
-  //   try {
-  //     if (!Array.isArray(data) || data.length === 0) {
-  //       console.warn("No reported incidents to process.");
-  //       return;
-  //     }
+  const saveReportIncidents = async (data) => {
+    try {
+      setLoading(true);
 
-  //     const usersIincidentComments = data;
-  //     const reportsToCreate = [];
-  //     const startingSerialNumber = await getNextReportSerialNumber();
-  //     const organizationId = await fetchOrganizationId();
-  //     let nextSerialNumber = startingSerialNumber;
+      const selectedFacilityData = facilities.find(
+        (facility) => facility.facilityName === selectedFacility
+      );
 
-  //     // Step 2: Process matching escalations and create issues
-  //     usersIincidentComments.forEach((report) => {
-  //       const formattedSerialNumber = `RPT-${String(nextSerialNumber).padStart(
-  //         3,
-  //         "0"
-  //       )}`;
-  //       nextSerialNumber++;
-  //       reportsToCreate.push({
-  //         facility: {
-  //           name: inspectionDetails.facility.name,
-  //           value: inspectionDetails.facility.value,
-  //         },
-  //         type: null,
-  //         status: "pending",
-  //         serialNumber: formattedSerialNumber,
-  //         reportedAt: report.schedule,
-  //         createdAt: new Date(),
-  //         reportee: null,
-  //         comment: report.observation,
-  //         images: report.selectedImages,
-  //         organizationId: organizationId,
-  //         reportedFrom: "Anonymous Report"
-  //       });
-  //     });
+      const organizationData = organizations.find(
+        (organization) => organization.organizationId === selectedFacilityData?.organizationId
+      );
 
-  //     console.log("usersIincidentComments", usersIincidentComments);
-  //     console.log("reportsToCreate", reportsToCreate);
+      const reporteeEmail = organizationData?.groupEmail;
 
-  //     // Step 3: Save issues to the database
+      console.log("reporteeEmail", organizationData)
 
-  //     // if (reportsToCreate.length > 0) {
-  //     //   try {
-  //     //     const batch = writeBatch(db); // Use Firestore batch for optimized writes
-  //     //     reportsToCreate.forEach((report) => {
-  //     //       const newReportRef = doc(collection(db, "reportedIncidents"));
-  //     //       batch.set(newReportRef, report);
-  //     //     });
-  //     //     await batch.commit();
+      const startingSerialNumber = await getNextReportSerialNumber();
+      const formattedSerialNumber = `RPT-${String(startingSerialNumber).padStart(3, "0")}`;
 
-  //     //     // Step 4: Notify users about their assigned tasks
-  //     //     const notificationPromises = reportsToCreate.map((report) =>
-  //     //       fetch("/api/incident-mail", {
-  //     //         method: "POST",
-  //     //         headers: {
-  //     //           "Content-Type": "application/json",
-  //     //         },
-  //     //         body: JSON.stringify({
-  //     //           reportee: report.reportee,
-  //     //           serialNumber: report.serialNumber,
-  //     //         }),
-  //     //       })
-  //     //     );
+      const reportData = {
+        facility: {
+          name: selectedFacilityData?.facilityName,
+          value: selectedFacilityData?.id,
+        },
+        type: "Anonymous",
+        status: "pending",
+        serialNumber: formattedSerialNumber,
+        reportedAt: data.schedule,
+        createdAt: new Date(),
+        reportee: reporteeEmail,
+        comment: data.observation,
+        images: data.selectedImages,
+        organizationId: organizationData.organizationId,
+        reportedFrom: "Anonymous Inspection",
+        isReassigned: "no",
+      };
 
-  //     //     await Promise.all(notificationPromises);
+      console.log("reportData", reportData)
 
-  //     //     toast.success("Issues created and notifications sent successfully.");
-  //     //   } catch (error) {
-  //     //     console.error("Error saving issues:", error);
-  //     //     toast.error("Failed to save issues. Please try again.");
-  //     //   }
-  //     // } else {
-  //     //   toast.warning("No issues were generated from the flagged data.");
-  //     //   console.warn("No issues were generated from the flagged data.");
-  //     // }
-  //   } catch (error) {
-  //     console.error("Error saving issues:", error);
-  //     toast.error("Failed to save issues. Please try again.");
-  //   }
-  // };
+      // Save to Firestore
+      const batch = writeBatch(db);
+      const newReportRef = doc(collection(db, "reportedIncidents"));
+      batch.set(newReportRef, reportData);
+      await batch.commit();
+
+      // Send notification email
+      await fetch("/api/incident-mail", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          reportee: reportData.reportee,
+          serialNumber: reportData.serialNumber,
+        }),
+      });
+
+      return true;
+    } catch (error) {
+      console.error("Error saving report:", error);
+      throw error;
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSubmit = async (data) => {
     const finalData = {
@@ -283,6 +296,8 @@ const Page = () => {
       recaptchaToken,
     };
 
+    console.log("selectedFacility", finalData);
+
     // if (!recaptchaToken) {
     //   toast.warning("Please complete the reCAPTCHA verification.");
     //   return;
@@ -290,8 +305,11 @@ const Page = () => {
 
     setLoading(true);
     try {
-      toast.success("Great!");
-      setShowSuccessModal(true); // show modal here
+      const success = await saveReportIncidents(finalData);
+      if (success) {
+        toast.success("Report submitted successfully!");
+        setShowSuccessModal(true);
+      }
     } catch (error) {
       console.error("Submission error:", error);
     } finally {
