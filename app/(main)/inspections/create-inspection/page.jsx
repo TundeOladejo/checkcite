@@ -14,8 +14,10 @@ import {
 import { FaPlus } from "react-icons/fa6";
 import { RiDeleteBin6Line } from "react-icons/ri";
 import DatePicker from "@/components/DatePicker";
+import DateRangePicker from "@/components/DateRangePicker";
 import { fetchFacilities } from "@/lib/fetchFacilities";
 import { db } from "@/lib/firebase";
+import { supabase } from '@/lib/supabaseClient';
 import {
   arrayUnion,
   arrayRemove,
@@ -111,6 +113,10 @@ const CreateInspection = () => {
   const [assignedQuestions, setAssignedQuestions] = useState({});
   const [savedEntries, setSavedEntries] = useState([]); // Saved assignments
   const [formCategories, setFormCategories] = useState([]);
+  const [generatedDates, setGeneratedDates] = useState([]);
+  const [selectedRepeatOption, setSelectedRepeatOption] = useState(null);
+
+
 
   useEffect(() => {
     if (inspectionId) {
@@ -122,6 +128,7 @@ const CreateInspection = () => {
 
           if (docSnap.exists()) {
             const createdData = docSnap.data();
+            console.log(createdData, 'k23')
             setInspectionDetails(createdData);
             setCreatedDocExists(true);
 
@@ -176,7 +183,7 @@ const CreateInspection = () => {
     };
 
     getFormCategories();
-  });
+  }, []);
 
   useEffect(() => {
     const getFacilities = async () => {
@@ -631,6 +638,12 @@ const CreateInspection = () => {
     event.preventDefault();
     setLoading(true);
 
+    if (!generatedDates.length) {
+      toast.error("No generated dates available for insertion.");
+      console.warn("No generated dates available for insertion.", generatedDates.length);
+      return;
+    }
+
     try {
       const selectedFacility = facilities.find(
         (facility) => facility.value === formValues.facility
@@ -648,31 +661,31 @@ const CreateInspection = () => {
         ...entries,
         ...(formValues.category === "full-audit"
           ? Object.keys(entries).reduce((acc, type) => {
-              acc[type] = [
-                ...(entries[type] || []),
-                ...filteredQuestions
-                  .filter((questionSet) => questionSet.type === type)
-                  .flatMap((questionSet) => questionSet.questions)
-                  .map((question) => ({
-                    id: doc(collection(db, "inspections")).id,
-                    question,
-                    answerType: "Yes No",
-                    type,
-                  })),
-              ];
-              return acc;
-            }, {})
-          : {
-              [formValues.category]: [
-                ...(entries[formValues.category] || []),
-                ...filteredQuestions.map((question) => ({
+            acc[type] = [
+              ...(entries[type] || []),
+              ...filteredQuestions
+                .filter((questionSet) => questionSet.type === type)
+                .flatMap((questionSet) => questionSet.questions)
+                .map((question) => ({
                   id: doc(collection(db, "inspections")).id,
                   question,
                   answerType: "Yes No",
-                  type: formValues.category,
+                  type,
                 })),
-              ],
-            }),
+            ];
+            return acc;
+          }, {})
+          : {
+            [formValues.category]: [
+              ...(entries[formValues.category] || []),
+              ...filteredQuestions.map((question) => ({
+                id: doc(collection(db, "inspections")).id,
+                question,
+                answerType: "Yes No",
+                type: formValues.category,
+              })),
+            ],
+          }),
       };
 
       const inspectionData = {
@@ -685,7 +698,7 @@ const CreateInspection = () => {
           id: selectedAssignee.id,
           name: selectedAssignee ? selectedAssignee.name : "",
         },
-        schedule: formValues.schedule,
+        // schedule: inspectionDateAt9.toDateString(),//,formValues.schedule,
         category: formValues.category,
         status,
         createdAt,
@@ -731,7 +744,42 @@ const CreateInspection = () => {
             serialNumber: serialNumber,
           }),
         });
-        await addDoc(collection(db, "inspections"), inspectionData);
+        console.log(inspectionData)
+
+        const inspectionStartDate = formValues.schedule?.from;
+        const inspectionEndDate = formValues.schedule?.to || inspectionStartDate;
+
+        // This must come from DateRangePicker — you’ll need to track it via state in CreateInspection
+        const repeatInspectionType = selectedRepeatOption || "Everyday";
+
+        const inspectionsToInsert = generatedDates.map((date) => {
+          const inspectionDateAt9 = new Date(date);
+          inspectionDateAt9.setHours(9, 0, 0, 0); // 9:00 AM
+
+          return {
+            ...inspectionData,
+            inspectionStartDate: inspectionStartDate?.toISOString(),
+            inspectionEndDate: inspectionEndDate?.toISOString(),
+            repeatInspectionType,
+            inspectionDate: inspectionDateAt9.toISOString(),
+            inspectionDay: inspectionDateAt9.toDateString(),
+            schedule: inspectionDateAt9.toDateString()
+          };
+        });
+
+        const { data, error } = await supabase
+          .from("Inspection")
+          .insert(inspectionsToInsert);
+
+        if (error) {
+          console.error("Error inserting inspections:", error);
+          return;
+        }
+
+        console.log("Inspections inserted successfully:", data);
+        toast.success("Inspection(s) created successfully!");
+
+
         toast.success("Inspection created successfully!");
       }
 
@@ -808,9 +856,11 @@ const CreateInspection = () => {
                 </td>
                 <td className="px-2 w-2/3">
                   {field.name === "schedule" ? (
-                    <DatePicker
-                      date={formValues.schedule}
-                      onChange={handleDateChange}
+                    <DateRangePicker
+                      value={formValues.schedule}
+                      onDateRangeChange={handleDateChange}
+                      onGeneratedDates={setGeneratedDates}
+                      onRepeatTypeChange={setSelectedRepeatOption}
                     />
                   ) : field.name === "facility" ? (
                     inspectionId ? (
@@ -938,82 +988,13 @@ const CreateInspection = () => {
                       <tbody>
                         {formValues.category === "full-audit"
                           ? filteredQuestions
-                              .filter(
-                                (questionSet) => questionSet.type === type
-                              )
-                              .flatMap((questionSet) => questionSet.questions)
-                              .map((question, index) => {
-                                const assignedHandler = savedEntries.find(
-                                  (entry) => entry.questions.includes(question)
-                                )?.handler;
-
-                                return (
-                                  <tr
-                                    key={index}
-                                    className="border-b grid grid-cols-2 gap-2 p-2"
-                                  >
-                                    <td className="grid md:border-r col-span-2 md:col-span-1 items-center">
-                                      <label className="">{question}</label>
-                                    </td>
-                                    <td className="col-span-2 md:col-span-1">
-                                      <td className="grid grid-cols-4 items-center gap-2 lg:gap-8">
-                                        <td className="col-span-4 lg:col-span-1">
-                                          <span className="text-[#01B348] bg-[#F0FBF4] md:py-2 md:px-4 rounded-lg mr-3">
-                                            Yes
-                                          </span>
-                                          <span className="text-[#D22727] bg-[#FCF2F7] md:py-2 md:px-4  rounded-lg">
-                                            No
-                                          </span>
-                                        </td>
-                                        <td className="col-span-4 lg:col-span-2">
-                                          <select
-                                            value={assignedHandler || ""}
-                                            onChange={(e) =>
-                                              handleAssignHandler(
-                                                question,
-                                                type,
-                                                e.target.value
-                                              )
-                                            }
-                                            className="border py-1 w-full px-2 rounded"
-                                          >
-                                            <option value="">
-                                              Select Handler
-                                            </option>
-                                            {handlers.map((handler) => (
-                                              <option
-                                                key={handler.id}
-                                                value={handler.name}
-                                              >
-                                                {handler.name}
-                                              </option>
-                                            ))}
-                                          </select>
-                                        </td>
-                                        <td className="col-span-4 lg:col-span-1">
-                                          <button
-                                            type="button"
-                                            className="p-2 border rounded"
-                                            onClick={() =>
-                                              handleDeleteChecklist(index, type)
-                                            }
-                                          >
-                                            <RiDeleteBin6Line className="text-red-600" />
-                                          </button>
-                                        </td>
-                                      </td>
-                                    </td>
-                                  </tr>
-                                );
-                              })
-                          : filteredQuestions.map((question, index) => {
-                              const questionText =
-                                typeof question === "object"
-                                  ? question.text
-                                  : question;
+                            .filter(
+                              (questionSet) => questionSet.type === type
+                            )
+                            .flatMap((questionSet) => questionSet.questions)
+                            .map((question, index) => {
                               const assignedHandler = savedEntries.find(
-                                (entry) =>
-                                  entry.questions.includes(questionText)
+                                (entry) => entry.questions.includes(question)
                               )?.handler;
 
                               return (
@@ -1022,7 +1003,7 @@ const CreateInspection = () => {
                                   className="border-b grid grid-cols-2 gap-2 p-2"
                                 >
                                   <td className="grid md:border-r col-span-2 md:col-span-1 items-center">
-                                    <label className="">{questionText}</label>
+                                    <label className="">{question}</label>
                                   </td>
                                   <td className="col-span-2 md:col-span-1">
                                     <td className="grid grid-cols-4 items-center gap-2 lg:gap-8">
@@ -1074,7 +1055,76 @@ const CreateInspection = () => {
                                   </td>
                                 </tr>
                               );
-                            })}
+                            })
+                          : filteredQuestions.map((question, index) => {
+                            const questionText =
+                              typeof question === "object"
+                                ? question.text
+                                : question;
+                            const assignedHandler = savedEntries.find(
+                              (entry) =>
+                                entry.questions.includes(questionText)
+                            )?.handler;
+
+                            return (
+                              <tr
+                                key={index}
+                                className="border-b grid grid-cols-2 gap-2 p-2"
+                              >
+                                <td className="grid md:border-r col-span-2 md:col-span-1 items-center">
+                                  <label className="">{questionText}</label>
+                                </td>
+                                <td className="col-span-2 md:col-span-1">
+                                  <td className="grid grid-cols-4 items-center gap-2 lg:gap-8">
+                                    <td className="col-span-4 lg:col-span-1">
+                                      <span className="text-[#01B348] bg-[#F0FBF4] md:py-2 md:px-4 rounded-lg mr-3">
+                                        Yes
+                                      </span>
+                                      <span className="text-[#D22727] bg-[#FCF2F7] md:py-2 md:px-4  rounded-lg">
+                                        No
+                                      </span>
+                                    </td>
+                                    <td className="col-span-4 lg:col-span-2">
+                                      <select
+                                        value={assignedHandler || ""}
+                                        onChange={(e) =>
+                                          handleAssignHandler(
+                                            question,
+                                            type,
+                                            e.target.value
+                                          )
+                                        }
+                                        className="border py-1 w-full px-2 rounded"
+                                      >
+                                        <option value="">
+                                          Select Handler
+                                        </option>
+                                        {handlers.map((handler) => (
+                                          <option
+                                            key={handler.id}
+                                            value={handler.name}
+                                          >
+                                            {handler.name}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    </td>
+                                    <td className="col-span-4 lg:col-span-1">
+                                      <button
+                                        type="button"
+                                        className="p-2 border rounded"
+                                        onClick={() =>
+                                          handleDeleteChecklist(index, type)
+                                        }
+                                      >
+                                        <RiDeleteBin6Line className="text-red-600" />
+                                      </button>
+                                    </td>
+                                  </td>
+                                </td>
+                              </tr>
+                            );
+                          })}
                       </tbody>
                     </table>
 
@@ -1186,15 +1236,15 @@ const CreateInspection = () => {
                           ))}
                         </select>
                         <div className="col-span-1">
-                        <button
-                          onClick={() => handleAddEntry(type)}
-                          className="bg-[#D22779] text-white p-2 rounded"
-                          disabled={
-                            !questions[type] || !selectedAnswerTypes[type]
-                          }
-                        >
-                          <FaPlus />
-                        </button>
+                          <button
+                            onClick={() => handleAddEntry(type)}
+                            className="bg-[#D22779] text-white p-2 rounded"
+                            disabled={
+                              !questions[type] || !selectedAnswerTypes[type]
+                            }
+                          >
+                            <FaPlus />
+                          </button>
                         </div>
                       </div>
                     )}
