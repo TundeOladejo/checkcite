@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
 import { fetchIncidents } from "@/lib/fetchIncidents";
+import { fetchAssignees } from "@/lib/fetchAssignees";
 
 const tableConfigs = {
   incidents: [
@@ -27,6 +28,8 @@ const tableConfigs = {
     { key: "facility", label: "Facility" },
     // { key: "reportedAt", label: "Date Reported" },
     { key: "status", label: "Status" },
+    { key: "isReassigned", label: "Reassigned?" },
+    { key: "reportedFrom", label: "Reported From"}
   ],
 };
 
@@ -69,15 +72,41 @@ const Page = () => {
     const fetchData = async () => {
       setLoading(true);
       const fetchedIncidents = await fetchIncidents();
-      console.log("fetchedIncidents", fetchedIncidents)
-      setIncidents(fetchedIncidents);
+      const updatedIncidents = fetchedIncidents.map((incident) => ({
+        ...incident,
+        reportee: getHandlerName(incident.reportee),
+      }));
+      setIncidents(updatedIncidents);
       setLoading(false);
     };
+
     fetchData();
   }, []);
 
+
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
   const handleTypeChange = (type) => setSelectedType(type);
+
+  const getHandlerName = async (handlerId) => {
+    // Check if handlerId is null or undefined
+    if (!handlerId) {
+      console.warn("handlerId is null or undefined");
+      return handlerId;
+    }
+
+    // If handlerId includes '@', return it as is
+    if (handlerId.includes('@')) {
+      return handlerId;
+    }
+
+    const fetchedData = await fetchAssignees();
+    const handlers = fetchedData.map((doc) => ({
+          id: doc.id,
+          name: doc.name || doc.email,
+        }));
+    const handler = handlers.find((h) => h.id === handlerId);
+    return handler ? handler.name : handlerId;
+  };
 
   const filteredData = incidents
     .filter(

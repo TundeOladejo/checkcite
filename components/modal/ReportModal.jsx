@@ -16,6 +16,7 @@ import getStatusClass from "@/lib/getStatusClass";
 import { IoCloudUpload } from "react-icons/io5";
 import { Input } from "@/components/ui/input";
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { fetchUsers } from "@/lib/fetchUsers";
 
 const ReportModal = ({
   rowId,
@@ -34,6 +35,8 @@ const ReportModal = ({
   const [loading, setLoading] = useState(false);
   const [previewUrls, setPreviewUrls] = useState({});
   const [userRole, setUserRole] = useState("");
+  const [reportee, setReportee] = useState("");
+  const [availableReportees, setAvailableReportees] = useState([]);
 
   // Fetch data from Firestore
   const fetchIncidentDetails = async () => {
@@ -48,12 +51,23 @@ const ReportModal = ({
           setIncident(data);
           setIncidentImages(data.images || []);
           setIncidentComment(data.comment || []);
+          setReportee(data.reportee || "");
         }
       } catch (error) {
         console.error("Error fetching document: ", error);
       }
     }
     setUserRole(role);
+    fetchAvailableReportees();
+  };
+
+  const fetchAvailableReportees = async () => {
+    try {
+      const reporters = await fetchUsers();
+      setAvailableReportees(reporters);
+    } catch (error) {
+      console.error("Error fetching reporters:", error);
+    }
   };
 
   useEffect(() => {
@@ -76,6 +90,26 @@ const ReportModal = ({
         .forEach((url) => URL.revokeObjectURL(url));
     };
   }, []);
+
+  const handleAssignReportee = async () => {
+    if (!reportee) {
+      toast.error("Please select a reportee");
+      return;
+    }
+
+    try {
+      const docRef = doc(db, "reportedIncidents", rowId);
+      await updateDoc(docRef, {
+        reportee,
+        assignedAt: new Date(),
+        isReassigned: "yes"
+      });
+      toast.success("Reporter assigned successfully");
+    } catch (error) {
+      console.error("Error assigning reporter:", error);
+      toast.error("Failed to assign reporter");
+    }
+  };
 
   const handleImageChange = (event) => {
     const files = Array.from(event.target.files);
@@ -173,7 +207,10 @@ const ReportModal = ({
   const saveIncidentStatusToFirebase = async (updatedIncident) => {
     try {
       const docRef = doc(db, "reportedIncidents", rowId);
-      await updateDoc(docRef, updatedIncident);
+      await updateDoc(docRef, {
+        ...updatedIncident,
+        reportee: reportee || updatedIncident.reportee,
+      });
     } catch (error) {
       console.error("Error saving incident status: ", error);
       toast.error("Failed to save incident status.");
@@ -204,7 +241,7 @@ const ReportModal = ({
     }
 
     // If the user is Supervisor or Admin, check if all issues are resolved
-    if ((userRole === "admin") && !isAllDone) {
+    if (userRole === "admin" && !isAllDone) {
       toast.error("Please resolve all issues!");
       return;
     }
@@ -316,28 +353,28 @@ const ReportModal = ({
 
             <div className="mt-4 flex flex-col items-center w-full">
               {userRole === "supervisor" && incident.status !== "resolved" && (
-                  <div>
-                    <label
-                      htmlFor={`file-upload`}
-                      className="cursor-pointer w-full"
-                    >
-                      <div className="border border-dashed border-gray-400 p-4 py-8 flex flex-col items-center">
-                        <IoCloudUpload className="h-6 w-6" />
-                        <span className="py-2">
-                          Upload up to 3 images (JPG, PNG)
-                        </span>
-                      </div>
-                    </label>
-                    <Input
-                      id={`file-upload`}
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      onChange={(e) => handleImageChange(e)}
-                      className="hidden"
-                    />
-                  </div>
-                )}
+                <div>
+                  <label
+                    htmlFor={`file-upload`}
+                    className="cursor-pointer w-full"
+                  >
+                    <div className="border border-dashed border-gray-400 p-4 py-8 flex flex-col items-center">
+                      <IoCloudUpload className="h-6 w-6" />
+                      <span className="py-2">
+                        Upload up to 3 images (JPG, PNG)
+                      </span>
+                    </div>
+                  </label>
+                  <Input
+                    id={`file-upload`}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={(e) => handleImageChange(e)}
+                    className="hidden"
+                  />
+                </div>
+              )}
 
               <div className="flex flex-wrap mt-4 gap-4 mb-4">
                 {incident.fixImages?.map((image, imgIndex) => (
@@ -421,6 +458,36 @@ const ReportModal = ({
                 <TableRow className="border-none">
                   <TableCell className="font-bold">Facility Name</TableCell>
                   <TableCell className="capitalize">{issueFacility}</TableCell>
+                </TableRow>
+                <TableRow className="border-none">
+                  <TableCell className="font-bold">Reportee</TableCell>
+                  <TableCell>
+                    {userRole === "admin" ? (
+                      <div className="flex items-center gap-2">
+                        <select
+                          value={reportee}
+                          onChange={(e) => setReportee(e.target.value)}
+                          className="border rounded p-1"
+                        >
+                          <option value="">Select Reporter</option>
+                          {availableReportees.map((user) => (
+                            <option key={user.id} value={user.id}>
+                              {user.email}
+                            </option>
+                          ))}
+                        </select>
+                        <Button
+                          size="sm"
+                          onClick={handleAssignReportee}
+                          disabled={!reportee || reportee === incident.reportee}
+                        >
+                          Assign
+                        </Button>
+                      </div>
+                    ) : (
+                      <span>{incident.reportee || "Not assigned"}</span>
+                    )}
+                  </TableCell>
                 </TableRow>
                 {/* <TableRow className="border-none">
                     <TableCell className="font-bold">Due Date</TableCell>
