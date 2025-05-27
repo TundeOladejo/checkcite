@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import CustomIcons from "@/components/CustomIcons";
-import { DateRangePicker } from "@/components/DateRangePicker";
+import DateRangePicker from "@/components/DateRangePicker";
 import {
   Dialog,
   DialogTrigger,

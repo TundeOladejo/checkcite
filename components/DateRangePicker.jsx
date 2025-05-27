@@ -5,7 +5,8 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { generateRecurringDates } from "@/components/generateRecurringDates";
+// import { generateRecurringDates } from "@/components/GenerateRecurringDates";
+import { GenerateRecurringDates } from "./GenerateRecurringDates";
 import { toast } from "sonner";
 
 const DateRangePicker = ({ value, onDateRangeChange, onGeneratedDates, className }) => {
@@ -42,7 +43,7 @@ const DateRangePicker = ({ value, onDateRangeChange, onGeneratedDates, className
 
   const generateAndPrintDates = (start, end, repeatOption = selectedOption) => {
     const repeatType = repeatOption || "Everyday";
-    const dates = generateRecurringDates(start, end, repeatType, {
+    const dates = GenerateRecurringDates(start, end, repeatType, {
       days:
         repeatType === "Custom"
           ? selectedDays
@@ -145,7 +146,7 @@ const DateRangePicker = ({ value, onDateRangeChange, onGeneratedDates, className
                       const endDate = value.to || value.from;
                       const repeatType = selectedOption || "Everyday";
 
-                      const dates = generateRecurringDates(startDate, endDate, repeatType, {
+                      const dates = GenerateRecurringDates(startDate, endDate, repeatType, {
                         days:
                           repeatType === "Custom"
                             ? selectedDays
