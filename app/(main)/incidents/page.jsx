@@ -28,8 +28,8 @@ const tableConfigs = {
     { key: "facility", label: "Facility" },
     // { key: "reportedAt", label: "Date Reported" },
     { key: "status", label: "Status" },
-    { key: "isReassigned", label: "Reassigned?" },
-    { key: "reportedFrom", label: "Reported From"}
+    // { key: "isReassigned", label: "Reassigned?" },
+    // { key: "reportedFrom", label: "Reported From"}
   ],
 };
 
@@ -72,11 +72,11 @@ const Page = () => {
     const fetchData = async () => {
       setLoading(true);
       const fetchedIncidents = await fetchIncidents();
-      const updatedIncidents = fetchedIncidents.map((incident) => ({
-        ...incident,
-        reportee: getHandlerName(incident.reportee),
-      }));
-      setIncidents(updatedIncidents);
+      // const updatedIncidents = fetchedIncidents.map((incident) => ({
+      //   ...incident,
+      //   reportee: getHandlerName(incident.reportee),
+      // }));
+      setIncidents(fetchedIncidents);
       setLoading(false);
     };
 
