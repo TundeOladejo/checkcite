@@ -70,57 +70,22 @@ const LoginForm = ({ forgotPasswordLink }) => {
         password: data.password,
       });
 
-      console.log({
-        email: data.email,
-        password: data.password
-      }
-      )
 
       if (error) {
         throw error;
       }
 
       // Generate and send OTP (if maintaining this flow)
-      // const otp = Math.floor(100000 + Math.random() * 900000).toString();
-      // await sendOtp(data.email, otp);
-      // toast.success("OTP sent to your email. Please check your inbox.");
-
-      const { data: { session } } = await supabase.auth.getSession();
-
-      if (session) {
-        console.log("Access token:", session.access_token);
-        console.log("Refresh token:", session.refresh_token);
-      }
-
-      const { data: inviteData, error: inviteError } = await supabase
-        .from('Invite')
-        .select('role')
-        .eq('email', data.email)
-        .single();
-
-      if (inviteError) {
-        console.warn("Invite role lookup failed:", inviteError.message);
-      }
-
-      if (inviteData?.role) {
-        localStorage.setItem("userRole", inviteData.role);
-        console.log(inviteData.role)
-      }
-
-      if (inviteData?.role === "inspector") {
-        router.push("/inspections");
-      } else if (inviteData?.role === "handler") {
-        router.push("/issues");
-      } else {
-        router.push("/dashboard"); // fallback route
-      }
+      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      await sendOtp(data.email, otp);
+      toast.success("OTP sent to your email. Please check your inbox.");
 
 
 
       // Store email in localStorage if needed
       localStorage.setItem("userEmail", data.email);
 
-      // router.push("/login/authentication");
+      router.push("/login/authentication");
     } catch (error) {
       console.error("Login error:", error);
 
