@@ -40,6 +40,7 @@ import {
   query,
   orderBy,
 } from "firebase/firestore";
+import uploadImages from "@/lib/uploadImages";
 
 const formSchema = z.object({
   schedule: z.coerce.date({
@@ -217,70 +218,70 @@ const Page = () => {
   };
 
   const saveReportIncidents = async (data) => {
-    try {
-      setLoading(true);
+  try {
+    setLoading(true);
 
-      const selectedFacilityData = facilities.find(
-        (facility) => facility.facilityName === selectedFacility
-      );
+    const uploadedImageUrls = await uploadImages(data.selectedImages);
 
-      const organizationData = organizations.find(
-        (organization) => organization.organizationId === selectedFacilityData?.organizationId
-      );
+    const selectedFacilityData = facilities.find(
+      (facility) => facility.facilityName === selectedFacility
+    );
 
-      const reporteeEmail = organizationData?.groupEmail;
+    const organizationData = organizations.find(
+      (organization) =>
+        organization.organizationId === selectedFacilityData?.organizationId
+    );
 
-      console.log("reporteeEmail", organizationData)
+    const reporteeEmail = organizationData?.groupEmail;
 
-      const startingSerialNumber = await getNextReportSerialNumber();
-      const formattedSerialNumber = `RPT-${String(startingSerialNumber).padStart(3, "0")}`;
+    const startingSerialNumber = await getNextReportSerialNumber();
+    const formattedSerialNumber = `RPT-${String(startingSerialNumber).padStart(
+      3,
+      "0"
+    )}`;
 
-      const reportData = {
-        facility: {
-          name: selectedFacilityData?.facilityName,
-          value: selectedFacilityData?.id,
-        },
-        type: "Anonymous",
-        status: "pending",
-        serialNumber: formattedSerialNumber,
-        reportedAt: data.schedule,
-        createdAt: new Date(),
-        reportee: reporteeEmail,
-        comment: data.observation,
-        images: data.selectedImages,
-        organizationId: organizationData.organizationId,
-        reportedFrom: "Anonymous Inspection",
-        isReassigned: "no",
-      };
+    const reportData = {
+      facility: {
+        name: selectedFacilityData?.facilityName,
+        value: selectedFacilityData?.id,
+      },
+      type: "Anonymous",
+      status: "pending",
+      serialNumber: formattedSerialNumber,
+      reportedAt: data.schedule,
+      createdAt: new Date(),
+      reportee: reporteeEmail,
+      comment: data.observation,
+      images: uploadedImageUrls,
+      organizationId: organizationData.organizationId,
+      reportedFrom: "Anonymous Inspection",
+      isReassigned: "no",
+    };
 
-      console.log("reportData", reportData)
+    const batch = writeBatch(db);
+    const newReportRef = doc(collection(db, "reportedIncidents"));
+    batch.set(newReportRef, reportData);
+    await batch.commit();
 
-      // Save to Firestore
-      const batch = writeBatch(db);
-      const newReportRef = doc(collection(db, "reportedIncidents"));
-      batch.set(newReportRef, reportData);
-      await batch.commit();
+    await fetch("/api/incident-mail", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        reportee: reportData.reportee,
+        serialNumber: reportData.serialNumber,
+      }),
+    });
 
-      // Send notification email
-      await fetch("/api/incident-mail", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          reportee: reportData.reportee,
-          serialNumber: reportData.serialNumber,
-        }),
-      });
-
-      return true;
-    } catch (error) {
-      console.error("Error saving report:", error);
-      throw error;
-    } finally {
-      setLoading(false);
-    }
-  };
+    return true;
+  } catch (error) {
+    console.error("Error saving report:", error);
+    throw error;
+  } finally {
+    setLoading(false);
+  }
+};
 
   const handleSubmit = async (data) => {
     const finalData = {
@@ -290,8 +291,6 @@ const Page = () => {
       selectedFacility,
       recaptchaToken,
     };
-
-    console.log("selectedFacility", finalData);
 
     // if (!recaptchaToken) {
     //   toast.warning("Please complete the reCAPTCHA verification.");

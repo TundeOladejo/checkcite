@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { FaRegTrashAlt } from "react-icons/fa";
 import {
@@ -16,7 +17,7 @@ import getStatusClass from "@/lib/getStatusClass";
 import { IoCloudUpload } from "react-icons/io5";
 import { Input } from "@/components/ui/input";
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { fetchUsers } from "@/lib/fetchUsers";
+import { fetchAssignees } from "@/lib/fetchAssignees";
 
 const ReportModal = ({
   rowId,
@@ -37,6 +38,7 @@ const ReportModal = ({
   const [userRole, setUserRole] = useState("");
   const [reportee, setReportee] = useState("");
   const [availableReportees, setAvailableReportees] = useState([]);
+  const router = useRouter();
 
   // Fetch data from Firestore
   const fetchIncidentDetails = async () => {
@@ -63,7 +65,7 @@ const ReportModal = ({
 
   const fetchAvailableReportees = async () => {
     try {
-      const reporters = await fetchUsers();
+      const reporters = await fetchAssignees();
       setAvailableReportees(reporters);
     } catch (error) {
       console.error("Error fetching reporters:", error);
@@ -105,6 +107,7 @@ const ReportModal = ({
         isReassigned: "yes"
       });
       toast.success("Reporter assigned successfully");
+      router.refresh();
     } catch (error) {
       console.error("Error assigning reporter:", error);
       toast.error("Failed to assign reporter");
@@ -460,16 +463,16 @@ const ReportModal = ({
                   <TableCell className="capitalize">{issueFacility}</TableCell>
                 </TableRow>
                 <TableRow className="border-none">
-                  <TableCell className="font-bold">Reportee</TableCell>
+                  <TableCell className="font-bold">Assign To</TableCell>
                   <TableCell>
                     {userRole === "admin" ? (
                       <div className="flex items-center gap-2">
                         <select
                           value={reportee}
                           onChange={(e) => setReportee(e.target.value)}
-                          className="border rounded p-1"
+                          className="border rounded p-1 bg-white text-black"
                         >
-                          <option value="">Select Reporter</option>
+                          <option value="">Select Reportee</option>
                           {availableReportees.map((user) => (
                             <option key={user.id} value={user.id}>
                               {user.email}
@@ -480,6 +483,7 @@ const ReportModal = ({
                           size="sm"
                           onClick={handleAssignReportee}
                           disabled={!reportee || reportee === incident.reportee}
+                          className="bg-[#D22779] text-white"
                         >
                           Assign
                         </Button>

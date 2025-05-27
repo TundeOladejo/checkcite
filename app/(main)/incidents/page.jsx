@@ -69,19 +69,22 @@ const Page = () => {
   }, []);
 
   useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      const fetchedIncidents = await fetchIncidents();
-      // const updatedIncidents = fetchedIncidents.map((incident) => ({
-      //   ...incident,
-      //   reportee: getHandlerName(incident.reportee),
-      // }));
-      setIncidents(fetchedIncidents);
-      setLoading(false);
-    };
+  const fetchData = async () => {
+    setLoading(true);
+    const fetchedIncidents = await fetchIncidents();
 
-    fetchData();
-  }, []);
+    const updatedIncidents = await Promise.all(
+      fetchedIncidents.map(async (incident) => ({
+        ...incident,
+        reportee: await getHandlerName(incident.reportee),
+      }))
+    );
+    setIncidents(updatedIncidents);
+    setLoading(false);
+  };
+
+  fetchData();
+}, []);
 
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
