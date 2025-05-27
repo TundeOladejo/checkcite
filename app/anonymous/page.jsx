@@ -569,10 +569,10 @@ const Page = () => {
                     setShowSuccessModal(false); // close modal
                   }}
                 >
-                  Yes, Continue
+                  Create Another
                 </Button>
                 <Button variant="outline" onClick={() => router.push("/")}>
-                  No, Exit
+                  Leave Page
                 </Button>
               </div>
             </div>
