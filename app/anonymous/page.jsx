@@ -263,7 +263,7 @@ const Page = () => {
     batch.set(newReportRef, reportData);
     await batch.commit();
 
-    await fetch("/api/incident-mail", {
+    await fetch("/api/anonymous-incident-mail", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -355,6 +355,7 @@ const Page = () => {
                               disabledFrom={threeDaysAgo}
                               disableFuture={true}
                               date={field.value}
+                              preselectToday={true}
                               displayIcon={
                                 <Image
                                   src={"/icons/calendar.svg"}

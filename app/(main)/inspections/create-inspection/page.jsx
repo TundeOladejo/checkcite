@@ -181,13 +181,20 @@ const CreateInspection = () => {
   useEffect(() => {
     const getFacilities = async () => {
       try {
+        const seenNames = new Set();
         const facilitiesData = await fetchFacilities();
         const facilityData = facilitiesData.map((doc) => ({
           value: doc.id,
           name: doc.facilityName,
           type: doc.type,
           location: doc.location,
-        }));
+        })).filter(({ name }) => {
+          if (seenNames.has(name)) {
+            return false; // Skip duplicates
+          }
+          seenNames.add(name);
+          return true; // Include unique names
+        });;
         setFacilities(facilityData);
       } catch (error) {
         console.error("Error fetching facilities:", error);
@@ -215,11 +222,20 @@ const CreateInspection = () => {
     const getCategories = async () => {
       try {
         const fetchedData = await fetchCategories();
+        const seenNames = new Set();
 
-        const categoriesData = fetchedData.map((doc) => ({
-          value: doc.value,
-          label: doc.category,
-        }));
+        const categoriesData = fetchedData
+          .map((doc) => ({
+            value: doc.value,
+            label: doc.category,
+          }))
+          .filter(({ label }) => {
+            if (seenNames.has(label)) {
+              return false; // Skip duplicates
+            }
+            seenNames.add(label);
+            return true; // Include unique names
+          });
 
         const initialAnswerTypes = categoriesData.reduce((acc, category) => {
           acc[category.value] = "";
@@ -1086,7 +1102,9 @@ const CreateInspection = () => {
                         }
                         className="w-full max-w-md p-2 border rounded"
                       >
-                        <option value="" disabled>Add more questions</option>
+                        <option value="" disabled>
+                          Add more questions
+                        </option>
                         <option value="custom">Add custom question</option>
                         {inspectionId && (
                           <option value="checklist">
@@ -1186,15 +1204,15 @@ const CreateInspection = () => {
                           ))}
                         </select>
                         <div className="col-span-1">
-                        <button
-                          onClick={() => handleAddEntry(type)}
-                          className="bg-[#D22779] text-white p-2 rounded"
-                          disabled={
-                            !questions[type] || !selectedAnswerTypes[type]
-                          }
-                        >
-                          <FaPlus />
-                        </button>
+                          <button
+                            onClick={() => handleAddEntry(type)}
+                            className="bg-[#D22779] text-white p-2 rounded"
+                            disabled={
+                              !questions[type] || !selectedAnswerTypes[type]
+                            }
+                          >
+                            <FaPlus />
+                          </button>
                         </div>
                       </div>
                     )}

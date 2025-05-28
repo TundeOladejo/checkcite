@@ -1,6 +1,7 @@
-"use client"
+"use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -17,10 +18,18 @@ const DatePicker = ({
   onChange,
   disabledFrom,
   disableFuture = false,
-  displayIcon = <CustomIcons name="calendar" />,
+  displayIcon = (
+    <Image
+      src={"/icons/calendar.svg"}
+      width={24}
+      height={24}
+      alt="calendar icon"
+    />
+  ),
   disableDate,
   datePickerClass,
   placeholder = "Pick a date",
+  preselectToday = false, // NEW PROP
 }) => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -28,8 +37,13 @@ const DatePicker = ({
   const defaultDisabledFrom = new Date(today);
   defaultDisabledFrom.setDate(today.getDate() - 0);
 
-  const dateObj = date ? new Date(date) : today;
-  const displayDate = format(dateObj, "PPP");
+  const selectedDate = date
+    ? new Date(date)
+    : preselectToday
+    ? today
+    : undefined;
+
+  const displayDate = selectedDate ? format(selectedDate, "PPP") : placeholder;
 
   const handleDateChange = (selectedDate) => {
     const formattedDate = selectedDate
@@ -40,7 +54,11 @@ const DatePicker = ({
 
   return (
     <Popover>
-      <PopoverTrigger asChild disabled={disableDate} className={datePickerClass}>
+      <PopoverTrigger
+        asChild
+        disabled={disableDate}
+        className={datePickerClass}
+      >
         <Button
           variant="outline"
           className={cn(
@@ -54,7 +72,7 @@ const DatePicker = ({
       <PopoverContent className="w-auto p-0">
         <Calendar
           mode="single"
-          selected={date ? new Date(date) : today}
+          selected={selectedDate}
           disabled={(currentDate) => {
             const disableStart = disabledFrom || defaultDisabledFrom;
             return (
