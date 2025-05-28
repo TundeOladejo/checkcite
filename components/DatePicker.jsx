@@ -26,7 +26,7 @@ const DatePicker = ({
   today.setHours(0, 0, 0, 0);
 
   const defaultDisabledFrom = new Date(today);
-  defaultDisabledFrom.setDate(today.getDate() - 3);
+  defaultDisabledFrom.setDate(today.getDate() - 0);
 
   const dateObj = date ? new Date(date) : today;
   const displayDate = format(dateObj, "PPP");
