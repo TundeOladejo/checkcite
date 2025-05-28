@@ -14,7 +14,7 @@ import {
 import { FaPlus } from "react-icons/fa6";
 import { RiDeleteBin6Line } from "react-icons/ri";
 import DatePicker from "@/components/DatePicker";
-import DateRangePicker from "@/components/DateRangePicker";
+import { DateRangePicker } from "@/components/DateRangePicker";
 import { fetchFacilities } from "@/lib/fetchFacilities";
 import { db } from "@/lib/firebase";
 import { supabase } from '@/lib/supabaseClient';

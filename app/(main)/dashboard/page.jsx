@@ -58,7 +58,7 @@ import { fetchInspectionStats } from "@/lib/fetchInspectionStats";
 import { fetchFacilities } from "@/lib/fetchFacilities";
 import CustomIcons from "@/components/CustomIcons";
 import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
-import DateRangePicker from "@/components/DateRangePicker";
+import { DateRangePicker } from "@/components/DateRangePicker";
 import { fetchFacilityTypes } from "@/lib/fetchFacilityTypes";
 import { fetchLocations } from "@/lib/fetchLocations";
 import { toast } from "sonner";
