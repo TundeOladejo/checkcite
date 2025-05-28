@@ -330,10 +330,17 @@ const Page = () => {
     fetchLocationsData();
   }, []);
 
+  const seenFacilityNames = new Set();
   const mappedFacilities = facilities.map((facility) => ({
     value: facility.id,
     name: facility.facilityName,
-  }));
+  })).filter(({ name }) => {
+    if (seenFacilityNames.has(name)) {
+      return false; // Skip duplicates
+    }
+    seenFacilityNames.add(name);
+    return true; // Include unique names
+  });
 
   const mappedFacilityTypes = facilityTypeOptions.map((facility) => ({
     value: facility.value,
