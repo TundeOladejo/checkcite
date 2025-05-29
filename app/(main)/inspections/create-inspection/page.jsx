@@ -14,6 +14,7 @@ import {
 import { FaPlus } from "react-icons/fa6";
 import { RiDeleteBin6Line } from "react-icons/ri";
 import DatePicker from "@/components/DatePicker";
+import RecurringInspectionCalendar from '@/components/RecurringInspectionCalendar';
 import { fetchFacilities } from "@/lib/fetchFacilities";
 import { db } from "@/lib/firebase";
 import {
@@ -808,10 +809,7 @@ const CreateInspection = () => {
                 </td>
                 <td className="px-2 w-2/3">
                   {field.name === "schedule" ? (
-                    <DatePicker
-                      date={formValues.schedule}
-                      onChange={handleDateChange}
-                    />
+                    <RecurringInspectionCalendar />
                   ) : field.name === "facility" ? (
                     inspectionId ? (
                       <p className="text-sm px-3 py-2 capitalize">
