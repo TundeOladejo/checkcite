@@ -263,7 +263,7 @@ const Page = () => {
     batch.set(newReportRef, reportData);
     await batch.commit();
 
-    await fetch("/api/incident-mail", {
+    await fetch("/api/anonymous-incident-mail", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -271,6 +271,10 @@ const Page = () => {
       body: JSON.stringify({
         reportee: reportData.reportee,
         serialNumber: reportData.serialNumber,
+        schedule: data.schedule,
+        location: data.selectedLocation,
+        facility: data.selectedFacility,
+        issue: data.observation,
       }),
     });
 
@@ -355,6 +359,7 @@ const Page = () => {
                               disabledFrom={threeDaysAgo}
                               disableFuture={true}
                               date={field.value}
+                              preselectToday={true}
                               displayIcon={
                                 <Image
                                   src={"/icons/calendar.svg"}
@@ -563,8 +568,8 @@ const Page = () => {
         </div>
 
         {showSuccessModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 m-4">
-            <div className="bg-white rounded-lg shadow-lg max-w-md p-6 w-full text-center">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
+            <div className="bg-white rounded-lg shadow-lg max-w-md p-6 w-full text-center m-4">
               <h2 className="text-2xl font-bold text-green-600 mb-4">
                 Report Submitted Successfully!
               </h2>
