@@ -10,6 +10,11 @@ const DailyRecurringPattern = ({
     startDate = 'November 11, 2025',
     endDate = 'March 11, 2026'
 }) => {
+    const formatDateReadable = (dateStr) => {
+        const options = { year: 'numeric', month: 'long', day: 'numeric' };
+        return new Date(dateStr).toLocaleDateString('en-US', options);
+    };
+
     return (
         <div className="space-y-6">
             {/* Every [n] day(s) */}
@@ -51,11 +56,19 @@ const DailyRecurringPattern = ({
             {/* Info Box */}
             <div className="bg-gray-100 text-gray-800 text-sm px-4 py-3 sm:border-b-0 sm:border-l border-[#D22779]">
                 {dailyOption === 'everyNDays' ? (
+                    <>The inspection will occur every <strong>{daysInterval}</strong> day(s) starting from <strong>{formatDateReadable(startDate)}</strong> until <strong>{formatDateReadable(endDate)}</strong>.</>
+                ) : (
+                    <>The inspection will occur on <strong>weekdays</strong> starting from <strong>{formatDateReadable(startDate)}</strong> until <strong>{formatDateReadable(endDate)}</strong>.</>
+                )}
+            </div>
+
+            {/* <div className="bg-gray-100 text-gray-800 text-sm px-4 py-3 sm:border-b-0 sm:border-l border-[#D22779]">
+                {dailyOption === 'everyNDays' ? (
                     <>The inspection will occur every <strong>{daysInterval}</strong> day(s) starting from <strong>{startDate}</strong> until <strong>{endDate}</strong>.</>
                 ) : (
                     <>The inspection will occur on <strong>weekdays</strong> starting from <strong>{startDate}</strong> until <strong>{endDate}</strong>.</>
                 )}
-            </div>
+            </div> */}
         </div>
     );
 };
