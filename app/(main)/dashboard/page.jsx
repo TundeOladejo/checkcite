@@ -780,7 +780,6 @@ const Page = () => {
           ))}
         </div>
 
-
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-5 md:gap-4 mt-4">

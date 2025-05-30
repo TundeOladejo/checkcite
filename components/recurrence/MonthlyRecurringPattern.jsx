@@ -22,7 +22,7 @@ const MonthlyRecurringPattern = ({
     const formatDateReadable = (dateStr) => {
         const options = { year: 'numeric', month: 'long', day: 'numeric' };
         return new Date(dateStr).toLocaleDateString('en-US', options);
-        
+
     };
 
     return (
@@ -88,7 +88,7 @@ const MonthlyRecurringPattern = ({
                         <option key={day} value={day}>{day}</option>
                     ))}
                 </select>
-
+                <span>of every</span>
                 <input
                     type="number"
                     value={monthlyInterval2}
@@ -96,8 +96,6 @@ const MonthlyRecurringPattern = ({
                     min={1}
                     className="w-16 h-8 border border-gray-300 rounded text-center focus:ring-[#D22779] focus:border-[#D22779]"
                 />
-                <span>of every</span>
-                <span>{monthlyInterval2}</span>
                 <span>month(s)</span>
             </label>
 

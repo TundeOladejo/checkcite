@@ -9,11 +9,20 @@ const formatDateForInput = (date) => {
     return date.toISOString().split('T')[0]; // YYYY-MM-DD
 };
 
+// const formatDateDisplay = (dateString) => {
+//     const options = { weekday: 'short', day: '2-digit', year: 'numeric' };
+//     const date = new Date(dateString);
+//     return date.toLocaleDateString('en-US', options).replace(',', '').replace(/\s/g, '/');
+// };
 const formatDateDisplay = (dateString) => {
-    const options = { weekday: 'short', day: '2-digit', year: 'numeric' };
+    if (!dateString) return '';
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', options).replace(',', '').replace(/\s/g, '/');
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const year = String(date.getFullYear()).slice(-2); // Get last two digits
+    return `${day}/${month}/${year}`;
 };
+
 
 const RecurringInspectionCalendar = ({ onSaveInspectionData }) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -22,6 +31,8 @@ const RecurringInspectionCalendar = ({ onSaveInspectionData }) => {
     const [selectedTab, setSelectedTab] = useState('Daily');
     const [generatedDates, setGeneratedDates] = useState([]);
     const todayString = formatDateForInput(new Date());
+    const [isDateConfirmed, setIsDateConfirmed] = useState(false);
+
 
     const [inspectionData, setInspectionData] = useState({
         inspectionDates: [],
@@ -56,7 +67,7 @@ const RecurringInspectionCalendar = ({ onSaveInspectionData }) => {
         console.log("Start Date:", startDate);
         console.log("End Date:", endDate);
         console.log("Recurrence Type:", selectedTab);
-
+        setIsDateConfirmed(true);
         setIsModalOpen(false); // Close modal
     };
 
@@ -72,12 +83,13 @@ const RecurringInspectionCalendar = ({ onSaveInspectionData }) => {
                 onClick={openModal}
                 className={cn("w-full justify-start text-left font-normal ml-2 text-sm px-2 h-12")}
             >
-                {startDate && endDate ? (
+                {isDateConfirmed && startDate && endDate ? (
                     `${formatDateDisplay(startDate)} - ${formatDateDisplay(endDate)}`
                 ) : (
                     'Pick a date'
                 )}
             </button>
+
 
             {isModalOpen && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 px-4">
@@ -103,7 +115,7 @@ const RecurringInspectionCalendar = ({ onSaveInspectionData }) => {
                                     Start Date
                                 </label>
                                 <input
-                                
+
                                     type="date"
                                     id="datepicker-range-start"
                                     name="start"
