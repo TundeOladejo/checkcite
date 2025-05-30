@@ -2,11 +2,11 @@ import React, { useState, useEffect } from 'react';
 import MonthlyRecurringPattern from './recurrence/MonthlyRecurringPattern';
 import WeeklyRecurringPattern from './recurrence/WeeklyRecurringPattern';
 import DailyRecurringPattern from './recurrence/DailyRecurringPattern';
-import { toast } from "sonner";
+
 
 const tabs = ['Daily', 'Weekly', 'Monthly'];
 
-const RecurringPattern = ({ startDate, endDate }) => {
+const RecurringPattern = ({ startDate, endDate, onGenerate }) => {
     const [selectedTab, setSelectedTab] = useState('Daily');
     const [dailyOption, setDailyOption] = useState('everyNDays');
     const [daysInterval, setDaysInterval] = useState(1);
@@ -226,35 +226,24 @@ const RecurringPattern = ({ startDate, endDate }) => {
         console.log('Selected Type:', selectedTab);
         console.log('Start Date:', startDate);
         console.log('End Date:', endDate);
+        let result = [];
 
         if (selectedTab === 'Daily' && startDate && endDate) {
-            const result = generateDailyInspectionDates({
+            result = generateDailyInspectionDates({
                 startDate,
                 endDate,
                 daysInterval,
-                dailyOption
+                dailyOption,
             });
-
-            result.forEach(({ inspectionDay, inspectionDate }) => {
-                console.log(`inspectionDay: '${inspectionDay}', inspectionDate: '${inspectionDate}'`);
-            });
-        }
-
-        if (selectedTab === 'Weekly' && startDate && endDate) {
-            const result = generateWeeklyInspectionDates({
+        } else if (selectedTab === 'Weekly' && startDate && endDate) {
+            result = generateWeeklyInspectionDates({
                 startDate,
                 endDate,
                 weeksInterval,
-                selectedWeekdays
+                selectedWeekdays,
             });
-
-            result.forEach(({ inspectionDay, inspectionDate }) => {
-                console.log(`inspectionDay: '${inspectionDay}', inspectionDate: '${inspectionDate}'`);
-            });
-        }
-
-        if (selectedTab === 'Monthly' && startDate && endDate) {
-            const result = generateMonthlyInspectionDates({
+        } else if (selectedTab === 'Monthly' && startDate && endDate) {
+            result = generateMonthlyInspectionDates({
                 startDate,
                 endDate,
                 monthlyOption,
@@ -264,36 +253,28 @@ const RecurringPattern = ({ startDate, endDate }) => {
                 monthlyWeekday,
                 monthlyInterval2,
             });
+        }
 
-            result.forEach(({ inspectionDay, inspectionDate }) => {
-                console.log(`inspectionDay: '${inspectionDay}', inspectionDate: '${inspectionDate}'`);
-            });
-            if (result.length === 0) {
-                toast.error("No monthly dates generated. Check logic or inputs.");
-            }
-
+        if (onGenerate) {
+            onGenerate(result, selectedTab);
         }
 
     },
         [
-            selectedTab,
-            startDate,
-            endDate,
-            daysInterval,
-            dailyOption,
-            weeksInterval,
-            selectedWeekdays,
-            monthlyOption,
-            monthlyDay,
-            monthlyInterval1,
-            monthlyWeekOccurrence,
-            monthlyWeekday,
-            monthlyInterval2
-        ]
-        // [selectedTab, startDate, endDate, daysInterval, dailyOption, weeksInterval, selectedWeekdays]
-    );
-
-
+        selectedTab,
+        startDate,
+        endDate,
+        daysInterval,
+        dailyOption,
+        weeksInterval,
+        selectedWeekdays,
+        monthlyOption,
+        monthlyDay,
+        monthlyInterval1,
+        monthlyWeekOccurrence,
+        monthlyWeekday,
+        monthlyInterval2
+    ]);
 
     return (
         <div className="mt-6">
@@ -312,9 +293,8 @@ const RecurringPattern = ({ startDate, endDate }) => {
                                 value={tab}
                                 checked={selectedTab === tab}
                                 onChange={() => setSelectedTab(tab)}
-                                className="w-5 h-5 accent-[#D22779]  focus:ring-2 focus:ring-[#D22779] rounded-full"
+                                className="w-5 h-5 accent-[#D22779] focus:ring-2 focus:ring-[#D22779] rounded-full"
                             />
-
                             <label htmlFor={tab} className="text-sm font-medium text-gray-800">
                                 {tab}
                             </label>

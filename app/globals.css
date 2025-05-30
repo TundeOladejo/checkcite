@@ -85,3 +85,18 @@ body {
 .accordion-toggle:checked ~ .accordion-title .accordion-arrow {
   transform: rotate(180deg);
 }
+
+/* Target the calendar picker icon */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(24%) sepia(75%) saturate(4351%) hue-rotate(316deg) brightness(93%) contrast(97%);
+  width: 20px;             /* Increase icon size */
+  height: 20px;
+  cursor: pointer;
+  padding-left: 4px;
+}
+
+/* Make sure the input has enough padding to show the icon clearly */
+input[type="date"] {
+  position: relative;
+  padding-right: 2.5rem;   /* Leave space for the icon */
+}

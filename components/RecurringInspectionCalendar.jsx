@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { cn } from "@/lib/utils";
 import RecurringPattern from './RecurringPattern';
+import { toast } from "sonner";
 
 const formatDateForInput = (date) => {
     return date.toISOString().split('T')[0]; // YYYY-MM-DD
@@ -14,10 +15,20 @@ const formatDateDisplay = (dateString) => {
     return date.toLocaleDateString('en-US', options).replace(',', '').replace(/\s/g, '/');
 };
 
-const RecurringInspectionCalendar = () => {
+const RecurringInspectionCalendar = ({ onSaveInspectionData }) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
+    const [selectedTab, setSelectedTab] = useState('Daily');
+    const [generatedDates, setGeneratedDates] = useState([]);
+    const todayString = formatDateForInput(new Date());
+
+    const [inspectionData, setInspectionData] = useState({
+        inspectionDates: [],
+        selectedTab: '',
+        startDate: '',
+        endDate: ''
+    });
 
     useEffect(() => {
         const today = new Date();
@@ -31,16 +42,28 @@ const RecurringInspectionCalendar = () => {
 
     // Handle the Save action (you can expand this logic as per your needs)
     const handleSave = () => {
-        console.log("Saved Dates: ", { startDate, endDate });
-        // You can replace this with an API call or other logic to save the dates
-        setIsModalOpen(false); // Optionally close the modal after saving
+        if ((selectedTab === 'Weekly' || selectedTab === 'Monthly') && startDate === endDate) {
+            toast.error(`${selectedTab} recurrence requires different start and end dates.`);
+            return;
+        }
+
+        if (generatedDates.length === 0) {
+            toast.error("No inspection dates generated. Please adjust the inputs.");
+            return;
+        }
+
+        console.log("Saved Recurring Dates:", generatedDates);
+        console.log("Start Date:", startDate);
+        console.log("End Date:", endDate);
+        console.log("Recurrence Type:", selectedTab);
+
+        setIsModalOpen(false); // Close modal
     };
 
-    // Handle the Cancel action (clear the dates)
     const handleCancel = () => {
         setStartDate('');
         setEndDate('');
-        setIsModalOpen(false); // Close the modal after canceling
+        setIsModalOpen(false);
     };
 
     return (
@@ -77,28 +100,31 @@ const RecurringInspectionCalendar = () => {
                             {/* Start Date */}
                             <div className="relative w-full">
                                 <label htmlFor="datepicker-range-start" className="block text-sm mb-1 text-gray-700">
-                                    Start Date ({formatDateDisplay(startDate)})
+                                    Start Date
                                 </label>
                                 <input
+                                
                                     type="date"
                                     id="datepicker-range-start"
                                     name="start"
                                     value={startDate}
+                                    min={todayString} // ⬅ disable past dates
                                     onChange={(e) => setStartDate(e.target.value)}
-                                    className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg pl-4 pr-10 py-2.5 w-full focus:ring-blue-500 focus:border-blue-500"
+                                    className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg pl-4 pr-10 py-2.5 w-full focus:ring-red-500 focus:border-red-500"
                                 />
                             </div>
 
                             {/* End Date */}
                             <div className="relative w-full">
                                 <label htmlFor="datepicker-range-end" className="block text-sm mb-1 text-gray-700">
-                                    End Date ({formatDateDisplay(endDate)})
+                                    End Date
                                 </label>
                                 <input
                                     type="date"
                                     id="datepicker-range-end"
                                     name="end"
                                     value={endDate}
+                                    min={todayString} // ⬅ disable past dates
                                     onChange={(e) => setEndDate(e.target.value)}
                                     className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg pl-4 pr-10 py-2.5 w-full focus:ring-blue-500 focus:border-blue-500"
                                 />
@@ -106,23 +132,31 @@ const RecurringInspectionCalendar = () => {
                         </div>
 
                         {/* Recurring Pattern Component */}
-                        <RecurringPattern startDate={startDate} endDate={endDate} />
+                        <RecurringPattern
+                            startDate={startDate}
+                            endDate={endDate}
+                            onGenerate={(dates, tab) => {
+                                setGeneratedDates(dates);
+                                setSelectedTab(tab);
+                            }}
+                        />
 
                         {/* Footer */}
-                        <div className="mt-6 text-right">
+                        <div className="mt-6 flex flex-col sm:flex-row sm:space-x-4 gap-4">
                             <button
                                 onClick={handleCancel}
-                                className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400 mr-2"
+                                className="px-4 py-2 bg-[#D22779] bg-opacity-30 text-[#D22779] rounded hover:bg-[#D22779] hover:bg-opacity-40 w-full sm:w-1/2"
                             >
                                 Cancel
                             </button>
                             <button
                                 onClick={handleSave}
-                                className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+                                className="px-4 py-2 bg-[#D22779] text-white rounded hover:bg-[#D22779] w-full sm:w-1/2"
                             >
                                 Save
                             </button>
                         </div>
+
                     </div>
                 </div>
             )}
