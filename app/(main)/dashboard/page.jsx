@@ -365,23 +365,23 @@ const Page = () => {
   const filteredFacilities =
     filters.locations.length > 0
       ? mappedFacilities.filter((facility) => {
-          const facilityData = facilities.find((f) => f.id === facility.value);
-          const selectedLocations = filters.locations.map(
-            (locationId) => locations.find((l) => l.id === locationId)?.address
-          );
-          return selectedLocations.includes(facilityData?.location);
-        })
+        const facilityData = facilities.find((f) => f.id === facility.value);
+        const selectedLocations = filters.locations.map(
+          (locationId) => locations.find((l) => l.id === locationId)?.address
+        );
+        return selectedLocations.includes(facilityData?.location);
+      })
       : mappedFacilities;
 
   // Update filteredFacilityTypes whenever facilities filter changes
   const filteredFacilityTypes =
     filters.facilities.length > 0
       ? mappedFacilityTypes.filter((type) => {
-          const selectedFacilities = filters.facilities.map((facilityId) =>
-            facilities.find((f) => f.id === facilityId)
-          );
-          return selectedFacilities.some((f) => f?.type === type.value);
-        })
+        const selectedFacilities = filters.facilities.map((facilityId) =>
+          facilities.find((f) => f.id === facilityId)
+        );
+        return selectedFacilities.some((f) => f?.type === type.value);
+      })
       : mappedFacilityTypes;
 
   itemsDropdown = [
@@ -743,15 +743,14 @@ const Page = () => {
 
                 <div>
                   <Badge
-                    className={`${
-                      parseFloat(overallQualityScore) >
+                    className={`${parseFloat(overallQualityScore) >
                       parseFloat(previousOverallQualityScore)
-                        ? "bg-[#E0F6E9] text-[#01B348]"
-                        : "bg-[#F9E5E5] text-[#D22727]"
-                    } py-1 font-normal shadow-none`}
+                      ? "bg-[#E0F6E9] text-[#01B348]"
+                      : "bg-[#F9E5E5] text-[#D22727]"
+                      } py-1 font-normal shadow-none`}
                   >
                     {parseFloat(overallQualityScore) >
-                    parseFloat(previousOverallQualityScore) ? (
+                      parseFloat(previousOverallQualityScore) ? (
                       <FaCaretUp />
                     ) : (
                       <FaCaretDown />
@@ -763,35 +762,25 @@ const Page = () => {
             </div>
           </div>
         </div>
-        <div
-          className={`${
-            facilityTypes.length === 1
-              ? "flex justify-center"
-              : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5"
-          }`}
-        >
+        <div className="flex flex-wrap justify-center">
           {facilityTypes.map((facilityType, index) => (
             <div
-              className={`${index > 0 ? "border-l" : ""} ${
-                index === facilityTypes.length - 1 && index > 0
-                  ? "border-l"
-                  : ""
-              }`}
+              className={`${index > 0 ? "border-l" : ""
+                } ${index === facilityTypes.length - 1 && index > 0 ? "border-l" : ""} 
+        w-full sm:w-auto`} // Full width on mobile, auto width on larger screens
               key={index}
             >
-              <div>
-                <p className="p-4 px-6 border-b capitalize">
-                  {facilityType.facilityType}
-                </p>
-                <div className="flex flex-col gap-2 pt-6 p-4">
-                  <p className="font-bold text-5xl">
-                    {facilityType.averageScore}
-                  </p>
+              <div className="m-4">
+                <p className="p-4 px-6 border-b capitalize text-center">{facilityType.facilityType}</p> {/* Center text */}
+                <div className="flex flex-col gap-2 pt-6 p-4 text-center"> {/* Center text here as well */}
+                  <p className="font-bold text-5xl">{facilityType.averageScore}</p>
                 </div>
               </div>
             </div>
           ))}
         </div>
+
+
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-5 md:gap-4 mt-4">
