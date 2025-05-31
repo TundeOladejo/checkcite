@@ -214,7 +214,7 @@ const Page = () => {
   }, []);
 
   return (
-    <section className="overflow-y-auto">
+    <section className="overflow-y-auto px-4 pb-32">
       <div
         id="tour1-step4"
         className="flex flex-col gap-4 md:flex-row justify-between"
