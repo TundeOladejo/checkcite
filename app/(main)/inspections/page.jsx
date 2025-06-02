@@ -108,32 +108,33 @@ const Page = () => {
   }, []);
 
   useEffect(() => {
-      const initializeTour = async () => {
-        try {
-          const data = localStorage.getItem("userData");
-          const userData = JSON.parse(data);
-          const dataId = userData.userId;
-          setUserId(dataId);
-  
-          if (!dataId) {
-            console.warn("User ID not found in localStorage");
-            return;
-          }
-  
-          const userDocRef = doc(db, "tour-guide", dataId);
-          const userDoc = await getDoc(userDocRef);
-            if (userDoc.exists() && userDoc.data().tourCompleted) {
-              setIsTourCompleted(true);
-            } else {
-                startNextStep("inspector");
-            }
-        } catch (error) {
-          console.error("Error initializing tour:", error);
+    const initializeTour = async () => {
+      try {
+        const data = localStorage.getItem("userData");
+        const userData = JSON.parse(data);
+        const dataId = userData.userId;
+        setUserId(dataId);
+
+        if (!dataId) {
+          console.warn("User ID not found in localStorage");
+          return;
         }
-      };
-  
-      initializeTour();
-    }, []);
+
+        const userDocRef = doc(db, "tour-guide", dataId);
+        const userDoc = await getDoc(userDocRef);
+        if (userDoc.exists() && userDoc.data().tourCompleted) {
+          setIsTourCompleted(true);
+        } else {
+          startNextStep("inspector");
+        }
+      } catch (error) {
+        console.error("Error initializing tour:", error);
+      }
+    };
+
+
+    initializeTour();
+  }, []);
 
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
@@ -215,6 +216,19 @@ const Page = () => {
       ),
   };
 
+  const sortedFilteredData = {
+  inspections: [...filteredData.inspections].sort((a, b) => {
+    const timeA = a.createdAt?.seconds || 0;
+    const timeB = b.createdAt?.seconds || 0;
+    return timeB - timeA; // descending: newest first
+  }),
+};
+
+
+  useEffect(() => {
+    console.log("Filtered inspections count:", filteredData.inspections);
+  }, [filteredData.inspections]);
+
   return (
     <section className="grid gap-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -261,8 +275,8 @@ const Page = () => {
                   <span className="text-[#D22779]">
                     {selectedType
                       ? filterByOptions.find(
-                          (opt) => opt.value === selectedType
-                        ).label
+                        (opt) => opt.value === selectedType
+                      ).label
                       : "Status"}
                   </span>
                 </span>
@@ -294,12 +308,13 @@ const Page = () => {
       </div>
 
       <div id="tour2-step3" className="grid h-full w-full grid-cols-1 mt-4 overflow-auto">
+        <h1>{filteredData.inspections.length}</h1>
         {loading ? (
           <Skeleton className="w-full h-[400px] rounded" />
         ) : (
           <TableComponent
             dataHead={tableConfigs.inspections}
-            dataRows={filteredData.inspections}
+            dataRows={sortedFilteredData.inspections}
             dataFields={tableModalConfigs.inspectionsFields}
             inputs={adminUserConfigs}
             handleDelete={handleDelete}

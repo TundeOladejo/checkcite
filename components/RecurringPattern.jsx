@@ -191,7 +191,7 @@ const RecurringPattern = ({ startDate, endDate, onGenerate }) => {
                     if (date >= start && date <= end) {
                         result.push({
                             inspectionDay: date.toDateString(),
-                            inspectionDate: date.toISOString().split('T')[0],
+                           inspectionDate: date.toLocaleDateString('en-CA')
                         });
                     }
 
@@ -209,7 +209,7 @@ const RecurringPattern = ({ startDate, endDate, onGenerate }) => {
                     if (nthDate && nthDate >= start && nthDate <= end) {
                         result.push({
                             inspectionDay: nthDate.toDateString(),
-                            inspectionDate: nthDate.toISOString().split('T')[0],
+                            inspectionDate: nthDate.toLocaleDateString('en-CA'),
                         });
                     }
 
