@@ -20,13 +20,14 @@ import TableComponent from "@/components/TableComponent";
 import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
 import { fetchIncidents } from "@/lib/fetchIncidents";
 import { fetchAssignees } from "@/lib/fetchAssignees";
+import convertTimestampToISO from "@/utils/formatTimeStamp";
 
 const tableConfigs = {
   incidents: [
     { key: "serialNumber", label: "Incident ID" },
     { key: "reportee", label: "Reportee" },
     { key: "facility", label: "Facility" },
-    // { key: "reportedAt", label: "Date Reported" },
+    { key: "reportedAt", label: "Date Reported" },
     { key: "status", label: "Status" },
     { key: "isReassigned", label: "Reassigned?" },
     { key: "reportedFrom", label: "Reported From"}
@@ -76,6 +77,7 @@ const Page = () => {
     const updatedIncidents = await Promise.all(
       fetchedIncidents.map(async (incident) => ({
         ...incident,
+        reportedAt: convertTimestampToISO(incident.reportedAt),
         reportee: await getHandlerName(incident.reportee),
       }))
     );
