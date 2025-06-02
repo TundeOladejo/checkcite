@@ -324,7 +324,35 @@ const ReportModal = ({
               <li>{incidentComment}</li>
             </ul>
 
-            
+            <div className="flex flex-wrap mt-4 gap-4">
+              {incident.status !== "resolved" &&
+                incidentImages?.map((image, imgIndex) => (
+                  <div key={imgIndex} className="relative">
+                    {/* Wrap the image with a clickable link if the user role is supervisor or admin */}
+                    {userRole === "supervisor" || userRole === "admin" ? (
+                      <a
+                        href={typeof image === "object" ? image.preview : image}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <img
+                          src={
+                            typeof image === "object" ? image.preview : image
+                          }
+                          alt={`Preview ${imgIndex}`}
+                          className="max-w-[150px] max-h-[80px] object-cover rounded-md"
+                        />
+                      </a>
+                    ) : (
+                      <img
+                        src={typeof image === "object" ? image.preview : image}
+                        alt={`Preview ${imgIndex}`}
+                        className="max-w-[150px] max-h-[80px] object-cover rounded-md"
+                      />
+                    )}
+                  </div>
+                ))}
+            </div>
 
             <div className="mt-4 flex flex-col items-center w-full">
               {userRole === "supervisor" && incident.status !== "resolved" && (
