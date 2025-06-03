@@ -5,7 +5,11 @@
       "schedule": "0 9 * * *"
     },
     {
-      "path": "api/send-recurring-inspection-email",
+      "path": "/api/send-recurring-inspection-email", 
+      "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/update-inspections-status",
       "schedule": "0 8 * * *"
     }
   ]
