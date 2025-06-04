@@ -308,7 +308,6 @@ const Page = () => {
       </div>
 
       <div id="tour2-step3" className="grid h-full w-full grid-cols-1 mt-4 overflow-auto">
-        <h1>{filteredData.inspections.length}</h1>
         {loading ? (
           <Skeleton className="w-full h-[400px] rounded" />
         ) : (

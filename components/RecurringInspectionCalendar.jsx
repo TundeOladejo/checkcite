@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import './custom-datepicker.css';
+import { CalendarSearch } from 'lucide-react';
 
 const formatDateForInput = (date) => {
     return date.toISOString().split('T')[0]; // YYYY-MM-DD
@@ -116,7 +117,7 @@ const RecurringInspectionCalendar = ({ onGenerateDates }) => {
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 px-4 overflow-y-auto">
 
                     {/* <div className="bg-white rounded-lg shadow-lg p-6 w-full max-w-3xl"> */}
-                    <div className="bg-white rounded-lg shadow-lg p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+                    <div className="bg-white border-l-[24px] border-[#D22779] rounded-lg shadow-lg p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto">
 
                         {/* Header */}
                         <div className="flex justify-between items-center mb-4">
@@ -144,26 +145,18 @@ const RecurringInspectionCalendar = ({ onGenerateDates }) => {
                                         selected={startDate}
                                         onChange={(date) => setStartDate(date)}
                                         minDate={new Date()}
-                                        dateFormat="eee/yyyy/MM/dd"
+                                        dateFormat="eee dd/MM/yy"
                                         showMonthDropdown
                                         showYearDropdown
                                         dropdownMode="select"
-                                        className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg pl-4 pr-10 py-2.5 w-full focus:ring-[#D22779] focus:border-[#D22779]"
+                                        className="bg-white border h-14 border-gray-300 text-gray-900 text-sm rounded-lg pl-4 pr-10 py-2.5 w-full focus:ring-[#D22779] focus:border-[#D22779]"
                                         calendarClassName="custom-calendar"
                                     />
                                     <div
                                         className="absolute inset-y-0 right-3 flex items-center cursor-pointer"
                                         onClick={() => datepickerRef.current?.setFocus()}
                                     >
-                                        <svg
-                                            className="w-4 h-4 text-[#D22779]"
-                                            aria-hidden="true"
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            fill="currentColor"
-                                            viewBox="0 0 20 20"
-                                        >
-                                            <path d="M20 4a2 2 0 0 0-2-2h-2V1a1 1 0 0 0-2 0v1h-3V1a1 1 0 0 0-2 0v1H6V1a1 1 0 0 0-2 0v1H2a2 2 0 0 0-2 2v2h20V4ZM0 18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8H0v10Zm5-8h10a1 1 0 0 1 0 2H5a1 1 0 0 1 0-2Z" />
-                                        </svg>
+                                        <CalendarSearch color='#D22779' />
                                     </div>
                                 </div>
                             </div>
@@ -182,11 +175,11 @@ const RecurringInspectionCalendar = ({ onGenerateDates }) => {
                                         selected={endDate}
                                         onChange={(date) => setEndDate(date)}
                                         minDate={today}
-                                        dateFormat="eee/yyyy/MM/dd"
+                                        dateFormat="eee dd/MM/yy"
                                         showMonthDropdown
                                         showYearDropdown
                                         dropdownMode="select"
-                                        className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg pl-4 pr-10 py-2.5 w-full focus:ring-[#D22779] focus:border-[#D22779]"
+                                        className="bg-white border h-14 border-gray-300 text-gray-900 text-sm rounded-lg pl-4 pr-10 py-2.5 w-full focus:ring-[#D22779] focus:border-[#D22779]"
                                         calendarClassName="custom-calendar"
                                     />
 
@@ -195,15 +188,7 @@ const RecurringInspectionCalendar = ({ onGenerateDates }) => {
                                         className="absolute inset-y-0 right-3 flex items-center cursor-pointer"
                                         onClick={() => endDatePickerRef.current?.setFocus()}
                                     >
-                                        <svg
-                                            className="w-4 h-4 text-[#D22779]"
-                                            aria-hidden="true"
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            fill="currentColor"
-                                            viewBox="0 0 20 20"
-                                        >
-                                            <path d="M20 4a2 2 0 0 0-2-2h-2V1a1 1 0 0 0-2 0v1h-3V1a1 1 0 0 0-2 0v1H6V1a1 1 0 0 0-2 0v1H2a2 2 0 0 0-2 2v2h20V4ZM0 18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8H0v10Zm5-8h10a1 1 0 0 1 0 2H5a1 1 0 0 1 0-2Z" />
-                                        </svg>
+                                        <CalendarSearch color='#D22779' />
                                     </div>
                                 </div>
                             </div>
