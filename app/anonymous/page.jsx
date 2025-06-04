@@ -84,13 +84,15 @@ const Page = () => {
     const fetchFacilitiesData = async () => {
       try {
         const querySnapshot = await getDocs(collection(db, "facilities"));
-        const facilitiesData = querySnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
+        const facilitiesData = querySnapshot.docs
+          .map((doc) => ({
+            id: doc.id,
+            ...doc.data(),
+          }))
+          .filter((facility) => facility.organizationId); // Filter out missing orgId
         setFacilities(facilitiesData);
       } catch (error) {
-        console.error("Error fetching pass/fail data:", error);
+        console.error("Error fetching facilities data:", error);
       } finally {
         setLoading(false);
       }
@@ -133,10 +135,20 @@ const Page = () => {
       return true;
     });
 
-  const mappedFacilities = facilities.map((facility) => ({
-    value: facility.id,
-    name: facility.facilityName,
-  }));
+  const seenFacilityNames = new Set();
+
+  const mappedFacilities = facilities
+    .map((facility) => ({
+      value: facility.id,
+      name: facility.facilityName,
+    }))
+    .filter(({ name }) => {
+      if (seenFacilityNames.has(name)) {
+        return false; // Skip duplicates
+      }
+      seenFacilityNames.add(name);
+      return true; // Include unique names
+    });
 
   const form = useForm({
     resolver: zodResolver(formSchema),
@@ -161,15 +173,21 @@ const Page = () => {
     selectedLocation !== "" &&
     selectedFacility !== "";
 
-  const filteredFacilities = selectedLocation
+    const filteredFacilities = selectedLocation
     ? mappedFacilities.filter((facility) => {
         const facilityData = facilities.find((f) => f.id === facility.value);
         const locationName = locations.find(
           (l) => l.address === selectedLocation
         );
-        return facilityData?.location === locationName?.address;
+        return (
+          facilityData?.location === locationName?.address &&
+          facilityData?.organizationId
+        );
       })
-    : mappedFacilities;
+    : mappedFacilities.filter((facility) => {
+        const facilityData = facilities.find((f) => f.id === facility.value);
+        return facilityData?.organizationId;
+      });
 
   const handleImageChange = (e) => {
     const files = Array.from(e.target.files);
@@ -218,74 +236,75 @@ const Page = () => {
   };
 
   const saveReportIncidents = async (data) => {
-  try {
-    setLoading(true);
+    try {
+      setLoading(true);
 
-    const uploadedImageUrls = await uploadImages(data.selectedImages);
+      const uploadedImageUrls = await uploadImages(data.selectedImages);
 
-    const selectedFacilityData = facilities.find(
-      (facility) => facility.facilityName === selectedFacility
-    );
+      const selectedFacilityData = facilities.find(
+        (facility) => facility.facilityName === selectedFacility
+      );
 
-    const organizationData = organizations.find(
-      (organization) =>
-        organization.organizationId === selectedFacilityData?.organizationId
-    );
+      const organizationData = organizations.find(
+        (organization) =>
+          organization.organizationId === selectedFacilityData?.organizationId
+      );
 
-    const reporteeEmail = organizationData?.groupEmail;
+      const reporteeEmail = organizationData?.groupEmail;
 
-    const startingSerialNumber = await getNextReportSerialNumber();
-    const formattedSerialNumber = `RPT-${String(startingSerialNumber).padStart(
-      3,
-      "0"
-    )}`;
+      const startingSerialNumber = await getNextReportSerialNumber();
+      const formattedSerialNumber = `RPT-${String(
+        startingSerialNumber
+      ).padStart(3, "0")}`;
 
-    const reportData = {
-      facility: {
-        name: selectedFacilityData?.facilityName,
-        value: selectedFacilityData?.id,
-      },
-      type: "Anonymous",
-      status: "pending",
-      serialNumber: formattedSerialNumber,
-      reportedAt: data.schedule,
-      createdAt: new Date(),
-      reportee: reporteeEmail,
-      comment: data.observation,
-      images: uploadedImageUrls,
-      organizationId: organizationData.organizationId,
-      reportedFrom: "Anonymous Inspection",
-      isReassigned: "no",
-    };
+      const reportData = {
+        facility: {
+          name: selectedFacilityData?.facilityName,
+          value: selectedFacilityData?.id,
+        },
+        type: "Anonymous",
+        status: "pending",
+        serialNumber: formattedSerialNumber,
+        reportedAt: data.schedule,
+        createdAt: new Date(),
+        reportee: reporteeEmail,
+        comment: data.observation,
+        images: uploadedImageUrls,
+        organizationId: organizationData.organizationId,
+        reportedFrom: "Anonymous Inspection",
+        isReassigned: "no",
+      };
 
-    const batch = writeBatch(db);
-    const newReportRef = doc(collection(db, "reportedIncidents"));
-    batch.set(newReportRef, reportData);
-    await batch.commit();
+      console.log("reportData", reportData);
 
-    await fetch("/api/anonymous-incident-mail", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        reportee: reportData.reportee,
-        serialNumber: reportData.serialNumber,
-        schedule: data.schedule,
-        location: data.selectedLocation,
-        facility: data.selectedFacility,
-        issue: data.observation,
-      }),
-    });
+      const batch = writeBatch(db);
+      const newReportRef = doc(collection(db, "reportedIncidents"));
+      batch.set(newReportRef, reportData);
+      await batch.commit();
 
-    return true;
-  } catch (error) {
-    console.error("Error saving report:", error);
-    throw error;
-  } finally {
-    setLoading(false);
-  }
-};
+      await fetch("/api/anonymous-incident-mail", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          reportee: reportData.reportee,
+          serialNumber: reportData.serialNumber,
+          schedule: data.schedule,
+          location: data.selectedLocation,
+          facility: data.selectedFacility,
+          issue: data.observation,
+        }),
+      });
+
+      return true;
+    } catch (error) {
+      console.error("Error saving report:", error);
+      throw error;
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSubmit = async (data) => {
     const finalData = {
