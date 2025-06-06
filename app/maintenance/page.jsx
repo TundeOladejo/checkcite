@@ -27,7 +27,7 @@ export default function MaintenancePage() {
           🚧 Quick Tune-Up In Progress!
         </h1>
         <p className="text-xl text-gray-700 max-w-xl mb-2 animate-fade-in-up delay-200">
-          Hi there! <strong>CheckCITE</strong> is undergoing a little scheduled maintenance to keep things running smoothly and securely. We&apos;ll be back online and better than ever by Tuesday.
+          Hi there! <strong>CheckCITE</strong> is undergoing a little scheduled maintenance to keep things running smoothly and securely. We&apos;ll be back online and better than ever by <strong>Tuesday</strong>.
         </p>
         <p className="text-lg text-gray-500 animate-fade-in-up delay-400">
           Thanks for your patience and see you soon!
