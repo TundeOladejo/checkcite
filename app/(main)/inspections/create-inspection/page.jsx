@@ -38,6 +38,8 @@ import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 import { fetchSupabaseAssignees } from "@/lib/fetchSupabaseAssignees";
 import { fetchSupabaseCategories } from "@/lib/fetchSupabaseCategories";
 import { supabase } from '@/lib/supabase';
+import { v4 as uuidv4 } from 'uuid';
+
 
 
 const Page = () => {
@@ -118,101 +120,49 @@ const CreateInspection = () => {
   const [formCategories, setFormCategories] = useState([]);
 
   useEffect(() => {
-  if (inspectionId) {
-    const fetchInspection = async () => {
-      try {
-        const { data: createdData, error } = await supabase
-          .from('Inspection')
-          .select('*')
-          .eq('id', inspectionId)
-          .single(); // Ensures only one result
+    if (inspectionId) {
+      const fetchInspection = async () => {
+        try {
+          const { data: createdData, error } = await supabase
+            .from('Inspection')
+            .select('*')
+            .eq('id', inspectionId)
+            .single(); // Ensures only one result
 
-        if (error) {
-          console.error("Error fetching inspection:", error.message);
-          return;
+          if (error) {
+            console.error("Error fetching inspection:", error.message);
+            return;
+          }
+
+          if (createdData) {
+            setInspectionDetails(createdData);
+            setCreatedDocExists(true);
+
+            setPreviousAssignee(createdData.assignee);
+
+            setFormValues({
+              facility: createdData.facility?.value || "",
+              type: createdData.type || "",
+              assignee: createdData.assignee?.name || "",
+              schedule: createdData.schedule || "",
+              category: createdData.category || "",
+            });
+
+            setEntries(createdData.entries || {});
+            setSavedEntries(createdData.handlers || []);
+            setSelectedAssigneeValue(createdData.assignee?.name || "");
+            setSelectedFacilityType(createdData.type || "");
+            setType(createdData.type || "");
+            setFacilityName(createdData.facility?.name || "");
+          }
+        } catch (err) {
+          console.error("Unexpected error fetching inspection:", err);
         }
+      };
 
-        if (createdData) {
-          setInspectionDetails(createdData);
-          setCreatedDocExists(true);
-
-          setPreviousAssignee(createdData.assignee);
-
-          setFormValues({
-            facility: createdData.facility?.value || "",
-            type: createdData.type || "",
-            assignee: createdData.assignee?.name || "",
-            schedule: createdData.schedule || "",
-            category: createdData.category || "",
-          });
-
-          setEntries(createdData.entries || {});
-          setSavedEntries(createdData.handlers || []);
-          setSelectedAssigneeValue(createdData.assignee?.name || "");
-          setSelectedFacilityType(createdData.type || "");
-          setType(createdData.type || "");
-          setFacilityName(createdData.facility?.name || "");
-        }
-      } catch (err) {
-        console.error("Unexpected error fetching inspection:", err);
-      }
-    };
-
-    fetchInspection();
-  }
-}, [inspectionId]);
-  // useEffect(() => {
-  //   if (inspectionId) {
-  //     const docRef = doc(db, "inspections", inspectionId);
-  //     const fetchInspection = async () => {
-  //       // setLoading(true);
-  //       try {
-  //         const docSnap = await getDoc(docRef);
-
-  //         if (docSnap.exists()) {
-  //           const createdData = docSnap.data();
-  //           setInspectionDetails(createdData);
-  //           setCreatedDocExists(true);
-
-  //           setPreviousAssignee(createdData.assignee);
-
-  //           // Pre-fill form values
-  //           setFormValues({
-  //             facility: createdData.facility?.value || "",
-  //             type: createdData.type || "",
-  //             assignee: createdData.assignee?.name || "",
-  //             schedule: createdData.schedule || "",
-  //             category: createdData.category || "",
-  //           });
-
-  //           // Pre-fill entries
-  //           setEntries(createdData.entries || {});
-
-  //           // Pre-fill handlers
-  //           setSavedEntries(createdData.handlers || []);
-
-  //           // Pre-fill selectedAssigneeValue
-  //           setSelectedAssigneeValue(createdData.assignee?.name || "");
-
-  //           // Pre-fill selectedFacilityType
-  //           setSelectedFacilityType(createdData.type || "");
-
-  //           // Set type based on facility
-  //           setType(createdData.type || "");
-
-  //           setFacilityName(createdData.facility?.name || "");
-  //         } else {
-  //           console.error("No inspection found with this ID.");
-  //         }
-  //       } catch (error) {
-  //         console.error("Error fetching inspection:", error);
-  //       } finally {
-  //         // setLoading(false);
-  //       }
-  //     };
-  //     fetchInspection();
-  //   }
-  // }, [inspectionId]);
+      fetchInspection();
+    }
+  }, [inspectionId]);
 
   useEffect(() => {
     const getFormCategories = async () => {
@@ -696,29 +646,27 @@ const CreateInspection = () => {
     return "queued";
   };
 
-  const getNextInspectionSerialNumber = async () => {
-    try {
-      const inspectionQuery = query(
-        collection(db, "inspections"),
-        orderBy("serialNumber", "desc"),
-        limit(1)
-      );
-      const snapshot = await getDocs(inspectionQuery);
+  const getLatestInspectionSerialNumber = async () => {
+    const { data, error } = await supabase
+      .from('Inspection')
+      .select('serialNumber')
+      .order('serialNumber', { ascending: false })
+      .limit(1);
 
-      if (!snapshot.empty) {
-        const lastSerialNumber = snapshot.docs[0].data().serialNumber;
-        const numericPart = parseInt(lastSerialNumber.split("-")[1], 10);
-        const nextNumber = numericPart + 1;
-        return `INS-${String(nextNumber).padStart(3, "0")}`;
-      }
-
-      // Start from INS-001 if there are no documents
-      return "INS-001";
-    } catch (error) {
-      console.error("Error fetching serial number:", error);
-      throw new Error("Failed to generate serial number.");
+    if (error) {
+      console.error('Error fetching serial number:', error);
+      throw new Error('Failed to generate serial number.');
     }
+
+    if (data && data.length > 0 && data[0].serialNumber) {
+      const lastSerial = data[0].serialNumber;
+      const numericPart = parseInt(lastSerial.split("-")[1], 10);
+      return numericPart;
+    }
+
+    return 0; // start from INS-001 if none exists
   };
+
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -734,19 +682,19 @@ const CreateInspection = () => {
       const organizationId = await fetchOrganizationId();
       const createdAt = new Date();
       const status = determineStatus(formValues.schedule, createdAt);
-      const serialNumber = await getNextInspectionSerialNumber();
+      const lastSerialNumber = await getLatestInspectionSerialNumber();
 
-      const updatedEntries = {
-        ...entries,
-        ...(formValues.category === "full-audit"
+      // Generate entry structure
+      const updatedEntries =
+        formValues.category === "full-audit"
           ? Object.keys(entries).reduce((acc, type) => {
             acc[type] = [
               ...(entries[type] || []),
               ...filteredQuestions
-                .filter((questionSet) => questionSet.type === type)
-                .flatMap((questionSet) => questionSet.questions)
+                .filter((qSet) => qSet.type === type)
+                .flatMap((qSet) => qSet.questions)
                 .map((question) => ({
-                  id: doc(collection(db, "inspections")).id,
+                  id: uuidv4(),
                   question,
                   answerType: "Yes No",
                   type,
@@ -758,62 +706,63 @@ const CreateInspection = () => {
             [formValues.category]: [
               ...(entries[formValues.category] || []),
               ...filteredQuestions.map((question) => ({
-                id: doc(collection(db, "inspections")).id,
+                id: uuidv4(),
                 question,
                 answerType: "Yes No",
                 type: formValues.category,
               })),
             ],
-          }),
-      };
+          };
 
-      // console.log("Generated Dates: ", updatedGeneratedDates);
+      // Prepare insert payloads
+      const inspectionPayloads = updatedGeneratedDates.map((generatedDate, index) => {
+        const serialNumber = `INS-${String(lastSerialNumber + index + 1).padStart(3, '0')}`;
 
-      // Create inspection data for each generated date
-      const batch = writeBatch(db);
-      const collectionRef = collection(db, "inspections");
-
-      // Loop through the generated dates and create a document for each date
-      updatedGeneratedDates.forEach((generatedDate) => {
-        const inspectionData = {
+        return {
+          id: uuidv4(),
           facility: {
-            name: selectedFacility ? selectedFacility.name : "",
+            name: selectedFacility?.name || "",
             value: formValues.facility,
           },
-          type: type,
+          type,
           assignee: {
-            id: selectedAssignee.id,
-            name: selectedAssignee ? selectedAssignee.name : "",
+            id: selectedAssignee?.id,
+            name: selectedAssignee?.name || "",
           },
-          schedule: generatedDate.inspectionDate,  // Use each generated date as the schedule
+          schedule: generatedDate.inspectionDate,
           category: formValues.category,
           status,
-          createdAt,
+          createdAt: createdAt.toISOString(),
           serialNumber,
           entries: updatedEntries,
           handlers: savedEntries,
           organizationId: organizationId,
           activeUsers: [],
+          inspectionStartDate: generatedDate.startDate,
+          inspectionEndDate: generatedDate.endDate,
+          inspectionDate: generatedDate.inspectionDate,
+          inspectionDay: generatedDate.inspectionDay,
+          repeatInspectionType: generatedDate.recurrenceType,
         };
-
-        const docRef = doc(collectionRef); // Create a new document reference for each date
-        batch.set(docRef, inspectionData);  // Add the data to the batch
       });
 
-      try {
-        // Commit the batch
-        await batch.commit();
-        toast.success("Inspection created successfully!");
-        // console.log("Documents inserted successfully!");
+      // Insert all inspections
+      const { error } = await supabase
+        .from("Inspection")
+        .insert(inspectionPayloads);
+
+      if (error) {
+        console.error("Error inserting documents:", error.message);
+        toast.error("Failed to create inspections.");
+      } else {
+        toast.success("Inspection(s) created successfully!");
         router.push("/inspections");
-      } catch (error) {
-        console.error("Error inserting documents:", error);
       }
     } catch (error) {
       console.error("Error creating/updating inspection:", error);
+      toast.error("Something went wrong.");
     }
   };
-
 
   const getVisibleTypes = (type) => {
     const categoriesData = formCategories.map((doc) => ({
