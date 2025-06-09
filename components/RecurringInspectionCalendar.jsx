@@ -13,11 +13,6 @@ const formatDateForInput = (date) => {
     return date.toISOString().split('T')[0]; // YYYY-MM-DD
 };
 
-// const formatDateDisplay = (dateString) => {
-//     const options = { weekday: 'short', day: '2-digit', year: 'numeric' };
-//     const date = new Date(dateString);
-//     return date.toLocaleDateString('en-US', options).replace(',', '').replace(/\s/g, '/');
-// };
 const formatDateDisplay = (dateString) => {
     if (!dateString) return '';
     const date = new Date(dateString);
@@ -27,11 +22,8 @@ const formatDateDisplay = (dateString) => {
     return `${day}/${month}/${year}`;
 };
 
-
 const RecurringInspectionCalendar = ({ onGenerateDates }) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [startDate, setStartDate] = useState('');
-    const [endDate, setEndDate] = useState('');
     const [selectedTab, setSelectedTab] = useState('Daily');
     const [generatedDates, setGeneratedDates] = useState([]);
     const todayString = formatDateForInput(new Date());
@@ -39,7 +31,8 @@ const RecurringInspectionCalendar = ({ onGenerateDates }) => {
     const datepickerRef = useRef(null);
     const endDatePickerRef = useRef(null);
     const today = new Date();
-
+    const [startDate, setStartDate] = useState(new Date());
+    const [endDate, setEndDate] = useState(new Date());
 
     const [inspectionData, setInspectionData] = useState({
         inspectionDates: [],
@@ -50,47 +43,44 @@ const RecurringInspectionCalendar = ({ onGenerateDates }) => {
 
     useEffect(() => {
         const today = new Date();
-        const formattedToday = formatDateForInput(today);
-        setStartDate(formattedToday);
-        setEndDate(formattedToday);
+        setStartDate(today);
+        setEndDate(today);
     }, []);
 
     const openModal = () => setIsModalOpen(true);
     const closeModal = () => setIsModalOpen(false);
 
     const handleSave = () => {
-    if ((selectedTab === 'Weekly' || selectedTab === 'Monthly') && startDate === endDate) {
-        toast.error(`${selectedTab} recurrence requires different start and end dates.`);
-        return;
-    }
+        if ((selectedTab === 'Weekly' || selectedTab === 'Monthly') && startDate.getTime() === endDate.getTime()) {
+            toast.error(`${selectedTab} recurrence requires different start and end dates.`);
+            return;
+        }
 
-    if (generatedDates.length === 0) {
-        toast.error("No inspection dates generated. Please adjust the inputs.");
-        return;
-    }
+        if (generatedDates.length === 0) {
+            toast.error("No inspection dates generated. Please adjust the inputs.");
+            return;
+        }
 
-    // Convert endDate to a formatted string (yyyy-mm-dd) if it's a Date object
-    const formattedEndDate = endDate instanceof Date ? endDate.toISOString().split('T')[0] : endDate;
+        // Convert endDate to a formatted string (yyyy-mm-dd) if it's a Date object
+        const formattedEndDate = endDate instanceof Date ? endDate.toISOString().split('T')[0] : endDate;
 
-    console.log(generatedDates)
+        console.log(generatedDates)
 
-    // Add startDate, endDate, and selectedTab to each item in generatedDates
-    const updatedGeneratedDates = generatedDates.map((date) => ({
-        ...date,
-        startDate,
-        endDate: formattedEndDate, // use formatted endDate
-        recurrenceType: selectedTab,
-    }));
-    onGenerateDates(updatedGeneratedDates);
+        const updatedGeneratedDates = generatedDates.map((date) => ({
+            ...date,
+            startDate: formatDateForInput(startDate),
+            endDate: formatDateForInput(endDate),
+            recurrenceType: selectedTab,
+        }));
 
-    // Log the updated array
-    console.log("Saved Recurring Dates with start, end, and recurrence type:", updatedGeneratedDates);
+        onGenerateDates(updatedGeneratedDates);
 
-    setIsDateConfirmed(true);
-    setIsModalOpen(false); // Close modal
-};
+        // Log the updated array
+        console.log("Saved Recurring Dates with start, end, and recurrence type:", updatedGeneratedDates);
 
-
+        setIsDateConfirmed(true);
+        setIsModalOpen(false); // Close modal
+    };
 
     const handleCancel = () => {
         setStartDate('');
@@ -111,12 +101,9 @@ const RecurringInspectionCalendar = ({ onGenerateDates }) => {
                 )}
             </button>
 
-
             {isModalOpen && (
-                // <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 px-4">
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 px-4 overflow-y-auto">
 
-                    {/* <div className="bg-white rounded-lg shadow-lg p-6 w-full max-w-3xl"> */}
                     <div className="bg-white border-l-[24px] border-[#D22779] rounded-lg shadow-lg p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto">
 
                         {/* Header */}
@@ -160,7 +147,6 @@ const RecurringInspectionCalendar = ({ onGenerateDates }) => {
                                     </div>
                                 </div>
                             </div>
-
 
                             {/* End Date */}
                             <div className="relative w-full">

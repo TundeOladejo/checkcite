@@ -3,7 +3,6 @@ import MonthlyRecurringPattern from './recurrence/MonthlyRecurringPattern';
 import WeeklyRecurringPattern from './recurrence/WeeklyRecurringPattern';
 import DailyRecurringPattern from './recurrence/DailyRecurringPattern';
 
-
 const tabs = ['Daily', 'Weekly', 'Monthly'];
 
 const RecurringPattern = ({ startDate, endDate, onGenerate }) => {
@@ -220,7 +219,6 @@ const RecurringPattern = ({ startDate, endDate, onGenerate }) => {
 
         return result;
     };
-
 
     useEffect(() => {
         console.log('Selected Type:', selectedTab);
