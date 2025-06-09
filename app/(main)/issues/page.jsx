@@ -23,6 +23,7 @@ import { collection, getDocs, updateDoc, doc } from "firebase/firestore";
 import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 import convertTimestampToISO from "@/utils/formatTimeStamp";
 import { fetchAssignees } from "@/lib/fetchAssignees";
+import { createClient } from "@/lib/supabase/client";
 
 const tableConfigs = {
   issues: [
@@ -57,6 +58,8 @@ const Page = () => {
   const { adminUserConfigs } = ActivityConfigs();
   const [selectedType, setSelectedType] = useState("");
 
+  const supabase = createClient();
+
   const filterByOptions = [
     { value: "pending", label: "Pending" },
     { value: "ongoing", label: "Ongoing" },
@@ -72,22 +75,30 @@ const Page = () => {
     setUserEmail(email);
 
     const fetchIssuesData = async () => {
-      try {
-        const orgId = await fetchOrganizationId();
-        const issuesCollection = collection(db, "issues");
-        const issuesSnapshot = await getDocs(issuesCollection);
-        const issuesList = issuesSnapshot.docs.map((doc) => {
-          const data = doc.data();
-          return {
-            id: doc.id,
-            ...data,
-            dueDate: convertTimestampToISO(data.dueDate) || "N/A",
-            issueHandler: getHandlerName(data.issueHandler)
-          };
-        });
-        const issues = issuesList.filter((issue) => issue.organizationId === orgId)
+      const orgId = await fetchOrganizationId();
 
-        setIssues(issues);
+      try {
+        const { data, error } = await supabase
+        .from("Issue")
+        .select("*")
+        .eq("organizationId", orgId)
+        .order("serialNumber", { ascending: false });
+
+      if (error) {
+        console.error("Error fetching issues:", error);
+        return;
+      }
+
+      const issuesList = await Promise.all(
+        data.map(async (issue) => ({
+          ...issue,
+          dueDate: convertTimestampToISO(issue.dueDate) || "N/A",
+          issueHandler: await getHandlerName(issue.issueHandler),
+        }))
+      );
+
+      setIssues(issuesList);
+
       } catch (error) {
         console.error("Error fetching issues:", error);
       } finally {

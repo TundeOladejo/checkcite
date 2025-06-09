@@ -19,18 +19,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import AddDataModal from "@/components/modal/AddDataModal";
 import AddDataConfigs from "@/components/input-configs/AddDataConfigs";
-import { db } from "@/lib/firebase";
-import {
-  collection,
-  addDoc,
-  getDocs,
-  doc,
-  deleteDoc,
-  updateDoc,
-} from "firebase/firestore";
 import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 import { fetchCategories } from "@/lib/fetchCategories";
 import { fetchInspections } from "@/lib/fetchInspections";
+import { createClient } from "@/lib/supabase/client";
 
 const tableConfigs = {
   categories: [
@@ -58,6 +50,8 @@ const Page = () => {
   const [loading, setLoading] = useState(true);
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState("");
+
+  const supabase = createClient();
 
   const { addCategoryConfigs } = AddDataConfigs();
   const filterByOptions = [
@@ -91,74 +85,77 @@ const Page = () => {
   };
 
   const handleAddCategory = async (categoryData) => {
-    const value = categoryData.category.toLowerCase().replace(/\s+/g, '-');
+    const value = categoryData.category.toLowerCase().replace(/\s+/g, "-");
     const organizationId = await fetchOrganizationId();
-    const inspectionCount = 0
-    const categoryWithOrgId = { ...categoryData, organizationId, value, inspectionCount };
+    const inspectionCount = 0;
+    const categoryWithOrgId = {
+      ...categoryData,
+      organizationId,
+      value,
+      inspectionCount,
+    };
 
-    try {
-      // Add the new facility to Firestore
-      const docRef = await addDoc(collection(db, "categories"), categoryWithOrgId);
+    const { data, error } = await supabase
+      .from("Category")
+      .insert([categoryWithOrgId])
+      .select();
 
-      // Create a new facility object with the docRef ID
-      const newFacility = { ...categoryWithOrgId, id: docRef.id };
-
-      // Update the local state to include the new facility
-      setCategories((prevCategories) => [newFacility, ...prevCategories]);
-
-      toast.success("Record added successfully.");
-    } catch (error) {
-      console.error("Error adding facility:", error);
-      toast.error("Failed to add facility. Please try again.");
+    if (error) {
+      console.error("Error adding category:", error);
+      toast.error("Failed to add category. Please try again.");
+    } else {
+      const newCategory = data[0];
+      setCategories((prev) => [newCategory, ...prev]);
+      toast.success("Category added successfully.");
     }
   };
 
   const handleUpdate = async (updatedData) => {
-    if (!updatedData || !updatedData.id) return;
+    if (!updatedData?.id) return;
 
     if (updatedData.category) {
-      updatedData.value = updatedData.category.toLowerCase().replace(/\s+/g, '-');
+      updatedData.value = updatedData.category.toLowerCase().replace(/\s+/g, "-");
     }
 
-    const categoryRef = doc(db, "categories", updatedData.id);
-    try {
-      // Update the document with the data from updatedData
-      await updateDoc(categoryRef, updatedData);
+    const { error } = await supabase
+      .from("Category")
+      .update(updatedData)
+      .eq("id", updatedData.id);
 
-      // Update the local state immediately after Firestore update
-      setCategories((prevCategories) =>
-        prevCategories.map((facility) =>
-          facility.id === updatedData.id ? { ...facility, ...updatedData } : facility
+    if (error) {
+      console.error("Error updating category:", error);
+      toast.error("Failed to update category. Please try again.");
+    } else {
+      setCategories((prev) =>
+        prev.map((cat) =>
+          cat.id === updatedData.id ? { ...cat, ...updatedData } : cat
         )
       );
-      toast.success("Record updated successfully.");
-    } catch (error) {
-      console.error("Error updating document:", error);
-      toast.error("Failed to update facility. Please try again.");
+      toast.success("Category updated successfully.");
     }
   };
 
   const handleDelete = async (row) => {
     const categoryName = row.value;
-    const categoryId = row.id
-    console.log("categoryId", categoryName)
+    const categoryId = row.id;
 
     try {
-      const querySnapshot = await fetchInspections();
-      const isCategoryInUse = querySnapshot.some(doc => doc.category === categoryName);
+      const inspections = await fetchInspections();
+      const isCategoryInUse = inspections.some((doc) => doc.category === categoryName);
 
       if (isCategoryInUse) {
         toast.error("Cannot delete category. It is in use.");
         return;
       }
 
-      // Proceed with deletion if not in use
-      const docRef = doc(db, "categories", categoryId);
-      await deleteDoc(docRef);
+      const { error } = await supabase
+        .from("Category")
+        .delete()
+        .eq("id", categoryId);
 
-      setCategories((prevCategories) =>
-        prevCategories.filter((category) => category.id !== categoryId)
-      );
+      if (error) throw error;
+
+      setCategories((prev) => prev.filter((cat) => cat.id !== categoryId));
       toast.success("Category deleted successfully.");
     } catch (error) {
       console.error("Error deleting category:", error);
@@ -196,7 +193,7 @@ const Page = () => {
           <Search className="absolute left-2.5 top-4 h-4 w-4 text-muted-foreground" />
           <Input
             type="search"
-            placeholder="Search categories by name, type, location, status"
+            placeholder="Search categories by name, description, no of inspections, status"
             className="w-full text-sm rounded-lg bg-background pl-8 md:w-[200px] lg:w-[336px]"
             onChange={handleSearchChange}
           />

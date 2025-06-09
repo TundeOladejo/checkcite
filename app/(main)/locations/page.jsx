@@ -18,11 +18,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import AddDataModal from "@/components/modal/AddDataModal";
 import AddDataConfigs from "@/components/input-configs/AddDataConfigs";
-import { db } from "@/lib/firebase";
-import { collection, addDoc, getDocs, doc, deleteDoc, updateDoc } from "firebase/firestore";
 import { toast } from "sonner";
 import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 import { fetchLocations } from "@/lib/fetchLocations";
+import { createClient } from "@/lib/supabase/client";
 
 const tableConfigs = {
   locations: [
@@ -49,6 +48,7 @@ const Page = () => {
   const [isEditMode, setIsEditMode] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedType, setSelectedType] = useState("");
+  const supabase = createClient();
 
 
   const { addLocationConfigs } = AddDataConfigs();
@@ -82,31 +82,42 @@ const Page = () => {
 
   const handleAddLocation = async (locationData) => {
     try {
-      setIsSubmitting(true); // Set submitting state to true
-      const organizationId = await fetchOrganizationId(); // Fetch the organizationId
-      const locationWithOrgId = { ...locationData, organizationId }; // Include organizationId in location data
+      setIsSubmitting(true);
+      const organizationId = await fetchOrganizationId();
+      const locationWithOrgId = { ...locationData, organizationId: organizationId };
 
       if (isEditMode && selectedLocation) {
-        // Edit existing location
-        const docRef = doc(db, "locations", selectedLocation.id); // Use selectedLocation.id
-        await updateDoc(docRef, locationWithOrgId);
+        const { error } = await supabase
+          .from("Location")
+          .update(locationWithOrgId)
+          .eq("id", selectedLocation.id);
+        if (error) throw error;
+
+        setLocations((prev) =>
+          prev.map((loc) =>
+            loc.id === selectedLocation.id ? { ...loc, ...locationWithOrgId } : loc
+          )
+        );
+        toast.success("Record updated successfully.");
         setIsEditMode(false);
         setSelectedLocation(null);
-        toast.success("Record updated successfully.");
       } else {
-        // Add new location with organizationId
-        const docRef = await addDoc(collection(db, "locations"), locationWithOrgId);
-        const newLocation = { id: docRef.id, ...locationWithOrgId }; // Adding the new ID from Firestore
+        const { data, error } = await supabase
+          .from("Location")
+          .insert(locationWithOrgId)
+          .select()
+          .single();
 
-        // Update local state with the new location
-        setLocations((prevLocations) => [...prevLocations, newLocation]);
+        if (error) throw error;
+
+        setLocations((prev) => [...prev, data]);
         toast.success("Record added successfully.");
       }
     } catch (error) {
-      console.error("Error adding/updating location:", error);
+      console.error("Error:", error);
       toast.error("There was an error adding/updating the location");
     } finally {
-      setIsSubmitting(false); // Reset submitting state
+      setIsSubmitting(false);
     }
   };
 
@@ -118,34 +129,49 @@ const Page = () => {
   const handleUpdate = async (updatedData) => {
     if (!updatedData || !updatedData.id) return;
 
-    const locationRef = doc(db, 'locations', updatedData.id);
     try {
       setIsSubmitting(true);
-      // Update the document in Firestore
-      await updateDoc(locationRef, updatedData);
 
-      // Update the local state immediately
+      const { error } = await supabase
+        .from("Location")
+        .update(updatedData)
+        .eq("id", updatedData.id);
+
+      if (error) {
+        throw error;
+      }
+
+      // Update local state
       setLocations((prevLocations) =>
         prevLocations.map((location) =>
           location.id === updatedData.id ? { ...location, ...updatedData } : location
         )
       );
+
       toast.success("Record updated successfully.");
     } catch (error) {
-      console.error("Error updating document:", error);
+      console.error("Error updating record:", error);
       toast.error("There was an error updating the record.");
     } finally {
-      setIsSubmitting(false); // Reset submitting state
+      setIsSubmitting(false);
     }
   };
 
   const handleDelete = async (row) => {
-    const docRef = doc(db, "locations", row.id); // Get the document reference using the row ID
-    await deleteDoc(docRef); // Delete the document from Firestore
-    toast.success("Record deleted successfully.");
+    const { error } = await supabase
+      .from("Location")
+      .delete()
+      .eq("id", row.id);
 
-    // Instead of fetching the data again, remove the deleted location from the state
-    setLocations((prevLocations) => prevLocations.filter((location) => location.id !== row.id));
+    if (error) {
+      let msg = error.message
+      console.error("Detailed error:", error);
+      toast.error(`${msg}`);
+      return;
+    }
+
+    toast.success("Record deleted successfully.");
+    setLocations((prev) => prev.filter((loc) => loc.id !== row.id));
   };
 
   return (
