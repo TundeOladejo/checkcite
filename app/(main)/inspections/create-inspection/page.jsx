@@ -15,7 +15,7 @@ import { FaPlus } from "react-icons/fa6";
 import { RiDeleteBin6Line } from "react-icons/ri";
 import DatePicker from "@/components/DatePicker";
 import RecurringInspectionCalendar from '@/components/RecurringInspectionCalendar';
-import { fetchFacilities } from "@/lib/fetchFacilities";
+import { fetchSupabaseFacilities } from "@/lib/fetchSupabaseFacilities";
 import { db } from "@/lib/firebase";
 import {
   arrayUnion,
@@ -35,8 +35,10 @@ import {
 import { toast } from "sonner";
 import checklists from "@/components/QuestionsBank";
 import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
-import { fetchAssignees } from "@/lib/fetchAssignees";
-import { fetchCategories } from "@/lib/fetchCategories";
+import { fetchSupabaseAssignees } from "@/lib/fetchSupabaseAssignees";
+import { fetchSupabaseCategories } from "@/lib/fetchSupabaseCategories";
+import { supabase } from '@/lib/supabase';
+
 
 const Page = () => {
   return (
@@ -116,62 +118,106 @@ const CreateInspection = () => {
   const [formCategories, setFormCategories] = useState([]);
 
   useEffect(() => {
-    if (inspectionId) {
-      const docRef = doc(db, "inspections", inspectionId);
-      const fetchInspection = async () => {
-        // setLoading(true);
-        try {
-          const docSnap = await getDoc(docRef);
+  if (inspectionId) {
+    const fetchInspection = async () => {
+      try {
+        const { data: createdData, error } = await supabase
+          .from('Inspection')
+          .select('*')
+          .eq('id', inspectionId)
+          .single(); // Ensures only one result
 
-          if (docSnap.exists()) {
-            const createdData = docSnap.data();
-            setInspectionDetails(createdData);
-            setCreatedDocExists(true);
-
-            setPreviousAssignee(createdData.assignee);
-
-            // Pre-fill form values
-            setFormValues({
-              facility: createdData.facility?.value || "",
-              type: createdData.type || "",
-              assignee: createdData.assignee?.name || "",
-              schedule: createdData.schedule || "",
-              category: createdData.category || "",
-            });
-
-            // Pre-fill entries
-            setEntries(createdData.entries || {});
-
-            // Pre-fill handlers
-            setSavedEntries(createdData.handlers || []);
-
-            // Pre-fill selectedAssigneeValue
-            setSelectedAssigneeValue(createdData.assignee?.name || "");
-
-            // Pre-fill selectedFacilityType
-            setSelectedFacilityType(createdData.type || "");
-
-            // Set type based on facility
-            setType(createdData.type || "");
-
-            setFacilityName(createdData.facility?.name || "");
-          } else {
-            console.error("No inspection found with this ID.");
-          }
-        } catch (error) {
-          console.error("Error fetching inspection:", error);
-        } finally {
-          // setLoading(false);
+        if (error) {
+          console.error("Error fetching inspection:", error.message);
+          return;
         }
-      };
-      fetchInspection();
-    }
-  }, [inspectionId]);
+
+        if (createdData) {
+          setInspectionDetails(createdData);
+          setCreatedDocExists(true);
+
+          setPreviousAssignee(createdData.assignee);
+
+          setFormValues({
+            facility: createdData.facility?.value || "",
+            type: createdData.type || "",
+            assignee: createdData.assignee?.name || "",
+            schedule: createdData.schedule || "",
+            category: createdData.category || "",
+          });
+
+          setEntries(createdData.entries || {});
+          setSavedEntries(createdData.handlers || []);
+          setSelectedAssigneeValue(createdData.assignee?.name || "");
+          setSelectedFacilityType(createdData.type || "");
+          setType(createdData.type || "");
+          setFacilityName(createdData.facility?.name || "");
+        }
+      } catch (err) {
+        console.error("Unexpected error fetching inspection:", err);
+      }
+    };
+
+    fetchInspection();
+  }
+}, [inspectionId]);
+  // useEffect(() => {
+  //   if (inspectionId) {
+  //     const docRef = doc(db, "inspections", inspectionId);
+  //     const fetchInspection = async () => {
+  //       // setLoading(true);
+  //       try {
+  //         const docSnap = await getDoc(docRef);
+
+  //         if (docSnap.exists()) {
+  //           const createdData = docSnap.data();
+  //           setInspectionDetails(createdData);
+  //           setCreatedDocExists(true);
+
+  //           setPreviousAssignee(createdData.assignee);
+
+  //           // Pre-fill form values
+  //           setFormValues({
+  //             facility: createdData.facility?.value || "",
+  //             type: createdData.type || "",
+  //             assignee: createdData.assignee?.name || "",
+  //             schedule: createdData.schedule || "",
+  //             category: createdData.category || "",
+  //           });
+
+  //           // Pre-fill entries
+  //           setEntries(createdData.entries || {});
+
+  //           // Pre-fill handlers
+  //           setSavedEntries(createdData.handlers || []);
+
+  //           // Pre-fill selectedAssigneeValue
+  //           setSelectedAssigneeValue(createdData.assignee?.name || "");
+
+  //           // Pre-fill selectedFacilityType
+  //           setSelectedFacilityType(createdData.type || "");
+
+  //           // Set type based on facility
+  //           setType(createdData.type || "");
+
+  //           setFacilityName(createdData.facility?.name || "");
+  //         } else {
+  //           console.error("No inspection found with this ID.");
+  //         }
+  //       } catch (error) {
+  //         console.error("Error fetching inspection:", error);
+  //       } finally {
+  //         // setLoading(false);
+  //       }
+  //     };
+  //     fetchInspection();
+  //   }
+  // }, [inspectionId]);
 
   useEffect(() => {
     const getFormCategories = async () => {
       try {
-        const formCategories = await fetchCategories();
+        const formCategories = await fetchSupabaseCategories();
         setFormCategories(formCategories);
       } catch (error) {
         console.error("Error fetching categories:", error);
@@ -185,7 +231,7 @@ const CreateInspection = () => {
     const getFacilities = async () => {
       try {
         const seenNames = new Set();
-        const facilitiesData = await fetchFacilities();
+        const facilitiesData = await fetchSupabaseFacilities();
         const facilityData = facilitiesData.map((doc) => ({
           value: doc.id,
           name: doc.facilityName,
@@ -206,7 +252,7 @@ const CreateInspection = () => {
 
     const getAssignees = async () => {
       try {
-        const fetchedData = await fetchAssignees();
+        const fetchedData = await fetchSupabaseAssignees();
 
         const assigneesData = fetchedData.map((doc) => ({
           id: doc.id,
@@ -224,7 +270,7 @@ const CreateInspection = () => {
 
     const getCategories = async () => {
       try {
-        const fetchedData = await fetchCategories();
+        const fetchedData = await fetchSupabaseCategories();
         const seenNames = new Set();
 
         const categoriesData = fetchedData
