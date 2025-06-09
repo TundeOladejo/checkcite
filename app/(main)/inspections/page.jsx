@@ -18,7 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
 import { db } from "@/lib/firebase";
-import { fetchInspections } from "@/lib/fetchInspections";
+import { fetchSupabaseInspections } from "@/lib/fetchSupabaseInspections";
 import {
   updateDoc,
   deleteDoc,
@@ -48,14 +48,14 @@ const Page = () => {
     { value: "completed", label: "Completed" },
   ];
 
-  const fetchInspectionsData = async () => {
+  const fetchSupabaseInspectionsData = async () => {
     const role = localStorage.getItem("userRole");
     const email = localStorage.getItem("userEmail");
     setUserRole(role);
     setUserEmail(email);
 
     try {
-      let inspectionsList = await fetchInspections();
+      let inspectionsList = await fetchSupabaseInspections();
       // Filter inspections if the user is an inspector
       if (role === "inspector") {
         inspectionsList = inspectionsList.filter(
@@ -104,7 +104,7 @@ const Page = () => {
 
 
   useEffect(() => {
-    fetchInspectionsData();
+    fetchSupabaseInspectionsData();
   }, []);
 
   useEffect(() => {
