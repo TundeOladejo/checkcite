@@ -1,72 +1,105 @@
-import { initializeApp, cert, getApps } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import { createClient } from '@supabase/supabase-js';
 import nodemailer from 'nodemailer';
 
-if (!getApps().length) {
-  const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY);
-  initializeApp({ credential: cert(serviceAccount) });
+// Create Supabase client with your service role key
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+if (!supabaseUrl || !supabaseServiceRoleKey) {
+  throw new Error('Supabase URL or Service Role Key is missing');
 }
 
-const db = getFirestore();
+const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
 
 export async function GET() {
   try {
     const today = new Date().toISOString().split('T')[0];
 
-    const snapshot = await db
-      .collection('inspections')
-      .where('schedule', '==', today)
-      .get();
+    const { data, error } = await supabase
+      .from('Inspection')
+      .select('assignee, serialNumber, facility->name, schedule') // Changed to select the full 'assignee'
+      .eq('schedule', today);
 
-    if (snapshot.empty) {
-      return new Response(JSON.stringify({ message: 'No inspections scheduled today.' }), {
-        status: 200,
+    if (error) {
+      console.error('Error fetching inspections:', error.message);
+      return new Response(JSON.stringify({ message: error.message }), {
+        status: 500,
       });
     }
 
+    const count = data ? data.length : 0;
+
+    if (count === 0) {
+      return new Response(
+        JSON.stringify({ message: 'No inspections scheduled today.', count }),
+        {
+          status: 200,
+        }
+      );
+    }
+
+    // Print out the entire assignee field to check its structure
+    console.log('Fetched Data:', JSON.stringify(data, null, 2));
+
+    // ✅ Mailtrap transporter config
     const transporter = nodemailer.createTransport({
-      host: 'smtp.zoho.com',
-      port: 465,
-      secure: true,
+      host: process.env.MAIL_HOST,
+      port: Number(process.env.MAIL_PORT),
       auth: {
-        user: process.env.EMAIL_USERNAME,
-        pass: process.env.EMAIL_PASSWORD,
+        user: process.env.MAIL_USER,
+        pass: process.env.MAIL_PASS,
       },
     });
 
-    const emailPromises = [];
+    // Gather email addresses for response
+    const emailAddresses = [];
 
-    snapshot.forEach((doc) => {
-      const data = doc.data();
-      const recipient = data?.assignee?.name;
 
-      if (recipient && recipient.includes('@')) {
+    const emailPromises = data
+      .filter((inspection) => {
+        const assignee = inspection.assignee;
+        if (assignee?.name && assignee.name.includes('@')) {
+          emailAddresses.push(assignee.name);  // Add valid email to the list
+          return true;
+        }
+        return false;
+      })
+      .map((inspection) => {
+        const recipient = inspection.assignee.name;
         const subject = `CheckCite Reminder: Inspection Scheduled Today`;
         const body = `Hi,
-        This is a reminder from CheckCite.
+        
 
-        You have an inspection scheduled today (${data.serialNumber}) at ${data.facility?.name}.
+This is a reminder from CheckCite.
 
-        Please proceed as required.
+You have an inspection scheduled today (${inspection.serialNumber}) at ${inspection.facility?.name} facility.
 
-        Best regards,  
-        CheckCite Team`;
-        emailPromises.push(
-          transporter.sendMail({
-            from: `"CheckCite" <${process.env.EMAIL_USERNAME}>`,
-            to: recipient,
-            subject,
-            text: body,
-          })
-        );
-      }
-    });
+Please proceed as required.
+
+Best regards,  
+CheckCite Team`;
+
+        return transporter.sendMail({
+          from: '"CheckCite" <test@checkcite.ng>', // Test email in Mailtrap
+          to: recipient,
+          subject,
+          text: body,
+        });
+      });
 
     await Promise.all(emailPromises);
 
-    return new Response(JSON.stringify({ message: 'Emails sent successfully.' }), {
-      status: 200,
-    });
+    // Include the email addresses in the response message
+    return new Response(
+      JSON.stringify({
+        message: 'Emails sent successfully (via Mailtrap).',
+        count,
+        emailAddresses, // Return the list of email addresses processed
+      }),
+      {
+        status: 200,
+      }
+    );
   } catch (error) {
     console.error('Error sending emails:', error);
     return new Response(
