@@ -1,12 +1,13 @@
-import { initializeApp, cert, getApps } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import { createClient } from '@supabase/supabase-js';
 
-if (!getApps().length) {
-  const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY);
-  initializeApp({ credential: cert(serviceAccount) });
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+if (!supabaseUrl || !supabaseServiceRoleKey) {
+  throw new Error('Supabase environment variables are missing.');
 }
 
-const db = getFirestore();
+const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
 
 export async function GET() {
   try {
@@ -15,35 +16,49 @@ export async function GET() {
     yesterday.setDate(yesterday.getDate() - 1);
     const yesterdayStr = yesterday.toISOString().split('T')[0];
 
-    const snapshot = await db
-      .collection('inspections')
-      .where('schedule', '==', yesterdayStr)
-      .where('status', '!=', 'Past Due') // optional safeguard
-      .get();
+    // Fetch inspections from yesterday that are not already "Past Due"
+    const { data: inspections, error } = await supabase
+      .from('Inspection')
+      .select('id')
+      .eq('schedule', yesterdayStr)
+      .neq('status', 'Past Due');
 
-    if (snapshot.empty) {
-      return new Response(JSON.stringify({ message: 'No inspections scheduled yesterday.' }), {
+    if (error) {
+      console.error('Error fetching inspections:', error.message);
+      return new Response(JSON.stringify({ message: 'Failed to fetch inspections', error: error.message }), {
+        status: 500,
+      });
+    }
+
+    if (!inspections || inspections.length === 0) {
+      return new Response(JSON.stringify({ message: 'No inspections scheduled yesterday to update.' }), {
         status: 200,
       });
     }
 
-    const updatePromises = [];
+    const idsToUpdate = inspections.map((i) => i.id);
 
-    snapshot.forEach((doc) => {
-      updatePromises.push(doc.ref.update({ status: 'Past Due' }));
-    });
+    // Bulk update status to "Past Due"
+    const { error: updateError } = await supabase
+      .from('Inspection')
+      .update({ status: 'Past Due' })
+      .in('id', idsToUpdate);
 
-    await Promise.all(updatePromises);
+    if (updateError) {
+      console.error('Error updating inspections:', updateError.message);
+      return new Response(JSON.stringify({ message: 'Failed to update inspections', error: updateError.message }), {
+        status: 500,
+      });
+    }
 
     return new Response(
-      JSON.stringify({ message: `Updated ${updatePromises.length} inspections to "Past Due".` }),
+      JSON.stringify({ message: `Updated ${idsToUpdate.length} inspections to "Past Due".` }),
       { status: 200 }
     );
   } catch (error) {
-    console.error('Error updating past due inspections:', error);
-    return new Response(
-      JSON.stringify({ message: 'Failed to update inspections', error: error.message }),
-      { status: 500 }
-    );
+    console.error('Unexpected error:', error);
+    return new Response(JSON.stringify({ message: 'Unexpected error', error: error.message }), {
+      status: 500,
+    });
   }
 }
