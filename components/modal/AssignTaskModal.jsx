@@ -16,7 +16,6 @@ import getStatusClass from "@/lib/getStatusClass";
 import { IoCloudUpload } from "react-icons/io5";
 import { Input } from "@/components/ui/input";
 import { fetchAssignees } from "@/lib/fetchAssignees";
-import cloudinary from "@/lib/cloudinary";
 
 const AssignTaskModal = ({
   rowId,
@@ -27,7 +26,7 @@ const AssignTaskModal = ({
   setShowAssignTaskModal,
   issueCollectionName,
   issueImageCollectionName,
-  completedInspectionCollectionName,
+  completedInspectionCollectionName
 }) => {
   const router = useRouter();
   const [inspectionDetails, setInspectionDetails] = useState(null);
@@ -49,8 +48,8 @@ const AssignTaskModal = ({
       try {
         const { data, error } = await supabase
           .from(issueCollectionName)
-          .select("*")
-          .eq("id", rowId)
+          .select('*')
+          .eq('id', rowId)
           .single();
 
         if (error) throw error;
@@ -59,7 +58,7 @@ const AssignTaskModal = ({
           // Transform flaggedIssues from strings to objects
           const flaggedIssues = data.flaggedIssues.map((issue) => {
             // Ensure issue is an object
-            if (typeof issue === "string") {
+            if (typeof issue === 'string') {
               return {
                 issue, // Store the string in a `description` property
                 incidentImages: [], // Initialize an empty array for images
@@ -137,14 +136,8 @@ const AssignTaskModal = ({
       const updatedIssues = [...prevIssues];
 
       // Ensure the current issue is an object and has an incidentImages property
-      if (
-        typeof updatedIssues[issueIndex] !== "object" ||
-        updatedIssues[issueIndex] === null
-      ) {
-        updatedIssues[issueIndex] = {
-          issue: updatedIssues[issueIndex],
-          incidentImages: [],
-        };
+      if (typeof updatedIssues[issueIndex] !== 'object' || updatedIssues[issueIndex] === null) {
+        updatedIssues[issueIndex] = { issue: updatedIssues[issueIndex], incidentImages: [] };
       }
 
       if (!updatedIssues[issueIndex].incidentImages) {
@@ -191,7 +184,7 @@ const AssignTaskModal = ({
     });
   };
 
-  const handleUploadToCloudinary = async (index) => {
+  const handleUploadToSupabase = async (index) => {
     const issue = flaggedIssues[index];
 
     // Check if issue and incidentImages exist
@@ -200,55 +193,39 @@ const AssignTaskModal = ({
       return;
     }
 
-    if (issue.incidentImages.length > 3) {
-      toast.error("Maximum of 3 images allowed per issue.");
-      return;
-    }
+    
 
     try {
       setUploading(true);
       const uploadedImageUrls = [];
 
       for (const image of issue.incidentImages) {
-        // Skip if already uploaded (URL exists)
-        if (typeof image === "string") {
-          uploadedImageUrls.push(image);
-          continue;
-        }
+        const filePath = `${issueImageCollectionName}/${rowId}/${index}/${image.file.name}`;
+        
+        // Upload the file to Supabase Storage
+        const { data, error } = await supabase.storage
+          .from('issues-images') // Your bucket name
+          .upload(filePath, image.file);
+        
+        if (error) throw error;
 
-        const formData = new FormData();
-        formData.append("file", image.file);
-        formData.append("upload_preset", "issuesImages");
-        formData.append(
-          "folder",
-          `${issueImageCollectionName}/${rowId}/${index}`
-        );
-
-        const response = await fetch(
-          `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload`,
-          {
-            method: "POST",
-            body: formData,
-          }
-        );
-
-        const data = await response.json();
-        if (data.error) throw new Error(data.error.message);
-
-        uploadedImageUrls.push(data.secure_url);
+        // Get the public URL
+        const { data: { publicUrl } } = supabase.storage
+          .from('issues')
+          .getPublicUrl(filePath);
+        
+        uploadedImageUrls.push(publicUrl);
       }
 
-      // Update database with image URLs
+      // Update Supabase with image URLs for the specific issue
       const { error } = await supabase
         .from(issueCollectionName)
         .update({
-          flaggedIssues: flaggedIssues.map((issue, i) =>
-            i === index
-              ? { ...issue, incidentImages: uploadedImageUrls }
-              : issue
-          ),
+          flaggedIssues: flaggedIssues.map((issue, i) => 
+            i === index ? { ...issue, incidentImages: uploadedImageUrls } : issue
+          )
         })
-        .eq("id", rowId);
+        .eq('id', rowId);
 
       if (error) throw error;
 
@@ -260,64 +237,6 @@ const AssignTaskModal = ({
       setUploading(false);
     }
   };
-
-  // const handleUploadToSupabase = async (index) => {
-  //   const issue = flaggedIssues[index];
-
-  //   // Check if issue and incidentImages exist
-  //   if (!issue?.incidentImages || issue.incidentImages.length === 0) {
-  //     toast.error("Please select at least one image to upload for this issue.");
-  //     return;
-  //   }
-
-  //   // Check if exceeding maximum
-  //   if (issue.incidentImages.length > 3) {
-  //     toast.error("Maximum of 3 images allowed per issue.");
-  //     return;
-  //   }
-
-  //   try {
-  //     setUploading(true);
-  //     const uploadedImageUrls = [];
-
-  //     for (const image of issue.incidentImages) {
-  //       const filePath = `${issueImageCollectionName}/${rowId}/${index}/${image.file.name}`;
-
-  //       // Upload the file to Supabase Storage
-  //       const { data, error } = await supabase.storage
-  //         .from('issues')
-  //         .upload(filePath, image.file);
-
-  //       if (error) throw error;
-
-  //       // Get the public URL
-  //       const { data: { publicUrl } } = supabase.storage
-  //         .from('issues')
-  //         .getPublicUrl(filePath);
-
-  //       uploadedImageUrls.push(publicUrl);
-  //     }
-
-  //     // Update Supabase with image URLs for the specific issue
-  //     const { error } = await supabase
-  //       .from(issueCollectionName)
-  //       .update({
-  //         flaggedIssues: flaggedIssues.map((issue, i) =>
-  //           i === index ? { ...issue, incidentImages: uploadedImageUrls } : issue
-  //         )
-  //       })
-  //       .eq('id', rowId);
-
-  //     if (error) throw error;
-
-  //     toast.success("Images uploaded successfully.");
-  //   } catch (error) {
-  //     console.error("Error uploading images:", error);
-  //     toast.error("Failed to upload images.");
-  //   } finally {
-  //     setUploading(false);
-  //   }
-  // };
 
   const handleMarkAsDone = (index) => {
     const updatedIssues = [...flaggedIssues];
@@ -359,7 +278,7 @@ const AssignTaskModal = ({
           isReassigned: "yes",
           dueDate: newDueDate.toISOString(),
         })
-        .eq("id", rowId);
+        .eq('id', rowId);
 
       if (error) throw error;
 
@@ -408,7 +327,7 @@ const AssignTaskModal = ({
       const { error } = await supabase
         .from(issueCollectionName)
         .update({ incidentComments: updatedComments })
-        .eq("id", rowId);
+        .eq('id', rowId);
 
       if (error) throw error;
     } catch (error) {
@@ -423,12 +342,12 @@ const AssignTaskModal = ({
       await supabase
         .from(completedInspectionCollectionName)
         .update({ flaggedIssues: updatedIssues })
-        .eq("id", inspectionId);
+        .eq('id', inspectionId);
 
       await supabase
         .from(issueCollectionName)
         .update({ flaggedIssues: updatedIssues })
-        .eq("id", rowId);
+        .eq('id', rowId);
     } catch (error) {
       console.error("Error saving status: ", error);
       toast.error("Failed to save status.");
@@ -501,9 +420,9 @@ const AssignTaskModal = ({
           organizationId: inspectionDetails.organizationId,
           resolvedAt: new Date().toISOString(),
           category: inspectionDetails.category,
-          isReassigned: inspectionDetails.isReassigned,
+          isReassigned: inspectionDetails.isReassigned
         })
-        .eq("id", rowId);
+        .eq('id', rowId);
 
       if (issueError) throw issueError;
 
@@ -514,7 +433,7 @@ const AssignTaskModal = ({
           status, // Use the dynamically determined status
           resolvedAt: new Date().toISOString(),
         })
-        .eq("id", inspectionId);
+        .eq('id', inspectionId);
 
       if (inspectionError) throw inspectionError;
 
@@ -661,7 +580,7 @@ const AssignTaskModal = ({
                     ) : (
                       <Button
                         className="mt-4 bg-[#D22779] text-white"
-                        onClick={() => handleUploadToCloudinary(index)}
+                        onClick={() => handleUploadToSupabase(index)}
                         disabled={uploading}
                       >
                         {uploading ? "Uploading..." : "Upload Fix"}

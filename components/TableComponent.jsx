@@ -92,7 +92,7 @@ export default function TableComponent({
   isIssueTableWithDvi = false,
   issueCollectionName = "Issue",
   issueImageCollectionName = "Issue",
-  completedInspectionCollectionName = "completed-inspection"
+  completedInspectionCollectionName = "CompletedInspection"
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
