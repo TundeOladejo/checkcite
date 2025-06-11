@@ -77,7 +77,7 @@ const Page = () => {
     const updatedIncidents = await Promise.all(
       fetchedIncidents.map(async (incident) => ({
         ...incident,
-        reportedAt: convertTimestampToISO(incident.reportedAt),
+        reportedAt: incident.reportedAt,
         reportee: await getHandlerName(incident.reportee),
       }))
     );
@@ -198,7 +198,7 @@ const Page = () => {
             dataFields={tableModalConfigs.incidentsFields}
             inputs={adminUserConfigs}
             emptyStatusIcon=""
-            emptyStatusTitle="You haven’t assigned incidents"
+            emptyStatusTitle="There are no incidents reported yet."
             emptyStatusDescription="All assigned incidents are found and managed here."
             isSingleFacility={true}
             isReportTable={true}

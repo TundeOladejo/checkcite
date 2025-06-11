@@ -12,12 +12,7 @@ import { fetchDviInspections } from "@/lib/fetchDviInspections";
 import { fetchLocations } from "@/lib/fetchLocations";
 import { fetchDviTypes } from "@/lib/fetchDviTypes";
 import { db } from "@/lib/firebase";
-import {
-  collection,
-  getDocs,
-  doc,
-  updateDoc,
-} from "firebase/firestore";
+import { collection, getDocs, doc, updateDoc } from "firebase/firestore";
 
 let itemsDropdown = [];
 
@@ -175,16 +170,6 @@ const Page = () => {
       label: "All Locations",
       options: mappedLocations,
     },
-    // {
-    //   value: "Select Facility Type",
-    //   label: "Facility Type",
-    //   options: mappedFacilityTypes,
-    // },
-    // {
-    //   value: "Select Location",
-    //   label: "Location",
-    //   options: mappedLocation,
-    // },
   ];
 
   return (
@@ -195,16 +180,18 @@ const Page = () => {
             Digital Vehicle Inspection
           </p>
           <p className="mt-1 truncate text-sm md:text-md leading-5 text-gray-500">
-            Monitor vehicle inspection results, issue resolutions, and track operational
-            health at a glance
+            Monitor vehicle inspection results, issue resolutions, and track
+            operational health at a glance
           </p>
         </div>
 
         {userRole !== "inspector" && (
-        <ExportReport combinedData={combinedData}
-          issues={issues}
-          mappedFacilityTypes={mappedFacilityTypes}
-          mappedLocation={mappedLocations} />
+          <ExportReport
+            combinedData={combinedData}
+            issues={issues}
+            mappedFacilityTypes={mappedFacilityTypes}
+            mappedLocation={mappedLocations}
+          />
         )}
       </div>
       <div className="container max-w-sm md:max-w-full">
@@ -220,7 +207,6 @@ const Page = () => {
                 <TabsTrigger value="vehicles">Vehicles</TabsTrigger>
                 <TabsTrigger value="categories">Categories</TabsTrigger>
               </>
-
             ) : null}
             <TabsTrigger value="issues">DVI Issues</TabsTrigger>
           </TabsList>

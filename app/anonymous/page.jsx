@@ -197,27 +197,31 @@ const fetchOrganizationsData = async () => {
   threeDaysAgo.setHours(0, 0, 0, 0);
 
   const getNextReportSerialNumber = async () => {
-    try {
-      const reportsQuery = query(
-        collection(db, "reportedIncidents"),
-        orderBy("serialNumber", "desc"),
-        limit(1)
-      );
-      const snapshot = await getDocs(reportsQuery);
+  try {
+    const { data, error } = await supabase
+      .from('ReportedIncident')
+      .select('serialNumber')
+      .order('serialNumber', { ascending: false })
+      .limit(1);
 
-      if (!snapshot.empty) {
-        const lastSerialNumber = snapshot.docs[0].data().serialNumber;
-        const numericPart = parseInt(lastSerialNumber.split("-")[1], 10);
-        return numericPart + 1;
-      }
-
-      // Start from 1 if there are no documents
-      return 1;
-    } catch (error) {
+    if (error) {
       console.error("Error fetching serial number:", error);
       throw new Error("Failed to generate serial number.");
     }
-  };
+
+    if (data && data.length > 0) {
+      const lastSerialNumber = data[0].serialNumber;
+      const numericPart = parseInt(lastSerialNumber.split("-")[1], 10);
+      return numericPart + 1;
+    }
+
+    // Start from 1 if there are no documents
+    return 1;
+  } catch (error) {
+    console.error("Unexpected error:", error);
+    throw new Error("Failed to generate serial number.");
+  }
+};
 
   const saveReportIncidents = async (data) => {
   setLoading(true);
@@ -232,7 +236,7 @@ const fetchOrganizationsData = async () => {
       (org) => org.organizationId === selectedFacilityData?.organizationId
     );
 
-    const reporteeEmail = organizationData?.groupEmail;
+    const reporteeEmail = await organizationData?.groupEmail;
 
     const nextSerial = await getNextReportSerialNumber();
     const formattedSerialNumber = `RPT-${String(nextSerial).padStart(3, "0")}`;
@@ -247,7 +251,7 @@ const fetchOrganizationsData = async () => {
       serialNumber: formattedSerialNumber,
       reportedAt: data.schedule,
       createdAt: new Date(),
-      reportee: reporteeEmail,
+      reportee: reporteeEmail || "checkcitedb@gmail.com",
       comment: data.observation,
       images: uploadedImageUrls,
       organizationId: organizationData.organizationId,

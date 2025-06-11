@@ -183,18 +183,20 @@ const CreateInspection = () => {
       try {
         const seenNames = new Set();
         const facilitiesData = await fetchFacilities();
-        const facilityData = facilitiesData.map((doc) => ({
-          value: doc.id,
-          name: doc.facilityName,
-          type: doc.type,
-          location: doc.location,
-        })).filter(({ name }) => {
-          if (seenNames.has(name)) {
-            return false; // Skip duplicates
-          }
-          seenNames.add(name);
-          return true; // Include unique names
-        });;
+        const facilityData = facilitiesData
+          .map((doc) => ({
+            value: doc.id,
+            name: doc.facilityName,
+            type: doc.type,
+            location: doc.location,
+          }))
+          .filter(({ name }) => {
+            if (seenNames.has(name)) {
+              return false; // Skip duplicates
+            }
+            seenNames.add(name);
+            return true; // Include unique names
+          });
         setFacilities(facilityData);
       } catch (error) {
         console.error("Error fetching facilities:", error);
@@ -231,10 +233,10 @@ const CreateInspection = () => {
           }))
           .filter(({ label }) => {
             if (seenNames.has(label)) {
-              return false; // Skip duplicates
+              return false;
             }
             seenNames.add(label);
-            return true; // Include unique names
+            return true;
           });
 
         const initialAnswerTypes = categoriesData.reduce((acc, category) => {
@@ -621,21 +623,25 @@ const CreateInspection = () => {
 
   const getNextInspectionSerialNumber = async () => {
     try {
-      const inspectionQuery = query(
-        collection(db, "inspections"),
-        orderBy("serialNumber", "desc"),
-        limit(1)
-      );
-      const snapshot = await getDocs(inspectionQuery);
+      const { data, error } = await supabase
+        .from("Inspection")
+        .select("serialNumber")
+        .order("serialNumber", { ascending: false })
+        .limit(1);
 
-      if (!snapshot.empty) {
-        const lastSerialNumber = snapshot.docs[0].data().serialNumber;
+      if (error) {
+        console.error("Supabase query error:", error);
+        throw new Error("Failed to fetch inspection serial number.");
+      }
+
+      if (data && data.length > 0) {
+        const lastSerialNumber = data[0].serialNumber;
         const numericPart = parseInt(lastSerialNumber.split("-")[1], 10);
         const nextNumber = numericPart + 1;
         return `INS-${String(nextNumber).padStart(3, "0")}`;
       }
 
-      // Start from INS-001 if there are no documents
+      // If no inspections found
       return "INS-001";
     } catch (error) {
       console.error("Error fetching serial number:", error);
