@@ -15,26 +15,12 @@ import { FaPlus } from "react-icons/fa6";
 import { RiDeleteBin6Line } from "react-icons/ri";
 import DatePicker from "@/components/DatePicker";
 import { fetchFacilities } from "@/lib/fetchFacilities";
-import { db } from "@/lib/firebase";
-import {
-  arrayUnion,
-  arrayRemove,
-  doc,
-  collection,
-  query,
-  addDoc,
-  getDoc,
-  getDocs,
-  updateDoc,
-  orderBy,
-  onSnapshot,
-  limit,
-} from "firebase/firestore";
 import { toast } from "sonner";
 import checklists from "@/components/QuestionsBank";
 import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 import { fetchAssignees } from "@/lib/fetchAssignees";
 import { fetchCategories } from "@/lib/fetchCategories";
+import { createClient } from "@/lib/supabase/client";
 
 const Page = () => {
   return (
@@ -112,46 +98,51 @@ const CreateInspection = () => {
   const [savedEntries, setSavedEntries] = useState([]); // Saved assignments
   const [formCategories, setFormCategories] = useState([]);
 
+  const supabase = createClient();
+
   useEffect(() => {
     if (inspectionId) {
-      const docRef = doc(db, "inspections", inspectionId);
       const fetchInspection = async () => {
         setLoading(true);
         try {
-          const docSnap = await getDoc(docRef);
+          const { data, error } = await supabase
+            .from('Inspection')
+            .select('*')
+            .eq('id', inspectionId)
+            .single();
 
-          if (docSnap.exists()) {
-            const createdData = docSnap.data();
-            setInspectionDetails(createdData);
+          if (error) throw error;
+
+          if (data) {
+            setInspectionDetails(data);
             setCreatedDocExists(true);
-
-            setPreviousAssignee(createdData.assignee);
+            setPreviousAssignee(data.assignee);
 
             // Pre-fill form values
             setFormValues({
-              facility: createdData.facility?.value || "",
-              type: createdData.type || "",
-              assignee: createdData.assignee?.name || "",
-              schedule: createdData.schedule || "",
-              category: createdData.category || "",
+              facility: data.facility?.value || "",
+              type: data.type || "",
+              assignee: data.assignee?.name || "",
+              schedule: data.schedule || "",
+              category: data.category || "",
             });
 
             // Pre-fill entries
-            setEntries(createdData.entries || {});
+            setEntries(data.entries || {});
 
             // Pre-fill handlers
-            setSavedEntries(createdData.handlers || []);
+            setSavedEntries(data.handlers || []);
 
             // Pre-fill selectedAssigneeValue
-            setSelectedAssigneeValue(createdData.assignee?.name || "");
+            setSelectedAssigneeValue(data.assignee?.name || "");
 
             // Pre-fill selectedFacilityType
-            setSelectedFacilityType(createdData.type || "");
+            setSelectedFacilityType(data.type || "");
 
             // Set type based on facility
-            setType(createdData.type || "");
+            setType(data.type || "");
 
-            setFacilityName(createdData.facility?.name || "");
+            setFacilityName(data.facility?.name || "");
           } else {
             console.error("No inspection found with this ID.");
           }
@@ -649,100 +640,90 @@ const CreateInspection = () => {
     }
   };
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setLoading(true);
+const handleSubmit = async (event) => {
+  event.preventDefault();
+  setLoading(true);
 
-    try {
-      const selectedFacility = facilities.find(
-        (facility) => facility.value === formValues.facility
-      );
-      const selectedAssignee = allAssignees.find(
-        (assignee) => assignee.name === formValues.assignee
-      );
+  try {
+    const selectedFacility = facilities.find(
+      (facility) => facility.value === formValues.facility
+    );
+    const selectedAssignee = allAssignees.find(
+      (assignee) => assignee.name === formValues.assignee
+    );
 
-      const organizationId = await fetchOrganizationId();
-      const createdAt = new Date();
-      const status = determineStatus(formValues.schedule, createdAt);
-      const serialNumber = await getNextInspectionSerialNumber();
+    const organizationId = await fetchOrganizationId();
+    const createdAt = new Date();
+    const status = determineStatus(formValues.schedule, createdAt);
+    const serialNumber = await getNextInspectionSerialNumber();
 
-      const updatedEntries = {
-        ...entries,
-        ...(formValues.category === "full-audit"
-          ? Object.keys(entries).reduce((acc, type) => {
-              acc[type] = [
-                ...(entries[type] || []),
-                ...filteredQuestions
-                  .filter((questionSet) => questionSet.type === type)
-                  .flatMap((questionSet) => questionSet.questions)
-                  .map((question) => ({
-                    id: doc(collection(db, "inspections")).id,
-                    question,
-                    answerType: "Yes No",
-                    type,
-                  })),
-              ];
-              return acc;
-            }, {})
-          : {
-              [formValues.category]: [
-                ...(entries[formValues.category] || []),
-                ...filteredQuestions.map((question) => ({
-                  id: doc(collection(db, "inspections")).id,
+    // Supabase doesn't need document references like Firebase
+    const generateId = () => Math.random().toString(36).substring(2, 15);
+
+    const updatedEntries = {
+      ...entries,
+      ...(formValues.category === "full-audit"
+        ? Object.keys(entries).reduce((acc, type) => {
+            acc[type] = [
+              ...(entries[type] || []),
+              ...filteredQuestions
+                .filter((questionSet) => questionSet.type === type)
+                .flatMap((questionSet) => questionSet.questions)
+                .map((question) => ({
+                  id: generateId(),
                   question,
                   answerType: "Yes No",
-                  type: formValues.category,
+                  type,
                 })),
-              ],
-            }),
-      };
+            ];
+            return acc;
+          }, {})
+        : {
+            [formValues.category]: [
+              ...(entries[formValues.category] || []),
+              ...filteredQuestions.map((question) => ({
+                id: generateId(),
+                question,
+                answerType: "Yes No",
+                type: formValues.category,
+              })),
+            ],
+          }),
+    };
 
-      const inspectionData = {
-        facility: {
-          name: selectedFacility ? selectedFacility.name : "",
-          value: formValues.facility,
-        },
-        type: type,
-        assignee: {
-          id: selectedAssignee.id,
-          name: selectedAssignee ? selectedAssignee.name : "",
-        },
-        schedule: formValues.schedule,
-        category: formValues.category,
-        status,
-        createdAt,
-        serialNumber,
-        entries: updatedEntries,
-        handlers: savedEntries, // Include handlers and their assigned questions
-        organizationId: organizationId,
-        activeUsers: [],
-      };
+    const inspectionData = {
+      facility: {
+        name: selectedFacility ? selectedFacility.name : "",
+        value: formValues.facility,
+      },
+      type: type,
+      assignee: {
+        id: selectedAssignee.id,
+        name: selectedAssignee ? selectedAssignee.name : "",
+      },
+      schedule: formValues.schedule,
+      category: formValues.category,
+      status,
+      createdAt: createdAt,
+      serialNumber: serialNumber,
+      entries: updatedEntries,
+      handlers: savedEntries,
+      organizationId: organizationId,
+      activeUsers: [],
+    };
 
-      if (createdDocExists) {
-        const inspectionRef = doc(db, "inspections", inspectionId);
-        // Check if the assignee has changed
-        if (previousAssignee && previousAssignee.name !== formValues.assignee) {
-          // Notify both the new and former assignees
-          await fetch("/api/inspection-update-mail", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              assignee: inspectionData.assignee.name, // New assignee
-              dueDate: inspectionData.schedule,
-              serialNumber: serialNumber,
-              previousAssignee: previousAssignee.name, // Former assignee
-              facilityName: inspectionData.facility.name,
-              inspectionType: inspectionData.category,
-              inspectionID: inspectionData.serialNumber,
-            }),
-          });
-        }
-        await updateDoc(inspectionRef, inspectionData);
-        toast.success("Inspection updated successfully!");
-      } else {
-        await fetch("/api/inspection-mail", {
+    if (createdDocExists) {
+      // Update existing inspection in Supabase
+      const { error } = await supabase
+        .from('Inspection')
+        .update(inspectionData)
+        .eq('id', inspectionId);
+
+      if (error) throw error;
+
+      // Check if the assignee has changed
+      if (previousAssignee && previousAssignee.name !== formValues.assignee) {
+        await fetch("/api/inspection-update-mail", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -751,19 +732,44 @@ const CreateInspection = () => {
             assignee: inspectionData.assignee.name,
             dueDate: inspectionData.schedule,
             serialNumber: serialNumber,
+            previousAssignee: previousAssignee.name,
+            facilityName: inspectionData.facility.name,
+            inspectionType: inspectionData.category,
+            inspectionID: inspectionData.serialNumber,
           }),
         });
-        await addDoc(collection(db, "inspections"), inspectionData);
-        toast.success("Inspection created successfully!");
       }
+      toast.success("Inspection updated successfully!");
+    } else {
+      // Insert new inspection in Supabase
+      const { data, error } = await supabase
+        .from('Inspection')
+        .insert([inspectionData])
+        .select();
 
-      setLoading(false);
-      router.push("/inspections");
-    } catch (error) {
-      console.error("Error creating/updating inspection:", error);
-      setLoading(false);
+      if (error) throw error;
+
+      await fetch("/api/inspection-mail", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          assignee: inspectionData.assignee.name,
+          dueDate: inspectionData.schedule,
+          serialNumber: serialNumber,
+        }),
+      });
+      toast.success("Inspection created successfully!");
     }
-  };
+
+    setLoading(false);
+    router.push("/inspections");
+  } catch (error) {
+    console.error("Error creating/updating inspection:", error);
+    setLoading(false);
+  }
+};
 
   const getVisibleTypes = (type) => {
     const categoriesData = formCategories.map((doc) => ({

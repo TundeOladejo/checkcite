@@ -1,10 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { IoFilterOutline } from "react-icons/io5";
-import { HiOutlineCog6Tooth } from "react-icons/hi2";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
 import {
@@ -20,7 +18,6 @@ import TableComponent from "@/components/TableComponent";
 import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
 import { fetchIncidents } from "@/lib/fetchIncidents";
 import { fetchAssignees } from "@/lib/fetchAssignees";
-import convertTimestampToISO from "@/utils/formatTimeStamp";
 
 const tableConfigs = {
   incidents: [
