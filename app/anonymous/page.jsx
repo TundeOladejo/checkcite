@@ -41,6 +41,7 @@ import {
   orderBy,
 } from "firebase/firestore";
 import uploadImages from "@/lib/uploadImages";
+import { createClient } from "@/lib/supabase/client";
 
 const formSchema = z.object({
   schedule: z.coerce.date({
@@ -65,53 +66,36 @@ const Page = () => {
   const [selectedImages, setSelectedImages] = useState([]);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
 
+  const supabase = createClient();
+
   useEffect(() => {
     const fetchLocationsData = async () => {
-      try {
-        const querySnapshot = await getDocs(collection(db, "locations"));
-        const locationsData = querySnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-        setLocations(locationsData);
-      } catch (error) {
-        console.error("Error fetching pass/fail data:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
+  const { data, error } = await supabase.from('Location').select('*');
+  if (error) {
+    console.error("Error fetching locations:", error);
+    return;
+  }
+  setLocations(data);
+};
 
-    const fetchFacilitiesData = async () => {
-      try {
-        const querySnapshot = await getDocs(collection(db, "facilities"));
-        const facilitiesData = querySnapshot.docs
-          .map((doc) => ({
-            id: doc.id,
-            ...doc.data(),
-          }))
-          .filter((facility) => facility.organizationId); // Filter out missing orgId
-        setFacilities(facilitiesData);
-      } catch (error) {
-        console.error("Error fetching facilities data:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
+const fetchFacilitiesData = async () => {
+  const { data, error } = await supabase.from('Facility').select('*');
+  if (error) {
+    console.error("Error fetching facilities:", error);
+    return;
+  }
+  setFacilities(data.filter((f) => f.organizationId));
+};
 
-    const fetchOrganizationsData = async () => {
-      try {
-        const querySnapshot = await getDocs(collection(db, "organizations"));
-        const organizationsData = querySnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-        setOrganizations(organizationsData);
-      } catch (error) {
-        console.error("Error fetching pass/fail data:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
+const fetchOrganizationsData = async () => {
+  const { data, error } = await supabase.from('Organization').select('*');
+  if (error) {
+    console.error("Error fetching organizations:", error);
+    return;
+  }
+  setOrganizations(data);
+};
+
 
     fetchLocationsData();
     fetchFacilitiesData();
@@ -213,98 +197,97 @@ const Page = () => {
   threeDaysAgo.setHours(0, 0, 0, 0);
 
   const getNextReportSerialNumber = async () => {
-    try {
-      const reportsQuery = query(
-        collection(db, "reportedIncidents"),
-        orderBy("serialNumber", "desc"),
-        limit(1)
-      );
-      const snapshot = await getDocs(reportsQuery);
+  try {
+    const { data, error } = await supabase
+      .from('ReportedIncident')
+      .select('serialNumber')
+      .order('serialNumber', { ascending: false })
+      .limit(1);
 
-      if (!snapshot.empty) {
-        const lastSerialNumber = snapshot.docs[0].data().serialNumber;
-        const numericPart = parseInt(lastSerialNumber.split("-")[1], 10);
-        return numericPart + 1;
-      }
-
-      // Start from 1 if there are no documents
-      return 1;
-    } catch (error) {
+    if (error) {
       console.error("Error fetching serial number:", error);
       throw new Error("Failed to generate serial number.");
     }
-  };
+
+    if (data && data.length > 0) {
+      const lastSerialNumber = data[0].serialNumber;
+      const numericPart = parseInt(lastSerialNumber.split("-")[1], 10);
+      return numericPart + 1;
+    }
+
+    // Start from 1 if there are no documents
+    return 1;
+  } catch (error) {
+    console.error("Unexpected error:", error);
+    throw new Error("Failed to generate serial number.");
+  }
+};
 
   const saveReportIncidents = async (data) => {
-    try {
-      setLoading(true);
+  setLoading(true);
+  try {
+    const uploadedImageUrls = await uploadImages(data.selectedImages);
 
-      const uploadedImageUrls = await uploadImages(data.selectedImages);
+    const selectedFacilityData = facilities.find(
+      (facility) => facility.facilityName === selectedFacility
+    );
 
-      const selectedFacilityData = facilities.find(
-        (facility) => facility.facilityName === selectedFacility
-      );
+    const organizationData = organizations.find(
+      (org) => org.organizationId === selectedFacilityData?.organizationId
+    );
 
-      const organizationData = organizations.find(
-        (organization) =>
-          organization.organizationId === selectedFacilityData?.organizationId
-      );
+    const reporteeEmail = await organizationData?.groupEmail;
 
-      const reporteeEmail = organizationData?.groupEmail;
+    const nextSerial = await getNextReportSerialNumber();
+    const formattedSerialNumber = `RPT-${String(nextSerial).padStart(3, "0")}`;
 
-      const startingSerialNumber = await getNextReportSerialNumber();
-      const formattedSerialNumber = `RPT-${String(
-        startingSerialNumber
-      ).padStart(3, "0")}`;
+    const reportData = {
+      facility: {
+        name: selectedFacilityData?.facilityName,
+        value: selectedFacilityData?.id,
+      },
+      type: "Anonymous",
+      status: "pending",
+      serialNumber: formattedSerialNumber,
+      reportedAt: data.schedule,
+      createdAt: new Date(),
+      reportee: reporteeEmail || "checkcitedb@gmail.com",
+      comment: data.observation,
+      images: uploadedImageUrls,
+      organizationId: organizationData.organizationId,
+      reportedFrom: "Anonymous Inspection",
+      isReassigned: "no",
+    };
 
-      const reportData = {
-        facility: {
-          name: selectedFacilityData?.facilityName,
-          value: selectedFacilityData?.id,
-        },
-        type: "Anonymous",
-        status: "pending",
-        serialNumber: formattedSerialNumber,
-        reportedAt: data.schedule,
-        createdAt: new Date(),
-        reportee: reporteeEmail,
-        comment: data.observation,
-        images: uploadedImageUrls,
-        organizationId: organizationData.organizationId,
-        reportedFrom: "Anonymous Inspection",
-        isReassigned: "no",
-      };
+    const { error } = await supabase
+      .from("ReportedIncident")
+      .insert([reportData]);
 
-      console.log("reportData", reportData);
+    if (error) throw error;
 
-      const batch = writeBatch(db);
-      const newReportRef = doc(collection(db, "reportedIncidents"));
-      batch.set(newReportRef, reportData);
-      await batch.commit();
+    await fetch("/api/anonymous-incident-mail", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        reportee: reportData.reportee,
+        serialNumber: reportData.serialNumber,
+        schedule: data.schedule,
+        location: data.selectedLocation,
+        facility: data.selectedFacility,
+        issue: data.observation,
+      }),
+    });
 
-      await fetch("/api/anonymous-incident-mail", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          reportee: reportData.reportee,
-          serialNumber: reportData.serialNumber,
-          schedule: data.schedule,
-          location: data.selectedLocation,
-          facility: data.selectedFacility,
-          issue: data.observation,
-        }),
-      });
-
-      return true;
-    } catch (error) {
-      console.error("Error saving report:", error);
-      throw error;
-    } finally {
-      setLoading(false);
-    }
-  };
+    return true;
+  } catch (error) {
+    console.error("Error saving report:", error);
+    throw error;
+  } finally {
+    setLoading(false);
+  }
+};
 
   const handleSubmit = async (data) => {
     const finalData = {

@@ -64,6 +64,9 @@ import { fetchLocations } from "@/lib/fetchLocations";
 import { toast } from "sonner";
 import { Progress } from "@/components/ui/progress";
 import MultiSelectComboBox from "@/components/MultiSelectComboBox";
+import { createClient } from "@/lib/supabase/client";
+
+const supabase = createClient();
 
 const lineChartConfig = {
   resolved: {
@@ -406,15 +409,15 @@ const Page = () => {
     const fetchInspections = async () => {
       try {
         const orgId = await fetchOrganizationId();
-        const inspectionsCollection = collection(db, "inspections");
-        const inspectionsSnapshot = await getDocs(inspectionsCollection);
-        const inspectionsList = inspectionsSnapshot.docs
-          .map((doc) => ({
-            id: doc.id,
-            ...doc.data(),
-          }))
-          .filter((issue) => issue.organizationId === orgId);
-        setInspections(inspectionsList);
+
+        const { data, error } = await supabase
+          .from("Inspection")
+          .select("*")
+          .eq("organizationId", orgId)
+          .order('serialNumber', { ascending: false });;
+
+        if (error) throw error;
+        setInspections(data || []);
       } catch (error) {
         console.error("Error fetching inspections:", error);
       } finally {
@@ -425,17 +428,17 @@ const Page = () => {
     const fetchIssues = async () => {
       try {
         const orgId = await fetchOrganizationId();
-        const issuesCollection = collection(db, "issues");
-        const issuesSnapshot = await getDocs(issuesCollection);
-        const issuesList = issuesSnapshot.docs
-          .map((doc) => ({
-            id: doc.id,
-            ...doc.data(),
-          }))
-          .filter((issue) => issue.organizationId === orgId);
-        setIssues(issuesList);
+
+        const { data, error } = await supabase
+          .from("Issue")
+          .select("*")
+          .eq("organizationId", orgId)
+          .order('serialNumber', { ascending: false });;
+
+        if (error) throw error;
+        setIssues(data || []);
       } catch (error) {
-        console.error("Error fetching inspections:", error);
+        console.error("Error fetching issues:", error);
       } finally {
         setLoading(false);
       }
@@ -443,18 +446,16 @@ const Page = () => {
 
     const fetchInspectionScores = async () => {
       try {
-        const scoresCollection = collection(db, "completed-inspection");
-        const scoresSnapshot = await getDocs(scoresCollection);
-        const scoresList = scoresSnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-        setInspectionScores(scoresList); // Store scores in state
+        const { data, error } = await supabase
+          .from("CompletedInspection")
+          .select("*");
+
+        if (error) throw error;
+        setInspectionScores(data || []);
       } catch (error) {
         console.error("Error fetching inspection scores:", error);
       }
     };
-
     fetchIssues();
     fetchInspections();
     fetchInspectionScores(); // Call the new function

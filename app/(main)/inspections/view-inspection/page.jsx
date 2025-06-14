@@ -1,8 +1,6 @@
 "use client";
 import React, { useEffect, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { db } from "@/lib/firebase";
-import { doc, getDoc } from "firebase/firestore";
 import {
   Accordion,
   AccordionContent,
@@ -11,6 +9,7 @@ import {
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { getStorage } from "firebase/storage";
+import { createClient } from "@/lib/supabase/client";
 
 const Page = () => {
   return (
@@ -45,46 +44,49 @@ const InspectionContent = () => {
   const router = useRouter();
   const storage = getStorage();
 
+  const supabase = createClient();
+
   useEffect(() => {
     if (!inspectionId) return;
 
-    const fetchInspectionDetails = async () => {
+    const fetchData = async () => {
       try {
-        const docRef = doc(db, "inspections", inspectionId);
-        const docSnap = await getDoc(docRef);
+        // First fetch inspection details
+        const { data: inspectionData, error: inspectionError } = await supabase
+          .from("Inspection")
+          .select("*")
+          .eq("id", inspectionId)
+          .single();
 
-        if (docSnap.exists()) {
-          setInspectionDetails(docSnap.data());
-        } else {
-          setError("No such inspection found!");
-        }
-      } catch (err) {
-        setError("Error fetching inspection details");
-      } finally {
-        setLoading(false);
-      }
-    };
+        if (inspectionError) throw inspectionError;
+        if (!inspectionData) throw new Error("No such inspection found!");
 
-    const fetchCompletedInspection = async () => {
-      try {
-        const completedDocRef = doc(db, "completed-inspection", inspectionId);
-        const completedDocSnap = await getDoc(completedDocRef);
+        setInspectionDetails(inspectionData);
 
-        if (completedDocSnap.exists()) {
+        // Then try to fetch completed inspection
+        const { data: completedData, error: completedError } = await supabase
+          .from("CompletedInspection")
+          .select("*")
+          .eq("id", inspectionId);
+
+        if (completedError) throw completedError;
+
+        if (completedData && completedData.length > 0) {
+          const completedInspection = completedData[0];
           setCompletedDocExists(true);
-          const completedData = completedDocSnap.data();
-          setAnswers(completedData.answers || {});
-          setNotes(completedData.notes || {});
-          setImages(completedData.images || {});
-          setFlaggedIssues(completedData.flaggedIssues || []);
-          setAssignedEmails(completedData.assignedEmails || {});
-          setScore(completedData.score || 0);
-          setIncidentComments(completedData.incidentComments || [])
+          setAnswers(completedInspection.answers || {});
+          setNotes(completedInspection.notes || {});
+          setImages(completedInspection.images || {});
+          setFlaggedIssues(completedInspection.flaggedIssues || []);
+          setAssignedEmails(completedInspection.assignedEmails || {});
+          setScore(completedInspection.score || 0);
+          setIncidentComments(completedInspection.incidentComments || []);
+
           const updatedProgress = {};
-          Object.entries(inspectionDetails.entries || {}).forEach(
+          Object.entries(inspectionData.entries || {}).forEach(
             ([category, categoryQuestions]) => {
               updatedProgress[category] = {
-                answered: categoryQuestions.length, // All questions are considered answered
+                answered: categoryQuestions.length,
                 total: categoryQuestions.length,
               };
             }
@@ -92,12 +94,14 @@ const InspectionContent = () => {
           setProgress(updatedProgress);
         }
       } catch (err) {
-        console.error("Error fetching completed inspection data:", err);
+        console.error("Error fetching data:", err.message);
+        setError(err.message);
+      } finally {
+        setLoading(false);
       }
     };
 
-    fetchInspectionDetails();
-    fetchCompletedInspection();
+    fetchData();
   }, [inspectionId]);
 
   useEffect(() => {

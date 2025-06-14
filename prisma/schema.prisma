@@ -8,277 +8,287 @@ datasource db {
 }
 
 model Category {
-  id              String @id
-  category        String
-  organizationId  String
-  value           String
-  status          String
-  inspectionCount Int
-  description     String
-  categoryStatus  String
+  id              String @id @default(dbgenerated("gen_random_uuid()"))
+  category        String?
+  organizationId  String?
+  value           String?
+  status          String?
+  inspectionCount Int?
+  description     String?
+  categoryStatus  String?
 }
 
 model CompletedInspection {
-  id               String   @id
-  savedNotes       Json
-  incidentComments Json
+  id               String   @id @default(dbgenerated("gen_random_uuid()"))
+  savedNotes       Json?
+  incidentComments Json?
   inspectionId     String
-  answers          Json
-  notes            Json
-  images           Json
-  flaggedIssues    Json
-  score            Int
-  category         String
-  comment          String
-  serialNumber     String
-  type             String
-  completedAt      DateTime
-  status           String
-  organizationId   String
+  answers          Json?
+  notes            Json?
+  images           Json?
+  flaggedIssues    Json?
+  score            Int?
+  category         String?
+  comment          String?
+  serialNumber     String?
+  type             String?
+  completedAt      DateTime?
+  status           String?
+  organizationId   String?
+  resolvedAt       Json?
 }
 
 model DviCompletedInspection {
-  id               String   @id
-  incidentComments Json
-  inspectionId     String
-  answers          Json
-  notes            Json
-  savedNotes       Json
-  images           Json
-  flaggedIssues    Json
-  score            Int
-  category         String
-  comment          String
-  serialNumber     String
-  type             Json
-  completedAt      DateTime
-  status           String
-  organizationId   String
+  id               String   @id @default(dbgenerated("gen_random_uuid()"))
+  incidentComments Json?
+  inspectionId     String?
+  answers          Json?
+  notes            Json?
+  savedNotes       Json?
+  images           Json?
+  flaggedIssues    Json?
+  score            Int?
+  category         String?
+  comment          String?
+  serialNumber     String?
+  type             Json?
+  completedAt      DateTime?
+  status           String?
+  organizationId   String?
 }
 
 model DviAccess {
-  id         String   @id
-  itemId     String
-  hasDvi     Boolean
-  dviAddedAt DateTime
+  id         String   @id @default(dbgenerated("gen_random_uuid()"))
+  itemId     String?
+  hasDvi     Boolean?
+  dviAddedAt DateTime?
 }
 
 model DviCategory {
-  id              String @id
-  category        String
-  description     String
-  categoryStatus  String
-  organizationId  String
-  value           String
-  inspectionCount Int
+  id              String @id @default(dbgenerated("gen_random_uuid()"))
+  category        String?
+  description     String?
+  categoryStatus  String?
+  organizationId  String?
+  value           String?
+  inspectionCount Int?
 }
 
 model DviInspection {
-  id             String   @id
-  handlers       Json
-  activeUsers    Json
-  location       Json
-  type           Json
-  assignee       Json
-  schedule       String
-  category       String
-  status         String
-  createdAt      DateTime
-  serialNumber   String
-  entries        Json
-  organizationId String
+  id             String   @id @default(dbgenerated("gen_random_uuid()"))
+  handlers       Json?
+  activeUsers    Json?
+  location       Json?
+  type           Json?
+  assignee       Json?
+  schedule       String?
+  category       String?
+  status         String?
+  createdAt      DateTime?
+  serialNumber   String?
+  entries        Json?
+  organizationId String?
 }
 
 model DviIssue {
-  id                 String    @id
-  comment            Json
-  location           Json
-  type               Json
-  status             String
-  serialNumber       String
+  id                 String    @id @default(dbgenerated("gen_random_uuid()"))
+  comment            Json?
+  location           Json?
+  type               Json?
+  status             String?
+  serialNumber       String?
   dueDate            DateTime?
-  inspectionId       String
-  flaggedAt          DateTime
-  createdAt          DateTime
-  issueHandler       String
-  flaggedIssues      Json
-  organizationId     String
-  category           String
-  isReassigned       String
-  inspectionAssignee Json
+  inspectionId       String?
+  flaggedAt          DateTime?
+  createdAt          DateTime?
+  issueHandler       String?
+  flaggedIssues      Json?
+  organizationId     String?
+  category           String?
+  isReassigned       String?
+  inspectionAssignee Json?
 }
 
 model DviQuestion {
-  id         String   @id
-  text       String
-  type       String
-  answerType String
-  createdAt  DateTime
+  id         String   @id @default(dbgenerated("gen_random_uuid()"))
+  text       String?
+  type       String?
+  answerType String?
+  createdAt  DateTime?
 }
 
 model DviType {
-  id             String @id
-  typeName       String
-  organizationId String
-  value          String
+  id             String @id @default(dbgenerated("gen_random_uuid()"))
+  typeName       String?
+  organizationId String?
+  value          String?
 }
 
 model Escalation {
-  id           String @id
-  facility     Json
-  target       Json
-  reminder     Json
-  categoryData Json
+  id           String @id @default(dbgenerated("gen_random_uuid()"))
+  facility     Json?
+  target       Json?
+  reminder     Json?
+  categoryData Json?
 }
 
 model Facility {
-  id             String @id
-  facilityName   String
-  type           String
-  location       String
-  status         String
-  organizationId String
+  id             String @id @default(dbgenerated("gen_random_uuid()"))
+  facilityName   String?
+  type           String?
+  location       String?
+  status         String?
+  organizationId String?
 }
 
 model FacilityType {
-  id             String @id
-  typeName       String
-  organizationId String
-  value          String
+  id             String @id @default(dbgenerated("gen_random_uuid()"))
+  typeName       String?
+  organizationId String?
+  value          String?
 }
 
 model Inspection {
-  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id             String   @id @default(dbgenerated("gen_random_uuid()"))
   activeUsers    Json?
-  facility       Json
-  type           String
-  assignee       Json
-  schedule       String
-  category       String
-  createdAt      DateTime
-  serialNumber   String
-  entries        Json
+  facility       Json?
+  type           String?
+  assignee       Json?
+  schedule       Json?
+  category       String?
+  createdAt      DateTime?
+  serialNumber   String?
+  entries        Json?
   handlers       Json?
-  organizationId String
-  status         String
+  organizationId String?
+  status         String?
+  inspectionStartDate   DateTime?
+
 }
 
 model Invite {
   id               String   @id @default(dbgenerated("gen_random_uuid()"))
-  email            String
-  role             String
-  userId           String
-  organizationId   String
+  email            String?
+  role             String?
+  userId           String?
+  organizationId   String?
   organizationName String?
-  createdAt        DateTime
+  createdAt        DateTime?
   facilities       Json?
   facility         String?
 }
 
 model Issue {
-  id                 String    @id
-  comment            Json
-  facility           Json
-  type               String
-  status             String
-  serialNumber       String
-  dueDate            DateTime?
-  inspectionId       String
-  flaggedAt          DateTime
-  createdAt          DateTime
+  id                 String    @id @default(dbgenerated("gen_random_uuid()"))
+  comment            Json?
+  facility           Json?
+  type               String?
+  status             String?
+  serialNumber       String?
+  dueDate            Json?
+  inspectionId       String?
+  flaggedAt          DateTime?
+  createdAt          DateTime?
   issueHandler       String?
-  flaggedIssues      Json
-  organizationId     String
-  category           String
-  isReassigned       String
+  flaggedIssues      Json?
+  organizationId     String?
+  category           String?
+  isReassigned       String?
   inspectionAssignee Json?
+  incidentComments   Json?
+  resolvedAt         Json?
 }
 
 model Location {
-  id             String @id
-  country        String
-  state          String
-  address        String
-  organizationId String
+  id             String @id @default(dbgenerated("gen_random_uuid()"))
+  country        String?
+  state          String?
+  address        String?
+  organizationId String?
 }
 
 model Organization {
   id               String    @id @default(dbgenerated("gen_random_uuid()"))
-  organizationId   String
-  organizationName String
-  email            String
-  role             String
-  createdAt        DateTime
+  organizationId   String?
+  organizationName String?
+  email            String?
+  role             String?
+  createdAt        DateTime?
   userId           String?
   itemId           String?
   dviAddedAt       DateTime?
   hasDvi           Boolean?
   dviRemovedAt     DateTime?
+  groupEmail       Json?
 }
 
 model Otp {
-  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  email     String
-  otp       String
-  expiresAt DateTime
-  createdAt DateTime
+  id        String   @id @default(dbgenerated("gen_random_uuid()"))
+  email     String?
+  otp       String?
+  expiresAt DateTime?
+  createdAt DateTime?
+  updatedAt Json?
 }
 
 model Permission {
-  id              String @id
-  userPermissions Json
+  id              String @id @default(dbgenerated("gen_random_uuid()"))
+  userPermissions Json?
 }
 
 model ReportedIncident {
-  id             String   @id
-  images         Json
-  facility       Json
-  type           String
-  status         String
-  serialNumber   String
-  inspectionId   String
-  reportedAt     DateTime
-  createdAt      DateTime
-  comment        String
-  organizationId String
-  reportee       String
+  id             String   @id @default(dbgenerated("gen_random_uuid()"))
+  images         Json?
+  facility       Json?
+  type           String?
+  status         String?
+  serialNumber   String?
+  inspectionId   String?
+  reportedAt     DateTime?
+  createdAt      DateTime?
+  comment        String?
+  organizationId String?
+  reportee       String?
   fixImages      Json?
   fixStatus      String?
   resolvedAt     Json?
+  reportedFrom   String?
+  isReassigned   String?
+  assignedAt     Json?
 }
 
 model SavedCustomQuestion {
-  id             String   @id
-  question       String
-  type           String
-  category       String
-  answerType     String
-  organizationId String
-  createdAt      DateTime
-  updatedAt      DateTime
+  id             String   @id @default(dbgenerated("gen_random_uuid()"))
+  question       String?
+  type           String?
+  category       String?
+  answerType     String?
+  organizationId String?
+  createdAt      DateTime?
+  updatedAt      DateTime?
 }
 
 model TourGuide {
-  id            String  @id
-  tourCompleted Boolean
+  id            String  @id @default(dbgenerated("gen_random_uuid()"))
+  tourCompleted Boolean?
 }
 
 model Vehicle {
-  id                          String  @id
-  make                        String
-  model                       String
-  year                        String
-  gearBox                     String
-  engineHorsePower            String
-  bodyType                    String
-  bodyColor                   String
-  mileage                     String
+  id                          String  @id @default(dbgenerated("gen_random_uuid()"))
+  make                        String?
+  model                       String?
+  year                        String?
+  gearBox                     String?
+  engineHorsePower            String?
+  bodyType                    String?
+  bodyColor                   String?
+  mileage                     String?
   wheelBase                   String?
-  condition                   String
-  chasis                      String
+  condition                   String?
+  chasis                      String?
   driveWheel                  String?
   location                    String?
-  organizationId              String
-  createdAt                   String
-  vehicleIdentificationNumber String
+  organizationId              String?
+  createdAt                   String?
+  vin                         String?
 }

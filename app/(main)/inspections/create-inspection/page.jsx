@@ -14,33 +14,13 @@ import {
 import { FaPlus } from "react-icons/fa6";
 import { RiDeleteBin6Line } from "react-icons/ri";
 import DatePicker from "@/components/DatePicker";
-import RecurringInspectionCalendar from '@/components/RecurringInspectionCalendar';
-import { fetchSupabaseFacilities } from "@/lib/fetchSupabaseFacilities";
-import { db } from "@/lib/firebase";
-import {
-  arrayUnion,
-  arrayRemove,
-  doc,
-  collection,
-  query,
-  addDoc,
-  getDoc,
-  getDocs,
-  updateDoc,
-  orderBy,
-  onSnapshot,
-  writeBatch,
-  limit,
-} from "firebase/firestore";
+import { fetchFacilities } from "@/lib/fetchFacilities";
 import { toast } from "sonner";
 import checklists from "@/components/QuestionsBank";
 import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
-import { fetchSupabaseAssignees } from "@/lib/fetchSupabaseAssignees";
-import { fetchSupabaseCategories } from "@/lib/fetchSupabaseCategories";
-import { supabase } from '@/lib/supabase';
-import { v4 as uuidv4 } from 'uuid';
-
-
+import { fetchAssignees } from "@/lib/fetchAssignees";
+import { fetchCategories } from "@/lib/fetchCategories";
+import { createClient } from "@/lib/supabase/client";
 
 const Page = () => {
   return (
@@ -119,41 +99,51 @@ const CreateInspection = () => {
   const [savedEntries, setSavedEntries] = useState([]); // Saved assignments
   const [formCategories, setFormCategories] = useState([]);
 
+  const supabase = createClient();
+
   useEffect(() => {
     if (inspectionId) {
       const fetchInspection = async () => {
         try {
-          const { data: createdData, error } = await supabase
+          const { data, error } = await supabase
             .from('Inspection')
             .select('*')
             .eq('id', inspectionId)
-            .single(); // Ensures only one result
+            .single();
 
-          if (error) {
-            console.error("Error fetching inspection:", error.message);
-            return;
-          }
+          if (error) throw error;
 
-          if (createdData) {
-            setInspectionDetails(createdData);
+          if (data) {
+            setInspectionDetails(data);
             setCreatedDocExists(true);
-
-            setPreviousAssignee(createdData.assignee);
+            setPreviousAssignee(data.assignee);
 
             setFormValues({
-              facility: createdData.facility?.value || "",
-              type: createdData.type || "",
-              assignee: createdData.assignee?.name || "",
-              schedule: createdData.schedule || "",
-              category: createdData.category || "",
+              facility: data.facility?.value || "",
+              type: data.type || "",
+              assignee: data.assignee?.name || "",
+              schedule: data.schedule || "",
+              category: data.category || "",
             });
 
-            setEntries(createdData.entries || {});
-            setSavedEntries(createdData.handlers || []);
-            setSelectedAssigneeValue(createdData.assignee?.name || "");
-            setSelectedFacilityType(createdData.type || "");
-            setType(createdData.type || "");
-            setFacilityName(createdData.facility?.name || "");
+            // Pre-fill entries
+            setEntries(data.entries || {});
+
+            // Pre-fill handlers
+            setSavedEntries(data.handlers || []);
+
+            // Pre-fill selectedAssigneeValue
+            setSelectedAssigneeValue(data.assignee?.name || "");
+
+            // Pre-fill selectedFacilityType
+            setSelectedFacilityType(data.type || "");
+
+            // Set type based on facility
+            setType(data.type || "");
+
+            setFacilityName(data.facility?.name || "");
+          } else {
+            console.error("No inspection found with this ID.");
           }
         } catch (err) {
           console.error("Unexpected error fetching inspection:", err);
@@ -181,19 +171,21 @@ const CreateInspection = () => {
     const getFacilities = async () => {
       try {
         const seenNames = new Set();
-        const facilitiesData = await fetchSupabaseFacilities();
-        const facilityData = facilitiesData.map((doc) => ({
-          value: doc.id,
-          name: doc.facilityName,
-          type: doc.type,
-          location: doc.location,
-        })).filter(({ name }) => {
-          if (seenNames.has(name)) {
-            return false; // Skip duplicates
-          }
-          seenNames.add(name);
-          return true; // Include unique names
-        });;
+        const facilitiesData = await fetchFacilities();
+        const facilityData = facilitiesData
+          .map((doc) => ({
+            value: doc.id,
+            name: doc.facilityName,
+            type: doc.type,
+            location: doc.location,
+          }))
+          .filter(({ name }) => {
+            if (seenNames.has(name)) {
+              return false; // Skip duplicates
+            }
+            seenNames.add(name);
+            return true; // Include unique names
+          });
         setFacilities(facilityData);
       } catch (error) {
         console.error("Error fetching facilities:", error);
@@ -230,10 +222,10 @@ const CreateInspection = () => {
           }))
           .filter(({ label }) => {
             if (seenNames.has(label)) {
-              return false; // Skip duplicates
+              return false;
             }
             seenNames.add(label);
-            return true; // Include unique names
+            return true;
           });
 
         const initialAnswerTypes = categoriesData.reduce((acc, category) => {
@@ -646,55 +638,67 @@ const CreateInspection = () => {
     return "queued";
   };
 
-  const getLatestInspectionSerialNumber = async () => {
-    const { data, error } = await supabase
-      .from('Inspection')
-      .select('serialNumber')
-      .order('serialNumber', { ascending: false })
-      .limit(1);
+  const getNextInspectionSerialNumber = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("Inspection")
+        .select("serialNumber")
+        .order("serialNumber", { ascending: false })
+        .limit(1);
 
-    if (error) {
-      console.error('Error fetching serial number:', error);
-      throw new Error('Failed to generate serial number.');
-    }
+      if (error) {
+        console.error("Supabase query error:", error);
+        throw new Error("Failed to fetch inspection serial number.");
+      }
 
-    if (data && data.length > 0 && data[0].serialNumber) {
-      const lastSerial = data[0].serialNumber;
-      const numericPart = parseInt(lastSerial.split("-")[1], 10);
-      return numericPart;
+      if (data && data.length > 0) {
+        const lastSerialNumber = data[0].serialNumber;
+        const numericPart = parseInt(lastSerialNumber.split("-")[1], 10);
+        const nextNumber = numericPart + 1;
+        return `INS-${String(nextNumber).padStart(3, "0")}`;
+      }
+
+      // If no inspections found
+      return "INS-001";
+    } catch (error) {
+      console.error("Error fetching serial number:", error);
+      throw new Error("Failed to generate serial number.");
     }
 
     return 0; // start from INS-001 if none exists
   };
 
+const handleSubmit = async (event) => {
+  event.preventDefault();
+  setLoading(true);
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
+  try {
+    const selectedFacility = facilities.find(
+      (facility) => facility.value === formValues.facility
+    );
+    const selectedAssignee = allAssignees.find(
+      (assignee) => assignee.name === formValues.assignee
+    );
 
-    try {
-      const selectedFacility = facilities.find(
-        (facility) => facility.value === formValues.facility
-      );
-      const selectedAssignee = allAssignees.find(
-        (assignee) => assignee.name === formValues.assignee
-      );
+    const organizationId = await fetchOrganizationId();
+    const createdAt = new Date();
+    const status = determineStatus(formValues.schedule, createdAt);
+    const serialNumber = await getNextInspectionSerialNumber();
 
-      const organizationId = await fetchOrganizationId();
-      const createdAt = new Date();
-      const status = determineStatus(formValues.schedule, createdAt);
-      const lastSerialNumber = await getLatestInspectionSerialNumber();
+    // Supabase doesn't need document references like Firebase
+    const generateId = () => Math.random().toString(36).substring(2, 15);
 
-      // Generate entry structure
-      const updatedEntries =
-        formValues.category === "full-audit"
-          ? Object.keys(entries).reduce((acc, type) => {
+    const updatedEntries = {
+      ...entries,
+      ...(formValues.category === "full-audit"
+        ? Object.keys(entries).reduce((acc, type) => {
             acc[type] = [
               ...(entries[type] || []),
               ...filteredQuestions
-                .filter((qSet) => qSet.type === type)
-                .flatMap((qSet) => qSet.questions)
+                .filter((questionSet) => questionSet.type === type)
+                .flatMap((questionSet) => questionSet.questions)
                 .map((question) => ({
-                  id: uuidv4(),
+                  id: generateId(),
                   question,
                   answerType: "Yes No",
                   type,
@@ -702,67 +706,98 @@ const CreateInspection = () => {
             ];
             return acc;
           }, {})
-          : {
+        : {
             [formValues.category]: [
               ...(entries[formValues.category] || []),
               ...filteredQuestions.map((question) => ({
-                id: uuidv4(),
+                id: generateId(),
                 question,
                 answerType: "Yes No",
                 type: formValues.category,
               })),
             ],
-          };
+          }),
+    };
 
-      // Prepare insert payloads
-      const inspectionPayloads = updatedGeneratedDates.map((generatedDate, index) => {
-        const serialNumber = `INS-${String(lastSerialNumber + index + 1).padStart(3, '0')}`;
+    const inspectionData = {
+      facility: {
+        name: selectedFacility ? selectedFacility.name : "",
+        value: formValues.facility,
+      },
+      type: type,
+      assignee: {
+        id: selectedAssignee.id,
+        name: selectedAssignee ? selectedAssignee.name : "",
+      },
+      schedule: formValues.schedule,
+      category: formValues.category,
+      status,
+      createdAt: createdAt,
+      serialNumber: serialNumber,
+      entries: updatedEntries,
+      handlers: savedEntries,
+      organizationId: organizationId,
+      activeUsers: [],
+    };
 
-        return {
-          id: uuidv4(),
-          facility: {
-            name: selectedFacility?.name || "",
-            value: formValues.facility,
-          },
-          type,
-          assignee: {
-            id: selectedAssignee?.id,
-            name: selectedAssignee?.name || "",
-          },
-          schedule: generatedDate.inspectionDate,
-          category: formValues.category,
-          status,
-          createdAt: createdAt.toISOString(),
-          serialNumber,
-          entries: updatedEntries,
-          handlers: savedEntries,
-          organizationId: organizationId,
-          activeUsers: [],
-          inspectionStartDate: generatedDate.startDate,
-          inspectionEndDate: generatedDate.endDate,
-          inspectionDate: generatedDate.inspectionDate,
-          inspectionDay: generatedDate.inspectionDay,
-          repeatInspectionType: generatedDate.recurrenceType,
-        };
-      });
-
-      // Insert all inspections
+    if (createdDocExists) {
+      // Update existing inspection in Supabase
       const { error } = await supabase
-        .from("Inspection")
-        .insert(inspectionPayloads);
+        .from('Inspection')
+        .update(inspectionData)
+        .eq('id', inspectionId);
 
-      if (error) {
-        console.error("Error inserting documents:", error.message);
-        toast.error("Failed to create inspections.");
-      } else {
-        toast.success("Inspection(s) created successfully!");
-        router.push("/inspections");
+      if (error) throw error;
+
+      // Check if the assignee has changed
+      if (previousAssignee && previousAssignee.name !== formValues.assignee) {
+        await fetch("/api/inspection-update-mail", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            assignee: inspectionData.assignee.name,
+            dueDate: inspectionData.schedule,
+            serialNumber: serialNumber,
+            previousAssignee: previousAssignee.name,
+            facilityName: inspectionData.facility.name,
+            inspectionType: inspectionData.category,
+            inspectionID: inspectionData.serialNumber,
+          }),
+        });
       }
-    } catch (error) {
-      console.error("Error creating/updating inspection:", error);
-      toast.error("Something went wrong.");
+      toast.success("Inspection updated successfully!");
+    } else {
+      // Insert new inspection in Supabase
+      const { data, error } = await supabase
+        .from('Inspection')
+        .insert([inspectionData])
+        .select();
+
+      if (error) throw error;
+
+      await fetch("/api/inspection-mail", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          assignee: inspectionData.assignee.name,
+          dueDate: inspectionData.schedule,
+          serialNumber: serialNumber,
+        }),
+      });
+      toast.success("Inspection created successfully!");
     }
-  };
+
+    setLoading(false);
+    router.push("/inspections");
+  } catch (error) {
+    console.error("Error creating/updating inspection:", error);
+    setLoading(false);
+  }
+};
 
   const getVisibleTypes = (type) => {
     const categoriesData = formCategories.map((doc) => ({

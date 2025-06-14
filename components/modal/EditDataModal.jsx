@@ -177,7 +177,7 @@ const EditDataModal = ({
                       </p>
                     )}
                   </div>
-                ) : input.type === "combobox" && input.name === "facility" ? (
+                ) : input.type === "combobox" && input.name === "facility" || input.name === "location" ? (
                   <div>
                     <Popover>
                       <PopoverTrigger asChild>

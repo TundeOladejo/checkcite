@@ -90,9 +90,9 @@ export default function TableComponent({
   removeDviFromFirebase,
   routeUrl = "inspections",
   isIssueTableWithDvi = false,
-  issueCollectionName = "issues",
-  issueImageCollectionName = "issues",
-  completedInspectionCollectionName = "completed-inspection"
+  issueCollectionName = "Issue",
+  issueImageCollectionName = "Issue",
+  completedInspectionCollectionName = "CompletedInspection"
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
@@ -349,7 +349,7 @@ export default function TableComponent({
                             </div>
                           </div>
                         ) : (item.key === "facility" && isSingleFacility) ||
-                          item.key === "assignee" || item.key === "location" ? (
+                          item.key === "assignee" ? (
                           <div className="flex items-center gap-3">
                             <span
                               className="text-sm whitespace-normal break-words overflow-hidden text-ellipsis"
@@ -419,6 +419,7 @@ export default function TableComponent({
                             item.key === "inspectionCount" ||
                             item.key === "categoryStatus" ||
                             item.key === "category" ||
+                            item.key === "location" ||
                             item.key === "issueHandler" ||
                             item.key === "isReassigned" ||
                             item.key === "hasDvi" ||

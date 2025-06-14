@@ -521,7 +521,7 @@ const ExportReport = ({
               issue.issueInspector.split("@")[0]
             }</p>
             <p><strong>Handled By:</strong> ${issue.issueHandler}</p>
-            <p>${convertTimestampToISO(issue.date)}</p>
+            <p>${issue.date}</p>
             <p class="capitalize">${issue.type}</p>
             ${
               issue.questions
