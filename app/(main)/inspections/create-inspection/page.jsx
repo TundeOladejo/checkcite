@@ -21,6 +21,7 @@ import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 import { fetchAssignees } from "@/lib/fetchAssignees";
 import { fetchCategories } from "@/lib/fetchCategories";
 import { createClient } from "@/lib/supabase/client";
+import RecurringInspectionCalendar from "@/components/RecurringInspectionCalendar";
 
 const Page = () => {
   return (
@@ -157,7 +158,7 @@ const CreateInspection = () => {
   useEffect(() => {
     const getFormCategories = async () => {
       try {
-        const formCategories = await fetchSupabaseCategories();
+        const formCategories = await fetchCategories();
         setFormCategories(formCategories);
       } catch (error) {
         console.error("Error fetching categories:", error);
@@ -194,7 +195,7 @@ const CreateInspection = () => {
 
     const getAssignees = async () => {
       try {
-        const fetchedData = await fetchSupabaseAssignees();
+        const fetchedData = await fetchAssignees();
 
         const assigneesData = fetchedData.map((doc) => ({
           id: doc.id,
@@ -212,7 +213,7 @@ const CreateInspection = () => {
 
     const getCategories = async () => {
       try {
-        const fetchedData = await fetchSupabaseCategories();
+        const fetchedData = await fetchCategories();
         const seenNames = new Set();
 
         const categoriesData = fetchedData

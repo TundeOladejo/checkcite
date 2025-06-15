@@ -18,7 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
 import { db } from "@/lib/firebase";
-import { fetchSupabaseInspections } from "@/lib/fetchSupabaseInspections";
+import { fetchInspections } from "@/lib/fetchInspections";
 import {
   doc
 } from "firebase/firestore";
