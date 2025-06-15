@@ -18,24 +18,33 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
-export function ComboBox({ comboBoxData, searchQuery, value, onSelect }) {
+export function ComboBox({
+  comboBoxData,
+  displayIcon = <ChevronsUpDown className="h-4 w-4 opacity-50" />,
+  searchQuery,
+  value,
+  onSelect,
+  searchBoxDisable = false,
+  placeholder = "Select an option",
+}) {
   const [open, setOpen] = React.useState(false);
   const [searchTerm, setSearchTerm] = React.useState(searchQuery || "");
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+      <PopoverTrigger asChild className="my-2">
         <Button
           variant="outline"
           role="combobox"
           aria-expanded={open}
           className="w-full justify-between text-sm px-3"
           size="xl"
+          disabled={searchBoxDisable}
         >
           {value
             ? comboBoxData.find((item) => item.name === value)?.name
-            : "Select an option..."}
-          <ChevronsUpDown className="h-4 w-4 opacity-50" />
+            : placeholder}
+          {displayIcon}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-full p-0">
@@ -60,7 +69,9 @@ export function ComboBox({ comboBoxData, searchQuery, value, onSelect }) {
                   <Check
                     className={cn(
                       "mr-2 p-0.5 rounded h-4 w-4  ",
-                      value === item.name ? "opacity-100 text-white bg-[#D22779]" : "opacity-50 bg-slate-200 text-slate-200 "
+                      value === item.name
+                        ? "opacity-100 text-white bg-[#D22779]"
+                        : "opacity-50 bg-slate-200 text-slate-200 "
                     )}
                   />
                   {item.name}

@@ -1,5 +1,6 @@
 import localFont from "next/font/local";
 import { Toaster } from "@/components/ui/sonner";
+import PageTracker from "@/components/PageTracker";
 import "./globals.css";
 import { NextStepProvider, NextStep } from 'nextstepjs';
 import ShadcnCustomCard from "@/components/ShadcnCustomCard";
@@ -26,6 +27,7 @@ export default function RootLayout({ children }) {
       <body className={`${switzerFont.variable} antialiased`}>
       <NextStepProvider>
       <NextStep steps={StepsCard} cardComponent={ShadcnCustomCard}>
+      <PageTracker />
         <main>{children}</main>
         <Toaster richColors position="top-right" />
         </NextStep>

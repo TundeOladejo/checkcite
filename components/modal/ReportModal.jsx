@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { FaRegTrashAlt } from "react-icons/fa";
 import {
@@ -9,23 +10,20 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 import { Table, TableRow, TableBody, TableCell } from "@/components/ui/table";
-import { db } from "@/lib/firebase";
-import { doc, getDoc, updateDoc, setDoc } from "firebase/firestore";
+import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import getStatusClass from "@/lib/getStatusClass";
 import { IoCloudUpload } from "react-icons/io5";
 import { Input } from "@/components/ui/input";
-import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { fetchAssignees } from "@/lib/fetchAssignees";
 
 const ReportModal = ({
   rowId,
   open,
   inspectionId,
   issueFacility,
-  // issueDueDate,
   setShowReportModal,
 }) => {
-  // const [inspectionDetails, setInspectionDetails] = useState(null);
   const [flaggedIssues, setFlaggedIssues] = useState([]);
   const [incident, setIncident] = useState([]);
   const [incidentComment, setIncidentComment] = useState([]);
@@ -34,26 +32,44 @@ const ReportModal = ({
   const [loading, setLoading] = useState(false);
   const [previewUrls, setPreviewUrls] = useState({});
   const [userRole, setUserRole] = useState("");
+  const [reportee, setReportee] = useState("");
+  const [availableReportees, setAvailableReportees] = useState([]);
+  const router = useRouter();
+  const supabase = createClient();
 
-  // Fetch data from Firestore
+  // Fetch data from Supabase
   const fetchIncidentDetails = async () => {
     const role = localStorage.getItem("userRole");
     if (open && rowId) {
       try {
-        const docRef = doc(db, "reportedIncidents", rowId);
-        const docSnap = await getDoc(docRef);
+        const { data, error } = await supabase
+          .from("ReportedIncident")
+          .select("*")
+          .eq("id", rowId)
+          .single();
 
-        if (docSnap.exists()) {
-          const data = docSnap.data();
+        if (data) {
           setIncident(data);
           setIncidentImages(data.images || []);
           setIncidentComment(data.comment || []);
+          setReportee(data.reportee || "");
         }
+        if (error) throw error;
       } catch (error) {
         console.error("Error fetching document: ", error);
       }
     }
     setUserRole(role);
+    fetchAvailableReportees();
+  };
+
+  const fetchAvailableReportees = async () => {
+    try {
+      const reporters = await fetchAssignees();
+      setAvailableReportees(reporters);
+    } catch (error) {
+      console.error("Error fetching reporters:", error);
+    }
   };
 
   useEffect(() => {
@@ -77,21 +93,44 @@ const ReportModal = ({
     };
   }, []);
 
+  const handleAssignReportee = async () => {
+    if (!reportee) {
+      toast.error("Please select a reportee");
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from("ReportedIncident")
+        .update({
+          reportee,
+          assignedAt: new Date().toISOString(),
+          isReassigned: true
+        })
+        .eq("id", rowId);
+
+      if (error) throw error;
+      
+      toast.success("Reporter assigned successfully");
+      router.refresh();
+    } catch (error) {
+      console.error("Error assigning reporter:", error);
+      toast.error("Failed to assign reporter");
+    }
+  };
+
   const handleImageChange = (event) => {
     const files = Array.from(event.target.files);
 
     setIncident((prevIncident) => {
-      const updatedIncident = { ...prevIncident }; // Clone the previous incident to avoid mutation
+      const updatedIncident = { ...prevIncident };
 
-      // Ensure the current issue has an incidentImages property
       if (!updatedIncident.fixImages) {
         updatedIncident.fixImages = [];
       }
 
-      // Get the new images, limited to 3
       const newImages = files.slice(0, 3);
 
-      // Filter out files that are already in the array based on name
       const uniqueNewImages = newImages.filter(
         (file) =>
           !updatedIncident.fixImages.some(
@@ -99,10 +138,9 @@ const ReportModal = ({
           )
       );
 
-      // Add only the new images, including preview URLs
       const newImageObjects = uniqueNewImages.map((file) => ({
         file,
-        preview: URL.createObjectURL(file), // Generate preview URL
+        preview: URL.createObjectURL(file),
       }));
 
       updatedIncident.fixImages = [
@@ -117,15 +155,14 @@ const ReportModal = ({
   const handleImageDelete = (imageIndex) => {
     setIncident((prevIncident) => {
       return {
-        ...incident, // Spread to maintain immutability
+        ...incident,
         fixImages:
           incident.fixImages?.filter((_, idx) => idx !== imageIndex) || [],
       };
     });
   };
 
-  const handleUploadToFirebase = async (index) => {
-    // Check if issue and incidentImages exist
+  const handleUploadToSupabase = async () => {
     if (!incident?.fixImages || incident.fixImages.length === 0) {
       toast.error("Please select at least one image to upload for this issue.");
       return;
@@ -133,25 +170,30 @@ const ReportModal = ({
 
     try {
       setUploading(true);
-      const storage = getStorage();
       const uploadedImageUrls = [];
 
       for (const image of incident.fixImages) {
-        const imageRef = ref(
-          storage,
-          `incidents/${rowId}/${index}/${image.name}`
-        );
-        await uploadBytes(imageRef, image.file);
-        const downloadURL = await getDownloadURL(imageRef);
-        uploadedImageUrls.push(downloadURL);
+        const filePath = `incidents/${rowId}/${image.file.name}`;
+        
+        const { data, error } = await supabase.storage
+          .from('incident-images')
+          .upload(filePath, image.file);
+
+        if (error) throw error;
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('incident-images')
+          .getPublicUrl(filePath);
+
+        uploadedImageUrls.push(publicUrl);
       }
 
-      // Update Firestore with image URLs for the specific issue
-      const docRef = doc(db, "reportedIncidents", rowId);
-      const updatedIncident = incident;
-      updatedIncident.fixImages = uploadedImageUrls;
+      const { error } = await supabase
+        .from("ReportedIncident")
+        .update({ fixImages: uploadedImageUrls })
+        .eq("id", rowId);
 
-      await updateDoc(docRef, updatedIncident);
+      if (error) throw error;
 
       toast.success("Images uploaded successfully.");
     } catch (error) {
@@ -162,32 +204,44 @@ const ReportModal = ({
     }
   };
 
-  const handleMarkIncidentAsDone = () => {
-    const updatedIncident = incident;
-    updatedIncident.fixStatus =
-      updatedIncident.fixStatus === "done" ? "not-done" : "done";
+  const handleMarkIncidentAsDone = async () => {
+    const updatedIncident = {
+      ...incident,
+      fixStatus: incident.fixStatus === "done" ? "not-done" : "done"
+    };
+    
     setIncident(updatedIncident);
-    saveIncidentStatusToFirebase(updatedIncident);
+    await saveIncidentStatusToSupabase(updatedIncident);
   };
 
-  const saveIncidentStatusToFirebase = async (updatedIncident) => {
+  const saveIncidentStatusToSupabase = async (updatedIncident) => {
     try {
-      const docRef = doc(db, "reportedIncidents", rowId);
-      await updateDoc(docRef, updatedIncident);
+      const { error } = await supabase
+        .from("ReportedIncident")
+        .update({
+          ...updatedIncident,
+          reportee: reportee || updatedIncident.reportee,
+        })
+        .eq("id", rowId);
+
+      if (error) throw error;
     } catch (error) {
       console.error("Error saving incident status: ", error);
       toast.error("Failed to save incident status.");
     }
   };
 
-  const saveStatusToFirebase = async (updatedIncident) => {
+  const saveStatusToSupabase = async (updatedIncident) => {
     try {
-      const docRef = doc(db, "completed-inspection", inspectionId);
-      const incidentRef = doc(db, "reportedIncidents", rowId);
-      await updateDoc(docRef, {
-        incidentComment: updatedIncident,
-      });
-      await updateDoc(incidentRef, updatedIncident);
+      await supabase
+        .from("CompletedInspection")
+        .update({ incident_comment: updatedIncident })
+        .eq("id", inspectionId);
+
+      await supabase
+        .from("ReportedIncident")
+        .update(updatedIncident)
+        .eq("id", rowId);
     } catch (error) {
       console.error("Error saving status: ", error);
       toast.error("Failed to save status.");
@@ -203,45 +257,45 @@ const ReportModal = ({
       return;
     }
 
-    // If the user is Supervisor or Admin, check if all issues are resolved
-    if ((userRole === "admin") && !isAllDone) {
+    if (userRole === "admin" && !isAllDone) {
       toast.error("Please resolve all issues!");
       return;
     }
 
-    // Determine status based on userRole and whether all issues have images
     const status =
       userRole === "supervisor"
-        ? "pending" // Handlers should mark issues as "pending"
+        ? "pending"
         : userRole === "admin"
-        ? "resolved" // Supervisors/Admins should mark as "resolved" if all images are present
-        : "pending"; // If there are missing images, the status should be "pending"
+        ? "resolved"
+        : "pending";
 
     try {
       setLoading(true);
 
-      // Update the issue with the determined status
-      const incidentRef = doc(db, "reportedIncidents", rowId);
-      await setDoc(incidentRef, {
-        reportee: incident.reportee,
-        reportedAt: incident.reportedAt,
-        facility: incident.facility,
-        comment: incident.comment,
-        inspectionId: incident.inspectionId,
-        status, // Use the dynamically determined status
-        type: incident.type,
-        resolvedAt: new Date(),
-        serialNumber: incident.serialNumber,
-        organizationId: incident.organizationId,
-        fixImages: fixImages,
-      });
+      await supabase
+        .from("reported_incidents")
+        .upsert({
+          id: rowId,
+          reportee: incident.reportee,
+          reportedAt: incident.reportedAt,
+          facility: incident.facility,
+          comment: incident.comment,
+          inspection_id: incident.inspection_id,
+          status,
+          type: incident.type,
+          resolvedAt: new Date().toISOString(),
+          serialNumber: incident.serialNumber,
+          organizationId: incident.organizationId,
+          fixImages: incident.fixImages,
+        });
 
-      // Update the completed inspection to "resolved" or "pending"
-      const inspectionRef = doc(db, "completed-inspection", inspectionId);
-      await updateDoc(inspectionRef, {
-        status, // Use the dynamically determined status
-        resolvedAt: new Date(),
-      });
+      await supabase
+        .from("completed_inspections")
+        .update({
+          status,
+          resolvedAt: new Date().toISOString(),
+        })
+        .eq("id", inspectionId);
 
       toast.success(
         `All issues ${
@@ -288,8 +342,7 @@ const ReportModal = ({
               {incident.status !== "resolved" &&
                 incidentImages?.map((image, imgIndex) => (
                   <div key={imgIndex} className="relative">
-                    {/* Wrap the image with a clickable link if the user role is supervisor or admin */}
-                    {userRole === "supervisor" || userRole === "admin" ? (
+                    {(userRole === "supervisor" || userRole === "admin") ? (
                       <a
                         href={typeof image === "object" ? image.preview : image}
                         target="_blank"
@@ -316,34 +369,33 @@ const ReportModal = ({
 
             <div className="mt-4 flex flex-col items-center w-full">
               {userRole === "supervisor" && incident.status !== "resolved" && (
-                  <div>
-                    <label
-                      htmlFor={`file-upload`}
-                      className="cursor-pointer w-full"
-                    >
-                      <div className="border border-dashed border-gray-400 p-4 py-8 flex flex-col items-center">
-                        <IoCloudUpload className="h-6 w-6" />
-                        <span className="py-2">
-                          Upload up to 3 images (JPG, PNG)
-                        </span>
-                      </div>
-                    </label>
-                    <Input
-                      id={`file-upload`}
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      onChange={(e) => handleImageChange(e)}
-                      className="hidden"
-                    />
-                  </div>
-                )}
+                <div>
+                  <label
+                    htmlFor={`file-upload`}
+                    className="cursor-pointer w-full"
+                  >
+                    <div className="border border-dashed border-gray-400 p-4 py-8 flex flex-col items-center">
+                      <IoCloudUpload className="h-6 w-6" />
+                      <span className="py-2">
+                        Upload up to 3 images (JPG, PNG)
+                      </span>
+                    </div>
+                  </label>
+                  <Input
+                    id={`file-upload`}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={(e) => handleImageChange(e)}
+                    className="hidden"
+                  />
+                </div>
+              )}
 
               <div className="flex flex-wrap mt-4 gap-4 mb-4">
                 {incident.fixImages?.map((image, imgIndex) => (
                   <div key={imgIndex} className="relative">
-                    {/* Wrap the image with a clickable link if the user role is supervisor or admin */}
-                    {userRole === "supervisor" || userRole === "admin" ? (
+                    {(userRole === "supervisor" || userRole === "admin") ? (
                       <a
                         href={typeof image === "object" ? image.preview : image}
                         target="_blank"
@@ -365,11 +417,10 @@ const ReportModal = ({
                       />
                     )}
 
-                    {/* Delete button */}
                     {userRole === "supervisor" && (
                       <button
                         className="absolute top-0 right-0 bg-white text-red-600 rounded-full p-1"
-                        onClick={() => handleImageDelete(imgIndex)} // Pass correct indices
+                        onClick={() => handleImageDelete(imgIndex)}
                       >
                         <FaRegTrashAlt />
                       </button>
@@ -379,7 +430,6 @@ const ReportModal = ({
               </div>
             </div>
 
-            {/* Mark as Done Button */}
             {userRole === "admin" ? (
               <Button
                 className={`${
@@ -394,7 +444,7 @@ const ReportModal = ({
             ) : (
               <Button
                 className="mt-4 bg-[#D22779] text-white"
-                onClick={() => handleUploadToFirebase()}
+                onClick={() => handleUploadToSupabase()}
                 disabled={uploading}
               >
                 {uploading ? "Uploading..." : "Upload Fix"}
@@ -422,10 +472,37 @@ const ReportModal = ({
                   <TableCell className="font-bold">Facility Name</TableCell>
                   <TableCell className="capitalize">{issueFacility}</TableCell>
                 </TableRow>
-                {/* <TableRow className="border-none">
-                    <TableCell className="font-bold">Due Date</TableCell>
-                    <TableCell>{issueDueDate}</TableCell>
-                  </TableRow> */}
+                <TableRow className="border-none">
+                  <TableCell className="font-bold">Assign To</TableCell>
+                  <TableCell>
+                    {userRole === "admin" ? (
+                      <div className="flex items-center gap-2">
+                        <select
+                          value={reportee}
+                          onChange={(e) => setReportee(e.target.value)}
+                          className="border rounded p-1 bg-white text-black"
+                        >
+                          <option value="">Select Reportee</option>
+                          {availableReportees.map((user) => (
+                            <option key={user.id} value={user.id}>
+                              {user.email}
+                            </option>
+                          ))}
+                        </select>
+                        <Button
+                          size="sm"
+                          onClick={handleAssignReportee}
+                          disabled={!reportee || reportee === incident.reportee}
+                          className="bg-[#D22779] text-white"
+                        >
+                          Assign
+                        </Button>
+                      </div>
+                    ) : (
+                      <span>{incident.reportee || "Not assigned"}</span>
+                    )}
+                  </TableCell>
+                </TableRow>
               </TableBody>
             </Table>
           </div>

@@ -28,13 +28,16 @@ const UsersComboBox = ({
   const [open, setOpen] = React.useState(false);
   const [searchTerm, setSearchTerm] = React.useState(searchQuery || "");
 
-  // Add support for multiple selected values
+  // Ensure `value` is always an array
+  const selectedValues = Array.isArray(value) ? value : [value];
+
+  // Handle selection
   const handleSelect = (currentValue) => {
     if (multiple) {
       // Add or remove the selected value based on whether it's already selected
-      const updatedValues = value.includes(currentValue)
-        ? value.filter((v) => v !== currentValue)
-        : [...value, currentValue];
+      const updatedValues = selectedValues.includes(currentValue)
+        ? selectedValues.filter((v) => v !== currentValue)
+        : [...selectedValues, currentValue];
       onSelect(updatedValues); // Send the updated list of selected values
     } else {
       onSelect(currentValue); // For single select, just select the value
@@ -52,16 +55,25 @@ const UsersComboBox = ({
           className="w-full justify-between text-sm px-3"
           size="xl"
         >
-          {value.length > 0
-            ? value
-                .map((selectedValue) => {
-                  const selectedItem = comboBoxData.find(
-                    (item) => item.name === selectedValue
-                  );
-                  return selectedItem ? selectedItem.name : "";
-                })
-                .join(", ") || "Select options..."
-            : "Select options..."}
+          {selectedValues.length > 0 ? (
+            <div className="flex flex-wrap gap-1">
+              {selectedValues.slice(0, 1).map((value) => (
+                <span
+                  key={value}
+                  className="border border-rose-500 px-2 py-1 rounded"
+                >
+                  {comboBoxData.find((option) => option.value === value)?.name}
+                </span>
+              ))}
+              {selectedValues.length > 1 && (
+                <span className="border border-rose-500 px-2 py-1 rounded">
+                  +{selectedValues.length - 1}
+                </span>
+              )}
+            </div>
+          ) : (
+            "Select options..."
+          )}
           <ChevronsUpDown className="h-4 w-4 opacity-50" />
         </Button>
       </PopoverTrigger>
@@ -81,14 +93,14 @@ const UsersComboBox = ({
                 )
                 .map((item) => (
                   <CommandItem
-                    key={item.name}
-                    value={item.name}
-                    onSelect={() => handleSelect(item.name)}
+                    key={item.value}
+                    value={item.value}
+                    onSelect={() => handleSelect(item.value)}
                   >
                     <Check
                       className={cn(
                         "mr-2 p-0.5 rounded h-4 w-4",
-                        value.includes(item.name)
+                        selectedValues.includes(item.value)
                           ? "opacity-100 text-white bg-[#D22779]"
                           : "opacity-50 bg-slate-200 text-slate-200"
                       )}

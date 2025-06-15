@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { getAuth, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "firebase/auth";
 import { Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { MdOutlineLockReset } from "react-icons/md";
-import { getFriendlyErrorMessage } from "@/lib/firebaseErrors";
+import { createClient } from "@/lib/supabase/client";
 
 const ResetPasswordModal = () => {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -13,40 +12,56 @@ const ResetPasswordModal = () => {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [updating, setUpdating] = useState(false);
+  const supabase = createClient();
 
   const isFormValid = () => {
     return currentPassword && newPassword && confirmPassword;
   };
 
   const handlePasswordReset = async () => {
-    const auth = getAuth();
-    const user = auth.currentUser;
-
-    if (!user) {
-      toast.error("User not authenticated.");
-      return;
-    }
-
     if (newPassword !== confirmPassword) {
       toast.error("Passwords do not match.");
       return;
     }
 
+    setUpdating(true);
+
     try {
-      setUpdating(true);
+      const { data, error: getUserError } = await supabase.auth.getUser();
+      const user = data?.user;
 
-      const credential = EmailAuthProvider.credential(user.email, currentPassword);
-      await reauthenticateWithCredential(user, credential);
+      if (getUserError || !user) {
+        toast.error("User not authenticated.");
+        return;
+      }
 
-      await updatePassword(user, newPassword);
-      toast.success("Password updated successfully!");
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-      setIsOpen(false);
+      // Re-authenticate
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: currentPassword,
+      });
+
+      if (signInError) {
+        toast.error("Current password is incorrect.");
+        return;
+      }
+
+      // Update password
+      const { error: updateError } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
+
+      if (updateError) {
+        toast.error(updateError.message);
+      } else {
+        toast.success("Password updated successfully!");
+        setCurrentPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+        setIsOpen(false);
+      }
     } catch (err) {
-      const friendlyMessage = getFriendlyErrorMessage(err.code); // Use the error mapping
-      toast.error(friendlyMessage);
+      toast.error("Something went wrong. Please try again.");
     } finally {
       setUpdating(false);
     }
@@ -54,7 +69,6 @@ const ResetPasswordModal = () => {
 
   return (
     <div>
-      {/* Trigger to open the modal */}
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogTrigger asChild>
           <Button variant="ghost" className="justify-start">
@@ -65,13 +79,11 @@ const ResetPasswordModal = () => {
           </Button>
         </DialogTrigger>
 
-        {/* Modal Content */}
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Reset Password</DialogTitle>
           </DialogHeader>
 
-          {/* Form Content */}
           <div className="space-y-4">
             <div>
               <label htmlFor="current-password" className="block text-sm font-medium text-gray-700">

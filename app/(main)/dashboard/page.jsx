@@ -1,5 +1,10 @@
 "use client";
 import { useState, useEffect } from "react";
+import ExportReport from "@/components/dashboard-comps/ExportReport";
+import { HiFilter } from "react-icons/hi";
+import { IoCloseCircleSharp } from "react-icons/io5";
+import { PiExportFill } from "react-icons/pi";
+import UsersComboBox from "@/components/UsersComboBox";
 
 import {
   Pie,
@@ -7,10 +12,13 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   XAxis,
+  YAxis,
   Legend,
   Line,
   LineChart,
+  ResponsiveContainer,
 } from "recharts";
 import {
   Card,
@@ -21,10 +29,16 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
-  ChartConfig,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  SelectGroup,
+  SelectLabel,
+} from "@/components/ui/select";
+import {
   ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
@@ -43,9 +57,16 @@ import { fetchIssueCounts } from "@/lib/fetchIssueCounts";
 import { fetchInspectionStats } from "@/lib/fetchInspectionStats";
 import { fetchFacilities } from "@/lib/fetchFacilities";
 import CustomIcons from "@/components/CustomIcons";
-import { useNextStep } from 'nextstepjs';
 import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
-// import { DateRangePicker } from "@/components/DateRangePicker";
+import { DateRangePicker } from "@/components/DateRangePicker";
+import { fetchFacilityTypes } from "@/lib/fetchFacilityTypes";
+import { fetchLocations } from "@/lib/fetchLocations";
+import { toast } from "sonner";
+import { Progress } from "@/components/ui/progress";
+import MultiSelectComboBox from "@/components/MultiSelectComboBox";
+import { createClient } from "@/lib/supabase/client";
+
+const supabase = createClient();
 
 const lineChartConfig = {
   resolved: {
@@ -62,6 +83,7 @@ let itemsDropdown = [];
 
 const Page = () => {
   const [facilities, setFacilities] = useState([]);
+  const [locations, setLocations] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
   const [inspections, setInspections] = useState([]);
@@ -71,88 +93,206 @@ const Page = () => {
   const [barChartData, setBarChartData] = useState([]);
   const [lineChartData, setLineChartData] = useState([]);
   const [selectedValues, setSelectedValues] = useState(
-    itemsDropdown.map(() => "") // Initialize with empty strings or default values
+    itemsDropdown.map(() => "")
   );
   const [pieChartConfig, setPieChartConfig] = useState({});
   const [facilityTypes, setFacilityTypes] = useState([]);
-  const [percentageChanges, setPercentageChanges] = useState([]);
+  const [facilityTypeOptions, setFacilityTypeOptions] = useState([]);
   const [selectedPeriod, setSelectedPeriod] = useState("monthly");
-  const { startNextStep, closeNextStep, currentTour, currentStep, setCurrentStep, isNextStepVisible } = useNextStep();
-  const [isTourCompleted, setIsTourCompleted] = useState(false);
-  const [userId, setUserId] = useState("")
+  const [activePeriod, setActivePeriod] = useState("monthly");
+  const [overallQualityScore, setOverallQualityScore] = useState(0);
+  const [previousOverallQualityScore, setPreviousOverallQualityScore] =
+    useState(0);
+  const [percentageChange, setPercentageChange] = useState("0%");
+  const [userId, setUserId] = useState("");
+  const [selectedFacility, setSelectedFacility] = useState(""); // Track selected facility
+  const [selectedFacilityType, setSelectedFacilityType] = useState(""); // Track selected facility type
+  const [selectedLocation, setSelectedLocation] = useState(""); // Track selected location
+  const [selectedDateRange, setSelectedDateRange] = useState({
+    from: null,
+    to: null,
+  });
+  const [activePanel, setActivePanel] = useState(null);
+  const [showFilters, setShowFilters] = useState(false);
+  const [filters, setFilters] = useState({
+    facilities: [],
+    facilityTypes: [],
+    locations: [],
+    dateRange: { from: null, to: null },
+    period: "monthly",
+  });
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const { facilityTypeAverages, facilityTypePercentageChanges } =
-          await fetchInspectionStats();
-        setFacilityTypes(facilityTypeAverages);
-        setPercentageChanges(facilityTypePercentageChanges);
-      } catch (error) {
-        console.error("Error fetching facility stats:", error);
+  const applyFilters = (data) => {
+    if (!data) return [];
+
+    return data.filter((item) => {
+      const facilityId = item.facility?.id;
+      const facilityValue = item.facility?.value;
+      const facilityLocation = facilities.find(
+        (facility) =>
+          facility.id === facilityValue || facility.id === facilityId
+      );
+
+      // Add location to facility object
+      item = {
+        ...item,
+        location: facilityLocation ? facilityLocation.location : "",
+      };
+
+      // Facility filter - check if any selected facility matches
+      if (filters.facilities.length > 0) {
+        const facilityMatch = filters.facilities.some(
+          (facility) => facility === facilityValue || facility === facilityId
+        );
+        if (!facilityMatch) return false;
       }
-    };
-    fetchData();
-  }, []);
 
-  useEffect(() => {
-    const initializeTour = async () => {
-      try {
-        const data = localStorage.getItem("userData");
-        const userData = JSON.parse(data);
-        const dataId = userData.userId;
-        const dataRole = userData.role
-        setUserId(dataId);
+      // Facility type filter - check if any selected type matches
+      if (filters.facilityTypes.length > 0) {
+        const typeMatch = filters.facilityTypes.some(
+          (type) => type === item.type
+        );
+        if (!typeMatch) return false;
+      }
 
-        if (!dataId) {
-          console.warn("User ID not found in localStorage");
-          return;
+      // Location filter - check if any selected location matches
+      if (filters.locations.length > 0) {
+        const locationMatch = filters.locations.some((locationId) => {
+          const location = locations.find((l) => l.id === locationId);
+          return location && item.location === location.address;
+        });
+        if (!locationMatch) return false;
+      }
+
+      // Date range filter (unchanged)
+      if (filters.dateRange.from || filters.dateRange.to) {
+        let itemDate;
+
+        if (item.schedule) {
+          itemDate = new Date(item.schedule);
+        } else if (item.createdAt?.seconds) {
+          itemDate = new Date(item.createdAt.seconds * 1000);
+        } else if (item.date) {
+          itemDate = new Date(item.date);
+        } else if (item.createdAt) {
+          itemDate = new Date(item.createdAt);
         }
 
-        const userDocRef = doc(db, "tour-guide", dataId);
-        const userDoc = await getDoc(userDocRef);
-        if (userDoc.exists() && userDoc.data().tourCompleted) {
-          setIsTourCompleted(true); // Tour was already completed
-        } else {
-          if (dataRole === "supervisor") {
-            startNextStep("supervisor");
-          }
-          if (dataRole === "handler") {
-            startNextStep("handler");
-          }
-          if (dataRole === "inspector") {
-            startNextStep("inspector");
-          } else {
-            startNextStep("firsttour");
-          }
+        if (!itemDate) return false;
 
+        const fromDate = filters.dateRange.from
+          ? new Date(filters.dateRange.from)
+          : null;
+        const toDate = filters.dateRange.to
+          ? new Date(filters.dateRange.to)
+          : null;
+
+        if (toDate) {
+          toDate.setHours(23, 59, 59, 999);
         }
-      } catch (error) {
-        console.error("Error initializing tour:", error);
+
+        if (fromDate && itemDate < fromDate) {
+          return false;
+        }
+        if (toDate && itemDate > toDate) {
+          return false;
+        }
       }
-    };
 
-    initializeTour();
-  }, []);
-
-  const handlePeriodChange = (period) => {
-    setSelectedPeriod(period);
+      return true;
+    });
   };
 
+  const toggleFilters = () =>
+    setActivePanel(activePanel === "filters" ? null : "filters");
+  const toggleExport = () =>
+    setActivePanel(activePanel === "export" ? null : "export");
+  const closePanel = () => setActivePanel(null);
+
   useEffect(() => {
-    const fetchIssuesByStatusData = async () => {
+    const fetchAllData = async () => {
       try {
-        const data = await fetchIssuesByStatus();
-        setLineChartData(data);
+        setLoading(true);
+
+        const [
+          inspectionStats,
+          issueCounts,
+          scores,
+          issuesByStatus,
+          facilitiesData,
+          facilityTypesData,
+          locationsData,
+        ] = await Promise.all([
+          fetchInspectionStats(filters.period, filters.dateRange),
+          fetchIssueCounts(filters),
+          fetchScores(filters),
+          fetchIssuesByStatus(filters),
+          fetchFacilities(),
+          fetchFacilityTypes(),
+          fetchLocations(),
+        ]);
+
+        // Update state with all fetched data
+        setFacilityTypes(inspectionStats.facilityTypeAverages);
+        setOverallQualityScore(inspectionStats.overallQualityScore);
+        setPreviousOverallQualityScore(
+          inspectionStats.previousOverallQualityScore
+        );
+        setPercentageChange(inspectionStats.percentageChange);
+        setPieChartData(issueCounts);
+        setBarChartData(scores);
+        setLineChartData(issuesByStatus);
+        setFacilities(facilitiesData);
+        setFacilityTypeOptions(facilityTypesData);
+        setLocations(locationsData);
       } catch (error) {
-        console.error("Error fetching pass/fail data:", error);
+        console.error("Error fetching dashboard data:", error);
+        toast.error("Failed to load dashboard data");
       } finally {
         setLoading(false);
       }
     };
 
-    fetchIssuesByStatusData();
-  }, []);
+    fetchAllData();
+  }, [filters]);
+
+  const handleFacilityChange = (values) => {
+    setFilters((prev) => ({ ...prev, facilities: values }));
+  };
+
+  const handleFacilityTypeChange = (values) => {
+    setFilters((prev) => ({ ...prev, facilityTypes: values }));
+  };
+
+  const handleLocationChange = (values) => {
+    setFilters((prev) => ({ ...prev, locations: values }));
+  };
+
+  const handleDateRangeChange = (range) => {
+    setSelectedDateRange(range);
+    setFilters((prev) => ({
+      ...prev,
+      dateRange: {
+        from: range.from ? new Date(range.from) : null,
+        to: range.to ? new Date(range.to) : null,
+      },
+    }));
+  };
+
+  const handlePeriodChange = async (period) => {
+    setActivePeriod(period);
+    setFilters((prev) => ({ ...prev, period }));
+    try {
+      const stats = await fetchInspectionStats(period, filters.dateRange);
+      setFacilityTypes(stats.facilityTypeAverages);
+      setOverallQualityScore(stats.overallQualityScore);
+      setPreviousOverallQualityScore(stats.previousOverallQualityScore);
+      setPercentageChange(stats.percentageChange);
+    } catch (error) {
+      console.error("Error changing period:", error);
+      toast.error("Failed to update period filter");
+    }
+  };
 
   useEffect(() => {
     const fetchFacilitiesData = async () => {
@@ -166,19 +306,55 @@ const Page = () => {
       }
     };
 
+    const fetchLocationsData = async () => {
+      try {
+        const data = await fetchLocations();
+        setLocations(data);
+      } catch (error) {
+        console.error("Error fetching pass/fail data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    const fetchFacilitiesTypeData = async () => {
+      try {
+        const data = await fetchFacilityTypes();
+        setFacilityTypeOptions(data);
+      } catch (error) {
+        console.error("Error fetching pass/fail data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchFacilitiesData();
+    fetchFacilitiesTypeData();
+    fetchLocationsData();
   }, []);
 
-  const mappedFacilities = facilities.map(facility => ({
+  const seenFacilityNames = new Set();
+  const mappedFacilities = facilities.map((facility) => ({
+    value: facility.id,
+    name: facility.facilityName,
+  })).filter(({ name }) => {
+    if (seenFacilityNames.has(name)) {
+      return false; // Skip duplicates
+    }
+    seenFacilityNames.add(name);
+    return true; // Include unique names
+  });
+
+  const mappedFacilityTypes = facilityTypeOptions.map((facility) => ({
     value: facility.value,
-    name: facility.name
+    name: facility.typeName,
   }));
 
   const seenNames = new Set();
-  const mappedLocation = facilities
-    .map(facility => ({
-      value: facility.value,
-      name: facility.location,
+  const mappedLocations = locations
+    .map((location) => ({
+      value: location.id,
+      name: location.address,
     }))
     .filter(({ name }) => {
       if (seenNames.has(name)) {
@@ -188,82 +364,60 @@ const Page = () => {
       return true; // Include unique names
     });
 
+  // Update filteredFacilities whenever locations filter changes
+  const filteredFacilities =
+    filters.locations.length > 0
+      ? mappedFacilities.filter((facility) => {
+          const facilityData = facilities.find((f) => f.id === facility.value);
+          const selectedLocations = filters.locations.map(
+            (locationId) => locations.find((l) => l.id === locationId)?.address
+          );
+          return selectedLocations.includes(facilityData?.location);
+        })
+      : mappedFacilities;
+
+  // Update filteredFacilityTypes whenever facilities filter changes
+  const filteredFacilityTypes =
+    filters.facilities.length > 0
+      ? mappedFacilityTypes.filter((type) => {
+          const selectedFacilities = filters.facilities.map((facilityId) =>
+            facilities.find((f) => f.id === facilityId)
+          );
+          return selectedFacilities.some((f) => f?.type === type.value);
+        })
+      : mappedFacilityTypes;
+
   itemsDropdown = [
     {
       value: "All Facilities",
-      label: "Facilities",
+      label: "All Facilities",
       options: mappedFacilities,
     },
     {
       value: "Select Facility Type",
-      label: "Facility",
-      options: [
-        { value: "branch", name: "Branch" },
-        { value: "charge-station", name: "Charge Station" },
-        { value: "swap-station", name: "Swap Station" },
-        { value: "head-office", name: "Head Office" },
-        { value: "cafe-one", name: "Cafe One" },
-      ],
+      label: "Facility Type",
+      options: mappedFacilityTypes,
     },
     {
       value: "Select Location",
       label: "Location",
-      options: mappedLocation,
+      options: mappedLocations,
     },
   ];
-
-  useEffect(() => {
-    const fetchIssueCountsData = async () => {
-      try {
-        const data = await fetchIssueCounts(); // Get the data from fetchIssueCounts
-        setPieChartData(data); // Set pie chart data directly from fetched data
-
-        const dynamicConfig = data.reduce((config, item, index) => {
-          const color = `hsl(${data.fill})`; // Dynamic color for each category
-          config[item.label.toLowerCase().replace(/\s+/g, "")] = {
-            label: item.label,
-            fill: color,
-          };
-          return config;
-        }, {});
-
-        setPieChartConfig(dynamicConfig); // Set the chart configuration with dynamic colors
-      } catch (error) {
-        console.error("Error fetching issue counts:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchIssueCountsData();
-  }, []);
-
-  useEffect(() => {
-    const fetchScoreData = async () => {
-      try {
-        const data = await fetchScores();
-        setBarChartData(data);
-      } catch (error) {
-        console.error("Error fetching pass/fail data:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchScoreData();
-  }, []);
 
   useEffect(() => {
     const fetchInspections = async () => {
       try {
         const orgId = await fetchOrganizationId();
-        const inspectionsCollection = collection(db, "inspections");
-        const inspectionsSnapshot = await getDocs(inspectionsCollection);
-        const inspectionsList = inspectionsSnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        })).filter((issue) => issue.organizationId === orgId);
-        setInspections(inspectionsList);
+
+        const { data, error } = await supabase
+          .from("Inspection")
+          .select("*")
+          .eq("organizationId", orgId)
+          .order('serialNumber', { ascending: false });;
+
+        if (error) throw error;
+        setInspections(data || []);
       } catch (error) {
         console.error("Error fetching inspections:", error);
       } finally {
@@ -274,15 +428,17 @@ const Page = () => {
     const fetchIssues = async () => {
       try {
         const orgId = await fetchOrganizationId();
-        const issuesCollection = collection(db, "issues");
-        const issuesSnapshot = await getDocs(issuesCollection);
-        const issuesList = issuesSnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        })).filter((issue) => issue.organizationId === orgId);
-        setIssues(issuesList);
+
+        const { data, error } = await supabase
+          .from("Issue")
+          .select("*")
+          .eq("organizationId", orgId)
+          .order('serialNumber', { ascending: false });;
+
+        if (error) throw error;
+        setIssues(data || []);
       } catch (error) {
-        console.error("Error fetching inspections:", error);
+        console.error("Error fetching issues:", error);
       } finally {
         setLoading(false);
       }
@@ -290,18 +446,16 @@ const Page = () => {
 
     const fetchInspectionScores = async () => {
       try {
-        const scoresCollection = collection(db, "completed-inspection");
-        const scoresSnapshot = await getDocs(scoresCollection);
-        const scoresList = scoresSnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-        setInspectionScores(scoresList); // Store scores in state
+        const { data, error } = await supabase
+          .from("CompletedInspection")
+          .select("*");
+
+        if (error) throw error;
+        setInspectionScores(data || []);
       } catch (error) {
         console.error("Error fetching inspection scores:", error);
       }
     };
-
     fetchIssues();
     fetchInspections();
     fetchInspectionScores(); // Call the new function
@@ -310,7 +464,7 @@ const Page = () => {
   const barChartConfig = {
     fail: {
       label: "Fail",
-      color: "#F2F2F2",
+      color: "#F9C4D2",
     },
     pass: {
       label: "Pass",
@@ -318,16 +472,38 @@ const Page = () => {
     },
   };
 
+  const COLORS = [
+    "#0088FE",
+    "#00C49F",
+    "#FFBB28",
+    "#FF8042",
+    "#A4DE6C",
+    "#D0ED57",
+    "#8884D8",
+    "#82CA9D",
+  ];
+
   const scoreChartData = barChartData;
   const issuesChartData = lineChartData;
-
   const combinedData = inspections.map((inspection) => {
     const scoreData = inspectionScores.find(
       (score) => score.inspectionId === inspection.id
-    ); // Match score with inspection
+    );
+    const facility = facilities.find(
+      (facility) => facility.facilityName === inspection.facility.name
+    );
+    const location = locations.find(
+      (location) => location.address === facility?.location
+    );
     return {
       ...inspection,
-      score: scoreData ? scoreData.score : "N/A", // Use N/A if score not found
+      score: scoreData ? scoreData.score : "N/A",
+      facility: {
+        id: facility ? facility.id : "",
+        name: facility ? facility.facilityName : "",
+        type: facility ? facility.type : "",
+        location: location ? location.id : "",
+      },
     };
   });
 
@@ -338,7 +514,13 @@ const Page = () => {
   };
 
   const handleReset = () => {
-    setSelectedValues(itemsDropdown.map(() => "")); // Reset to empty strings or initial values
+    setFilters({
+      facilities: [],
+      facilityTypes: [],
+      locations: [],
+      dateRange: { from: null, to: null },
+      period: "monthly",
+    });
   };
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
@@ -381,57 +563,167 @@ const Page = () => {
   };
 
   const filteredData = {
-    inspections: combinedData.filter(
+    inspections: applyFilters(combinedData).filter(
       (inspection) =>
         inspection.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
         inspection.name?.name
           ?.toLowerCase()
-          .includes(searchTerm.toLowerCase()) || // Assuming name is nested
+          .includes(searchTerm.toLowerCase()) ||
         inspection.assignee?.name
           ?.toLowerCase()
-          .includes(searchTerm.toLowerCase()) || // Check assignee name
+          .includes(searchTerm.toLowerCase()) ||
         inspection.facility?.name
           ?.toLowerCase()
-          .includes(searchTerm.toLowerCase()) || // Check facility name
+          .includes(searchTerm.toLowerCase()) ||
         inspection.status?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         inspection.schedule?.toLowerCase().includes(searchTerm.toLowerCase())
     ),
+    issues: applyFilters(issues).filter(
+      (issue) =>
+        issue.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        issue.facility?.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        issue.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        issue.location?.address
+          .toLowerCase()
+          .includes(searchTerm.toLowerCase()) ||
+        issue.createdAt.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        issue.status?.toLowerCase().includes(searchTerm.toLowerCase())
+    ),
   };
+
   return (
     <section className="grid gap-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="md:col-span-2">
-          <p className="text-xl font-semibold leading-6 text-gray-900">
+        <div className="md:col-span-1">
+          <p className="text-3xl font-semibold leading-6 text-gray-900">
             Dashboard
-          </p>
-          <p className="mt-1 truncate text-sm md:text-md leading-5 text-gray-500">
-            Monitor inspection results, issue resolutions, and track operational
-            health at a glance
           </p>
         </div>
 
-        <div className="">
-          <div className="flex justify-between md:justify-end gap-4">
-            <div className="flex justify-between md:justify-end gap-4">
-              <Button
-                asChild
-                variant="outline"
-                className="border-[#D22779] text-[#D22779] rounded-lg"
-                size="xl"
-              >
-                <span className="flex gap-2">
-                  <CustomIcons name="download" /> <span>Export Data</span>
-                </span>
-              </Button>
-            </div>
+        <div className="md:col-span-2">
+          <div className="flex items-center gap-2 md:justify-end">
+            <Button
+              variant="outline"
+              className="flex gap-2 text-[#3B525E] text-sm rounded-lg"
+              onClick={toggleExport}
+            >
+              <span className="flex gap-2 justify-center items-center">
+                <PiExportFill className="size-6 text-[#D22779]" />{" "}
+                <span>Export Data</span>
+              </span>
+            </Button>
+
+            <Button
+              variant="outline"
+              className="flex gap-2 text-[#3B525E] rounded-lg text-sm"
+              onClick={toggleFilters}
+            >
+              <span className="flex gap-2 justify-center items-center">
+                <HiFilter className="size-6 text-[#D22779]" />{" "}
+                <span>Filter</span>
+              </span>
+            </Button>
+
+            <Select
+              value={activePeriod}
+              onValueChange={handlePeriodChange}
+              defaultValue="monthly"
+            >
+              <SelectTrigger className="flex w-auto h-9 bg-[#D22779] border-none text-white text-sm">
+                <SelectValue placeholder="Select period" />
+              </SelectTrigger>
+              <SelectContent className="text-sm">
+                <SelectItem value="daily">Today</SelectItem>
+                <SelectItem value="weekly">This Week</SelectItem>
+                <SelectItem value="monthly">This Month</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </div>
 
-      <div className="border rounded-md">
+      {activePanel === "export" && (
+        <ExportReport
+          combinedData={combinedData}
+          issues={issues}
+          mappedFacilities={mappedFacilities}
+          mappedFacilityTypes={mappedFacilityTypes}
+          mappedLocations={mappedLocations}
+          overallQualityScore={overallQualityScore}
+          closePanel={closePanel}
+        />
+      )}
+
+      {activePanel === "filters" && (
+        <div>
+          <p className="font-semibold text-lg">Filter</p>
+
+          <div className="flex flex-wrap gap-2 mt-4 items-center">
+            {/* Location Filter */}
+            <div>
+              <MultiSelectComboBox
+                data={mappedLocations}
+                selectedValues={filters.locations}
+                onChange={handleLocationChange}
+                placeholder="Select Locations"
+              />
+            </div>
+
+            {/* Facility Filter */}
+            <div>
+              <MultiSelectComboBox
+                data={filteredFacilities}
+                selectedValues={filters.facilities}
+                onChange={handleFacilityChange}
+                placeholder="Select Facilities"
+              />
+            </div>
+
+            {/* Facility Type Filter */}
+            <div>
+              <MultiSelectComboBox
+                data={filteredFacilityTypes}
+                selectedValues={filters.facilityTypes}
+                onChange={handleFacilityTypeChange}
+                placeholder="Select Facility Types"
+              />
+            </div>
+
+            {/* Date Range Picker */}
+            <div>
+              <DateRangePicker
+                value={selectedDateRange}
+                onDateRangeChange={handleDateRangeChange}
+              />
+            </div>
+
+            {/* Reset Button */}
+            <div className="md:col-span-1 md:mt-0">
+              <button
+                className="bg-[#0063B2] h-12 text-white py-2 px-4 rounded w-full"
+                onClick={handleReset}
+              >
+                Clear Filter
+              </button>
+            </div>
+
+            {/* Close Filter */}
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-12 w-12"
+              onClick={closePanel}
+            >
+              <IoCloseCircleSharp className="size-6 text-[#D22779]" />
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div className="border rounded-xl bg-white">
         <div className="grid mt-8 px-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 justify-between">
-            <div className="grid col-span-1">
+          <div className="grid grid-cols-1 gap-4 justify-between">
+            <div className="grid">
               <p className="text-xl font-semibold leading-6 text-gray-900">
                 Facility performance
               </p>
@@ -440,104 +732,71 @@ const Page = () => {
                 types.
               </p>
             </div>
-            <div className="grid col-span-1 gap-4">
-              <div className="flex gap-2 md:justify-end">
-                {/* <Button
-                  variant="outline"
-                  className="text-sm"
-                  onClick={() => handlePeriodChange("daily")}
-                >
-                  Today
-                </Button>
-                <Button
-                  variant="outline"
-                  className="text-sm"
-                  onClick={() => handlePeriodChange("weekly")}
-                >
-                  This Week
-                </Button> */}
-                <Button
-                  variant="secondary"
-                  className="text-sm bg-[#D22779] text-white hover:text-[#D22779]"
-                  onClick={() => handlePeriodChange("monthly")}
-                >
-                  This Month
-                </Button>
+          </div>
+        </div>
+
+        <div className="my-4">
+          <div className="border-y text-center">
+            <p className="p-4 px-6 capitalize">Overall Quality Score</p>
+            <div className="flex justify-center font-bold text-6xl pb-4 ">
+              <div className="flex flex-col items-center">
+                <div className="font-bold text-5xl">{overallQualityScore}%</div>
+
+                <div>
+                  <Badge
+                    className={`${
+                      parseFloat(overallQualityScore) >
+                      parseFloat(previousOverallQualityScore)
+                        ? "bg-[#E0F6E9] text-[#01B348]"
+                        : "bg-[#F9E5E5] text-[#D22727]"
+                    } py-1 font-normal shadow-none`}
+                  >
+                    {parseFloat(overallQualityScore) >
+                    parseFloat(previousOverallQualityScore) ? (
+                      <FaCaretUp />
+                    ) : (
+                      <FaCaretDown />
+                    )}{" "}
+                    {percentageChange} from last month
+                  </Badge>
+                </div>
               </div>
             </div>
           </div>
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 mt-10">
-          {percentageChanges.map((facilityType, index) => (
+        <div
+          className={`${
+            facilityTypes.length === 1
+              ? "flex justify-center"
+              : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5"
+          }`}
+        >
+          {facilityTypes.map((facilityType, index) => (
             <div
-              className={`${index > 0 ? "border-l" : ""} ${index === percentageChanges.length - 1 ? "border-l" : ""
-                }`}
+              className={`${index > 0 ? "border-l" : ""} ${
+                index === facilityTypes.length - 1 && index > 0
+                  ? "border-l"
+                  : ""
+              }`}
               key={index}
             >
-              <p className="p-4 px-6 border-b capitalize">
-                {facilityType.facilityType}
-              </p>
-              <div className="flex flex-col gap-2 pt-6 p-4">
-                <p className="font-bold text-5xl">
-                  {facilityType.currentAverage}
+              <div>
+                <p className="p-4 px-6 border-b capitalize">
+                  {facilityType.facilityType}
                 </p>
-                <span>
-                  <Badge
-                    className={`${facilityType.currentAverage > facilityType.previousAverage
-                        ? "bg-[#F0FBF4] text-[#01B348]" // Green
-                        : "bg-[#FFEBEB] text-[#FF0000]" // Red
-                      }`}
-                  >
-                    {facilityType.currentAverage > facilityType.previousAverage ? <FaCaretUp /> : <FaCaretDown />} from {facilityType.previousAverage} last month
-                  </Badge>
-                </span>
+                <div className="flex flex-col gap-2 pt-6 p-4">
+                  <p className="font-bold text-5xl">
+                    {facilityType.averageScore}
+                  </p>
+                </div>
               </div>
             </div>
           ))}
         </div>
       </div>
 
-      {/* <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-4 items-center">
-        {itemsDropdown.map((item, index) => (
-          <div className="" key={index}>
-            <Select
-              value={selectedValues[index]}
-              onValueChange={(value) => handleSelectChange(index, value)}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder={item.value} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectLabel>{item.label}</SelectLabel>
-                  {item.options.map((option, index) => (
-                    <SelectItem value={option.value} key={index}>
-                      {option.name}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </div>
-        ))}
-
-        <div>
-          <DateRangePicker />
-        </div>
-
-        <div className="md:col-span-1 mt-4 md:mt-0">
-          <button
-            className="bg-red-500 text-white font-bold py-2 px-4 rounded w-full"
-            onClick={handleReset} // Call your reset function here
-          >
-            Reset
-          </button>
-        </div>
-      </div> */}
-
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mt-4">
-        <div className="col-span-2 border rounded-lg">
+      <div className="grid grid-cols-1 md:grid-cols-5 md:gap-4 mt-4">
+        <div className="col-span-2 border rounded-lg bg-white">
           <div className="border-b p-4 mb-4">
             <p className="font-bold text-xl">Issue Overview</p>
             <p className="text-sm">
@@ -546,34 +805,76 @@ const Page = () => {
           </div>
 
           <div>
-            <Card className="flex flex-col shadow-none border-none rounded-none">
-              <CardHeader className="items-center pb-0"></CardHeader>
-              <CardContent className="flex-1 pb-0">
-                <ChartContainer
-                  config={pieChartConfig}
-                  className="mx-auto aspect-square max-h-[250px]"
-                >
-                  <PieChart width={500} height={500}>
-                    <ChartTooltip
-                      cursor={false}
-                      content={<ChartTooltipContent hideLabel />}
-                    />
-                    <Pie
+            <Card className="shadow-none border-none rounded-none">
+              <CardHeader className="items-center" />
+              <CardContent className="pb-0 !m-0">
+                <ChartContainer config={pieChartConfig} className="mt-12">
+                  <ResponsiveContainer width="100%" height={300}>
+                    <BarChart
+                      layout="vertical"
                       data={pieChartData}
-                      innerRadius={30}
-                      dataKey="value"
-                      nameKey="label"
-                      paddingAngle={5}
-                      label
-                    />
-                    <Legend />
-                  </PieChart>
+                      margin={{ top: 0, right: 20, bottom: 0, left: 5 }}
+                    >
+                      <CartesianGrid horizontal={true} vertical={false} />
+                      <XAxis type="number" />
+                      <YAxis
+                        type="category"
+                        axisLine={false}
+                        tickLine={false}
+                        tick={false}
+                        width={20}
+                        label={{
+                          value: "Category",
+                          angle: -90,
+                          position: "insideLeft",
+                          offset: 10,
+                          style: {
+                            textAnchor: "middle",
+                            fill: "#555",
+                            fontSize: 12,
+                          },
+                        }}
+                      />
+                      <YAxis hide type="category" dataKey="label" />
+                      <ChartTooltip
+                        cursor={{ fill: "rgba(0, 0, 0, 0.1)" }}
+                        content={<ChartTooltipContent hideLabel />}
+                      />
+                      <Bar
+                        dataKey="value"
+                        nameKey="label"
+                        radius={[4, 4, 4, 4]}
+                      >
+                        {pieChartData.map((entry, index) => (
+                          <Cell
+                            key={`cell-${index}`}
+                            fill={COLORS[index % COLORS.length]}
+                          />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
                 </ChartContainer>
+
+                {/* Custom Legend Below */}
+                <div className="flex flex-wrap justify-center gap-4 mt-4 text-sm">
+                  {pieChartData.map((entry, index) => (
+                    <div key={index} className="flex items-center gap-2">
+                      <div
+                        className="w-3 h-3 rounded-sm"
+                        style={{
+                          backgroundColor: COLORS[index % COLORS.length],
+                        }}
+                      ></div>
+                      <span>{entry.label}</span>
+                    </div>
+                  ))}
+                </div>
               </CardContent>
             </Card>
           </div>
         </div>
-        <div className="col-span-3 border rounded-lg">
+        <div className="col-span-3 border rounded-lg bg-white">
           <div className="border-b p-4 mb-4">
             <p className="font-bold text-xl">Inspection Performance</p>
             <p className="text-sm">
@@ -592,7 +893,26 @@ const Page = () => {
                       tickLine={false}
                       tickMargin={10}
                       axisLine={false}
-                      tickFormatter={(value) => value.slice(0, 3)}
+                      tickFormatter={(value) => value.slice(0, 40)}
+                    />
+                    <YAxis
+                      ticks={[0, 20, 40, 60, 80, 100]}
+                      type="number"
+                      domain={[0, 100]}
+                      axisLine={false}
+                      tickLine={false}
+                      tickFormatter={(value) => value} // Format the tick as is
+                      label={{
+                        value: "Percentage",
+                        angle: -90,
+                        position: "insideLeft",
+                        offset: 10,
+                        style: {
+                          textAnchor: "middle",
+                          fill: "#555",
+                          fontSize: 12,
+                        },
+                      }}
                     />
                     <ChartTooltip
                       cursor={false}
@@ -609,8 +929,8 @@ const Page = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mt-4">
-        <div className="col-span-2 border rounded-lg">
+      <div className="grid grid-cols-1 md:grid-cols-5 md:gap-4 mt-4">
+        <div className="col-span-2 border rounded-lg bg-white">
           <div className="border-b p-4 mb-4">
             <p className="font-bold text-xl">Issue Status</p>
             <p className="text-sm">Compare resolved vs pending issues.</p>
@@ -621,6 +941,7 @@ const Page = () => {
               <CardContent>
                 <ChartContainer config={lineChartConfig}>
                   <LineChart
+                    id="line-chart"
                     accessibilityLayer
                     data={issuesChartData}
                     margin={{
@@ -635,6 +956,12 @@ const Page = () => {
                       axisLine={false}
                       tickMargin={8}
                       tickFormatter={(value) => value.slice(0, 3)}
+                    />
+                    <YAxis
+                      type="number"
+                      axisLine={false}
+                      tickLine={false}
+                      tickFormatter={(value) => value}
                     />
                     <ChartTooltip
                       cursor={false}
@@ -662,7 +989,7 @@ const Page = () => {
           </div>
         </div>
 
-        <div className="col-span-3 rounded-lg">
+        <div className="col-span-3 rounded-lg bg-white">
           <div className="border rounded-t-lg p-4 mb-4">
             <p className="font-bold text-xl">Issue Resolution</p>
             <p className="text-sm">
@@ -676,7 +1003,7 @@ const Page = () => {
             ) : (
               <TableComponent
                 dataHead={tableConfigs.issueResolution}
-                dataRows={issues}
+                dataRows={filteredData.issues}
                 dataFields={tableModalConfigs.inspectionsResolutionFields}
                 emptyStatusIcon=""
                 emptyStatusTitle="You haven’t assigned issues"
@@ -689,7 +1016,7 @@ const Page = () => {
         </div>
       </div>
 
-      <div className="grid w-full grid-cols-1 border pt-4 rounded-lg mt-4 overflow-auto">
+      <div className="grid w-full grid-cols-1 border pt-4 rounded-lg mt-4 overflow-auto bg-white">
         <div className="flex justify-between mb-4 px-4">
           <div className="">
             <p className="font-bold text-xl">Inspections summary</p>
@@ -715,7 +1042,7 @@ const Page = () => {
             dataRows={filteredData.inspections}
             dataFields={tableModalConfigs.inspectionsFields}
             emptyStatusIcon=""
-            emptyStatusTitle="You haven’t created inspections"
+            emptyStatusTitle="You haven't created inspections"
             emptyStatusDescription="All inspections you create can be seen and managed here."
             isSingleFacility={true}
             itemsPerPage={5}

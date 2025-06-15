@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
+import { updatePassword } from "@/utils/supabaseActions";
+import { useEffect, useState, useTransition } from "react";
+import { useFormState } from "react-dom";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { useRouter, useSearchParams } from "next/navigation";
 import {
   Form,
   FormControl,
@@ -13,34 +15,31 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import CustomIcons from "./CustomIcons";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { confirmPasswordReset, verifyPasswordResetCode } from "firebase/auth";
-import { auth } from "@/lib/firebase";
 
-const PasswordResetForm = () => {
-  return (
-    <Suspense fallback={<p>Loading...</p>}>
-      {" "}
-      <ResetForm />
-    </Suspense>
-  );
+const initialState = {
+  error: "",
+  success: "",
 };
 
-const ResetForm = () => {
+export default function PasswordResetForm() {
+  const [state, formAction] = useFormState(updatePassword, initialState);
+  const [isPending, startTransition] = useTransition();
+  const router = useRouter();
+
+  const { error, success } = state;
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const oobCode = searchParams.get('oobCode');
 
   const formSchema = z
     .object({
       password: z.string().min(6, "Password must be at least 6 characters."),
-      confirmPassword: z.string().min(6, "Password must be at least 6 characters."),
+      confirmPassword: z
+        .string()
+        .min(6, "Password must be at least 6 characters."),
     })
     .refine((data) => data.password === data.confirmPassword, {
       message: "Passwords do not match.",
@@ -56,48 +55,28 @@ const ResetForm = () => {
   });
 
   useEffect(() => {
-    if (oobCode) {
-      verifyPasswordResetCode(auth, oobCode)
-        .then(() => toast.info('Please enter your new password.'))
-        .catch(() => toast.error('Invalid or expired reset link.'));
-    } else {
-      toast.error('Reset code is missing.');
-    }
-  }, [oobCode]);
-
-  const handleSubmit = async (data) => {
-    setLoading(true);
-    const oobCode = searchParams.get("oobCode");
-
-    if (!oobCode) {
-      toast.error("Invalid or missing reset code. Please try again.");
-      setLoading(false);
-      return;
+    if (error) {
+      toast.error(error);
     }
 
-    try {
-      await confirmPasswordReset(auth, oobCode, data.password);
+    if (success) {
       toast.success("Password reset successfully. You can now log in.");
-      router.push("/login");
-    } catch (error) {
-      console.error("Error resetting password:", error);
-      toast.error("Failed to reset password. Please try again later.");
-    } finally {
-      setLoading(false);
+      router.replace("/login");
     }
+  }, [error, success]);
+
+  const handleSubmit = (formData) => {
+    startTransition(() => {
+      formAction(formData);
+    });
   };
 
   return (
-    <div className="h-screen flex mx-auto items-center justify-center">
+    <div className="h-screen flex mx-auto items-center justify-center px-4">
       <div className="w-full max-w-sm">
-        <p className="text-4xl font-semibold mb-6">
-          Reset Your Password
-        </p>
+        <p className="text-4xl font-semibold mb-6">Reset Your Password</p>
         <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(handleSubmit)}
-            className="space-y-8"
-          >
+          <form action={handleSubmit} className="space-y-8">
             <FormField
               control={form.control}
               name="password"
@@ -170,9 +149,9 @@ const ResetForm = () => {
               className="w-full mt-4 bg-[#D22779] flex justify-center items-center"
               size="xl"
               type="submit"
-              disabled={loading}
+              disabled={isPending}
             >
-              {loading ? (
+              {isPending ? (
                 <span className="relative flex h-4 w-4 mr-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-50 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-4 w-4 bg-slate-200"></span>
@@ -186,6 +165,4 @@ const ResetForm = () => {
       </div>
     </div>
   );
-};
-
-export default PasswordResetForm;
+}

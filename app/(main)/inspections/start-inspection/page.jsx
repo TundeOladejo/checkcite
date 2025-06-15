@@ -35,6 +35,8 @@ import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { fetchEscalations } from "@/lib/fetchEscalations";
 import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 import { fetchUsers } from "@/lib/fetchUsers";
+import { FiArrowLeft } from "react-icons/fi";
+import { createClient } from "@/lib/supabase/client";
 
 const Page = () => {
   return (
@@ -79,9 +81,13 @@ const InspectionContent = () => {
   const [allHandlers, setAllHandlers] = useState([]);
   const [selectedHandler, setSelectedHandler] = useState("");
   const [handlers, setHandlers] = useState([]);
+  const [incidentHandlers, setIncidentHandlers] = useState([]);
   const [disabledHandlers, setDisabledHandlers] = useState([""]);
+  const [theDueDate, setTheDueDate] = useState("");
 
-  const filteredHandlers = handlers;
+  const supabase = createClient();
+
+  const filteredHandlers = incidentHandlers;
 
   useEffect(() => {
     const fetchData = async () => {
@@ -93,7 +99,7 @@ const InspectionContent = () => {
         value: doc.email,
         label: doc.email,
       }));
-      setHandlers(usersData);
+      setIncidentHandlers(usersData);
     };
     fetchData();
   }, []);
@@ -103,12 +109,23 @@ const InspectionContent = () => {
 
     const fetchInspectionDetails = async () => {
       try {
-        const docRef = doc(db, "inspections", inspectionId);
-        const docSnap = await getDoc(docRef);
+        const { data, error } = await supabase
+          .from("Inspection")
+          .select("*")
+          .eq("id", inspectionId)
+          .single();
 
-        if (docSnap.exists()) {
-          setInspectionDetails(docSnap.data());
-          console.log("inspection", docSnap.data());
+        if (error) {
+          setError("Error fetching inspection details");
+          console.error("Supabase error:", error);
+          return;
+        }
+
+        if (data) {
+          setInspectionDetails(data);
+          setHandlers(data.handlers);
+          console.log("inspection", data);
+          console.log("handler", data.handlers);
         } else {
           setError("No such inspection found!");
         }
@@ -118,6 +135,7 @@ const InspectionContent = () => {
         setLoading(false);
       }
     };
+
     fetchInspectionDetails();
   }, [inspectionId]);
 
@@ -125,7 +143,6 @@ const InspectionContent = () => {
     const fetchEscalationsData = async () => {
       try {
         const data = await fetchEscalations();
-        console.log("escalations", data);
         setEscalationsData(data);
       } catch (error) {
         console.error("Error fetching pass/fail data:", error);
@@ -207,46 +224,47 @@ const InspectionContent = () => {
 
   const getNextIssueSerialNumber = async () => {
     try {
-      const issueQuery = query(
-        collection(db, "issues"),
-        orderBy("serialNumber", "desc"),
-        limit(1)
-      );
-      const snapshot = await getDocs(issueQuery);
+      const { data, error } = await supabase
+        .from("Issue")
+        .select("serialNumber")
+        .order("serialNumber", { ascending: false })
+        .limit(1);
 
-      if (!snapshot.empty) {
-        const lastSerialNumber = snapshot.docs[0].data().serialNumber;
+      if (error) throw error;
+
+      if (data && data.length > 0) {
+        const lastSerialNumber = data[0].serialNumber;
         const numericPart = parseInt(lastSerialNumber.split("-")[1], 10);
         return numericPart + 1;
       }
 
       return 1;
     } catch (error) {
-      console.error("Error fetching serial number:", error);
-      throw new Error("Failed to generate serial number.");
+      console.error("Error fetching issue serial number:", error);
+      throw new Error("Failed to generate issue serial number.");
     }
   };
 
   const getNextReportSerialNumber = async () => {
     try {
-      const reportsQuery = query(
-        collection(db, "reportedIncidents"),
-        orderBy("serialNumber", "desc"),
-        limit(1)
-      );
-      const snapshot = await getDocs(reportsQuery);
+      const { data, error } = await supabase
+        .from("ReportedIncident")
+        .select("serialNumber")
+        .order("serialNumber", { ascending: false })
+        .limit(1);
 
-      if (!snapshot.empty) {
-        const lastSerialNumber = snapshot.docs[0].data().serialNumber;
+      if (error) throw error;
+
+      if (data && data.length > 0) {
+        const lastSerialNumber = data[0].serialNumber;
         const numericPart = parseInt(lastSerialNumber.split("-")[1], 10);
         return numericPart + 1;
       }
 
-      // Start from 1 if there are no documents
       return 1;
     } catch (error) {
-      console.error("Error fetching serial number:", error);
-      throw new Error("Failed to generate serial number.");
+      console.error("Error fetching report serial number:", error);
+      throw new Error("Failed to generate report serial number.");
     }
   };
 
@@ -304,12 +322,21 @@ const InspectionContent = () => {
         const fileName = `inspection-images/${inspectionId}/${questionId}-${
           file.name || Date.now()
         }`;
-        const storageRef = ref(storage, fileName);
-        await uploadBytes(storageRef, file);
-        const fileUrl = await getDownloadURL(storageRef);
-        uploadedUrls.push(fileUrl);
+
+        // Supabase storage upload
+        const { data, error } = await supabase.storage
+          .from("inspection-images")
+          .upload(fileName, file);
+
+        if (error) throw error;
+
+        // Get public URL
+        const {
+          data: { publicUrl },
+        } = supabase.storage.from("inspection-images").getPublicUrl(fileName);
+
+        uploadedUrls.push(publicUrl);
       }
-      // Save the uploaded URLs
       toast.success("Images uploaded successfully.");
     } catch (error) {
       console.error("Error uploading images:", error);
@@ -348,41 +375,29 @@ const InspectionContent = () => {
     calculateChecklistScore();
   }, [answers]);
 
-  const saveInspectionChecklist = async (updatedChecklistItem) => {
+  const saveInspectionChecklist = async () => {
     if (!inspectionId) {
       toast.error("Inspection ID is missing.");
       return;
     }
 
     try {
-      const completedDocRef = doc(db, "completed-inspection", inspectionId);
-      const inspectionDocRef = doc(db, "inspections", inspectionId);
       const organizationId = await fetchOrganizationId();
 
-      // Update answers with the provided checklist item
-      const updatedAnswers = updatedChecklistItem
-        ? answers.map((item) =>
-            item.id === updatedChecklistItem.id
-              ? { ...item, ...updatedChecklistItem }
-              : item
-          )
-        : answers;
-
-      // Prepare checklist data
       const checklistData = {
-        inspectionId,
-        answers: updatedAnswers,
+        inspectionId: inspectionId,
+        answers,
         notes,
-        savedNotes,
+        savedNotes: savedNotes,
         images,
         flaggedIssues: flaggedIssues || [],
         score,
         category,
         comment,
         incidentComments: incidentComments || [],
-        serialNumber,
+        serialNumber: serialNumber,
         type: inspectionDetails.type,
-        completedAt: new Date(),
+        completedAt: new Date().toISOString(),
         status:
           flaggedIssues.length > 0 || incidentComments.length > 0
             ? "flagged"
@@ -390,24 +405,22 @@ const InspectionContent = () => {
         organizationId: organizationId,
       };
 
-      // Optimistically update local inspectionDetails state
-      setInspectionDetails((prev) => ({
-        ...prev,
-        status: checklistData.status,
-      }));
+      // Insert or update completed inspection
+      const { error: completedError } = await supabase
+        .from("CompletedInspection")
+        .upsert(checklistData, { onConflict: "inspectionId" });
 
-      console.log("checklistData", checklistData);
+      if (completedError) throw completedError;
 
-      // Perform Firestore updates
-      const saveChecklistPromise = setDoc(completedDocRef, checklistData);
-      const updateInspectionPromise = updateDoc(inspectionDocRef, {
-        status: checklistData.status,
-      });
+      // Update inspection status
+      const { error: inspectionError } = await supabase
+        .from("Inspection")
+        .update({ status: checklistData.status })
+        .eq("id", inspectionId);
 
-      // Execute Firestore operations concurrently
-      await Promise.all([saveChecklistPromise, updateInspectionPromise]);
+      if (inspectionError) throw inspectionError;
 
-      //Handle flagged issues if present
+      // Handle flagged issues if present
       if (checklistData.status === "flagged") {
         await saveIssues();
       }
@@ -419,7 +432,6 @@ const InspectionContent = () => {
         await saveReportIncidents();
       }
 
-      //Show success toast notification
       toast.success(
         checklistData.status === "flagged"
           ? "Inspection submitted successfully with flagged issues."
@@ -427,8 +439,6 @@ const InspectionContent = () => {
       );
     } catch (error) {
       console.error("Error saving inspection checklist:", error);
-
-      // Show error toast notification
       toast.error("Failed to save inspection checklist. Please try again.");
     }
   };
@@ -439,99 +449,102 @@ const InspectionContent = () => {
         console.warn("No flagged issues to process.");
         return;
       }
-
-      const usersFlaggedIssues = [];
       const issuesToCreate = [];
       const startingSerialNumber = await getNextIssueSerialNumber();
       const organizationId = await fetchOrganizationId();
       let nextSerialNumber = startingSerialNumber;
 
-      // Step 1: Filter matching escalations
-      const matchingEscalations = escalationsData.filter((escalation) => {
-        if (escalation.id !== inspectionDetails.type) return false;
+      const formattedSerialNumber = `ESC-${String(nextSerialNumber).padStart(
+        3,
+        "0"
+      )}`;
+      nextSerialNumber++;
 
-        return escalation.categoryData.some((category) => {
-          if (category.category !== inspectionDetails.category) return false;
+      const filteredEscalationsDate = escalationsData.filter(
+        (escalation) => escalation.id === inspectionDetails.type
+      );
 
-          return flaggedIssues.every((issue) =>
-            category.savedEntries.some((entry) =>
-              entry.questions.includes(issue.question)
-            )
-          );
-        });
-      });
+      let dueDate = null;
 
-      if (matchingEscalations.length === 0) {
-        toast.warning("No matching escalations found.");
-        console.warn("No matching escalations found.");
-        return;
-      }
-
-      // Step 2: Process matching escalations and create issues
-      matchingEscalations.forEach((escalation) => {
+      if (filteredEscalationsDate.length > 0) {
+        const escalation = filteredEscalationsDate[0]; // Get the first matched escalation
         const target = escalation.target || {};
         const resolutionDays = parseInt(target.resolutionDays || 0, 10);
         const resolutionHours = parseInt(target.resolutionHours || 0, 10);
         const resolutionMinutes = parseInt(target.resolutionMinutes || 0, 10);
 
         const baseDueDate = new Date();
-        const dueDate = new Date(
+        dueDate = new Date(
           baseDueDate.getTime() +
             resolutionDays * 24 * 60 * 60 * 1000 +
             resolutionHours * 60 * 60 * 1000 +
             resolutionMinutes * 60 * 1000
         );
+      } else {
+        console.error("No escalations found.");
+      }
 
-        escalation.categoryData.forEach((category) => {
-          category.savedEntries.forEach((entry) => {
-            const matchedIssues = flaggedIssues.filter((issue) =>
-              entry.questions.includes(issue.question)
-            );
+      const matchingEscalations = handlers
+        .map((escalation) => {
+          const matchedIssues = flaggedIssues
+            .map((issue) => issue.question)
+            .filter((question) => escalation.questions.includes(question));
 
-            const formattedSerialNumber = `ESC-${String(
-              nextSerialNumber
-            ).padStart(3, "0")}`;
-            nextSerialNumber++;
+          // const matchedIssues = flaggedIssues.filter((issue) =>
+          //   escalation.questions.includes(issue.question)
+          // );
 
-            if (matchedIssues.length > 0) {
-              usersFlaggedIssues.push({
-                user: entry.user,
-                flaggedIssues: matchedIssues,
-              });
+          console.log("matchedIssues", matchedIssues);
 
-              issuesToCreate.push({
-                facility: {
-                  name: inspectionDetails.facility.name,
-                  value: inspectionDetails.facility.value,
-                },
-                type: inspectionDetails.type,
-                status: "pending",
-                serialNumber: formattedSerialNumber,
-                dueDate: dueDate.toISOString(),
-                inspectionId,
-                flaggedAt: new Date(),
-                createdAt: new Date(),
-                assignee: entry.user,
-                comment: incidentComments || "",
-                flaggedIssues: matchedIssues,
-                organizationId: organizationId,
-              });
-            }
+          return matchedIssues.length > 0
+            ? {
+                ...escalation,
+                handler: escalation.handler,
+                questions: matchedIssues,
+              }
+            : null;
+        })
+        .filter(Boolean); // Remove null values
+
+      console.log("matchingEscalations", matchingEscalations);
+
+      if (matchingEscalations.length > 0) {
+        matchingEscalations.forEach((escalation) => {
+          issuesToCreate.push({
+            facility: {
+              name: inspectionDetails.facility.name,
+              value: inspectionDetails.facility.value,
+            },
+            type: inspectionDetails.type,
+            status: "pending",
+            serialNumber: formattedSerialNumber,
+            dueDate,
+            inspectionId,
+            flaggedAt: new Date(),
+            createdAt: new Date(),
+            issueHandler: escalation.handler,
+            comment: incidentComments || "",
+            flaggedIssues: escalation.questions,
+            organizationId: organizationId,
+            category: inspectionDetails.category,
+            isReassigned: "no",
+            inspectionAssignee: inspectionDetails.assignee,
           });
+
+          console.log("issuesToCreate", issuesToCreate);
         });
-      });
+      }
 
       // Step 3: Save issues to the database
       if (issuesToCreate.length > 0) {
         try {
-          const batch = writeBatch(db); // Use Firestore batch for optimized writes
-          issuesToCreate.forEach((issue) => {
-            const newIssueRef = doc(collection(db, "issues"));
-            batch.set(newIssueRef, issue);
-          });
-          await batch.commit();
+          const { data, error } = await supabase
+            .from("Issue")
+            .insert(issuesToCreate);
 
-          // Step 4: Notify users about their assigned tasks
+          if (error) throw error;
+
+          // Notifications code remains the same
           const notificationPromises = issuesToCreate.map((issue) =>
             fetch("/api/task-mail", {
               method: "POST",
@@ -539,14 +552,13 @@ const InspectionContent = () => {
                 "Content-Type": "application/json",
               },
               body: JSON.stringify({
-                assignee: issue.assignee,
+                assignee: issue.issueHandler,
                 dueDate: issue.dueDate,
               }),
             })
           );
 
           await Promise.all(notificationPromises);
-
           toast.success("Issues created and notifications sent successfully.");
         } catch (error) {
           console.error("Error saving issues:", error);
@@ -622,7 +634,7 @@ const InspectionContent = () => {
               },
               body: JSON.stringify({
                 reportee: report.reportee,
-                serialNumber: report.serialNumber
+                serialNumber: report.serialNumber,
               }),
             })
           );
@@ -782,11 +794,24 @@ const InspectionContent = () => {
 
   return (
     <section>
-      <div className="w-full mx-auto flex flex-col justify-center mt-10 border max-w-[740px] rounded-lg">
-        <p className="font-bold text-xl capitalize text-center mt-8">
+      <p className="flex gap-8 border-b md:hidden pb-4 items-center">
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={() => router.back()}
+          className="flex"
+        >
+          <FiArrowLeft className="h-4 w-4" />
+        </Button>
+
+        <span className="font-bold">Start Inspection</span>
+      </p>
+
+      <div className="w-full mx-auto flex flex-col justify-center mt-6 md:mt-10 md:border max-w-[740px] rounded-lg">
+        <p className="font-bold text-xl capitalize md:text-center md:mt-8">
           Facility Inspection Checklist
         </p>
-        <div className="flex flex-col justify-center px-10">
+        <div className="flex flex-col justify-center md:px-10">
           {/* Inspection details */}
           <table className="table-auto w-full my-10">
             <tbody>
@@ -1132,10 +1157,22 @@ const InspectionContent = () => {
                           key={index}
                           className="flex flex-col gap-2 p-4 rounded-lg bg-[#F9F9FA]"
                         >
-                          <label htmlFor="comment" className="font-bold text-[#D22779]">Comment</label>
+                          <label
+                            htmlFor="comment"
+                            className="font-bold text-[#D22779]"
+                          >
+                            Comment
+                          </label>
                           <div id="comment">{incident.comment}</div>
-                          <label htmlFor="selectedHandler" className="font-bold text-[#D22779]">Reportee</label>
-                          <div id="selectedHandler">{incident.selectedHandler}</div>
+                          <label
+                            htmlFor="selectedHandler"
+                            className="font-bold text-[#D22779]"
+                          >
+                            Reportee
+                          </label>
+                          <div id="selectedHandler">
+                            {incident.selectedHandler}
+                          </div>
 
                           {/* Display Uploaded Images */}
                           <div className="flex gap-4 mt-2">

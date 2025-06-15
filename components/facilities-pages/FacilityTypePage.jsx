@@ -19,17 +19,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import AddDataModal from "@/components/modal/AddDataModal";
 import AddDataConfigs from "@/components/input-configs/AddDataConfigs";
-import { db } from "@/lib/firebase";
-import {
-  collection,
-  addDoc,
-  getDocs,
-  doc,
-  deleteDoc,
-  updateDoc,
-} from "firebase/firestore";
 import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 import { fetchFacilityTypes } from "@/lib/fetchFacilityTypes";
+import { createClient } from "@/lib/supabase/client";
 
 const tableConfigs = {
   facilityTypes: [
@@ -52,6 +44,8 @@ const FacilityTypePage = () => {
   const [loading, setLoading] = useState(true);
   const [facilityTypes, setFacilityType] = useState([]);
   const [selectedType, setSelectedType] = useState("");
+
+  const supabase = createClient();
 
   const { addFacilityTypeConfigs } = AddDataConfigs();
   const filterByOptions = [
@@ -85,62 +79,69 @@ const FacilityTypePage = () => {
   };
 
   const handleAddFacilityType = async (facilityTypeData) => {
-    const value = facilityTypeData.typeName.toLowerCase().replace(/\s+/g, '-');
+    const value = facilityTypeData.typeName.toLowerCase().replace(/\s+/g, "-");
     const organizationId = await fetchOrganizationId();
-    const facilityWithOrgId = { ...facilityTypeData, organizationId, value };
+    const newFacility = {
+      ...facilityTypeData,
+      organizationId,
+      value,
+    };
 
-    try {
-      // Add the new facility to Firestore
-      const docRef = await addDoc(collection(db, "facilityTypes"), facilityWithOrgId);
+    const { data, error } = await supabase
+      .from("FacilityType")
+      .insert([newFacility])
+      .select();
 
-      // Create a new facility object with the docRef ID
-      const newFacility = { ...facilityWithOrgId, id: docRef.id };
-
-      // Update the local state to include the new facility
-      setFacilityType((prevFacilityTypes) => [newFacility, ...prevFacilityTypes]);
-
-      toast.success("Record added successfully.");
-    } catch (error) {
-      console.error("Error adding facility:", error);
+    if (error) {
       toast.error("Failed to add facility. Please try again.");
+      console.error(error);
+    } else {
+      setFacilityType((prev) => [data[0], ...prev]);
+      toast.success("Record added successfully.");
     }
   };
 
   const handleUpdate = async (updatedData) => {
     if (!updatedData || !updatedData.id) return;
-    const facilityTypeRef = doc(db, "facilityTypes", updatedData.id);
-    try {
-      // Update the document with the data from updatedData
-      await updateDoc(facilityTypeRef, updatedData);
 
-      // Update the local state immediately after Firestore update
-      setFacilityType((prevFacilityTypes) =>
-        prevFacilityTypes.map((facility) =>
+    if (updatedData.typeName) {
+      updatedData.value = updatedData.typeName.toLowerCase().replace(/\s+/g, "-");
+    }
+
+    const { data, error } = await supabase
+      .from("FacilityType")
+      .update(updatedData)
+      .eq("id", updatedData.id)
+      .select();
+
+    if (error) {
+      toast.error("Failed to update facility. Please try again.");
+      console.error(error);
+    } else {
+      setFacilityType((prev) =>
+        prev.map((facility) =>
           facility.id === updatedData.id ? { ...facility, ...updatedData } : facility
         )
       );
       toast.success("Record updated successfully.");
-    } catch (error) {
-      console.error("Error updating document:", error);
-      toast.error("Failed to update facility. Please try again.");
     }
   };
 
 
   const handleDelete = async (row) => {
-    const docRef = doc(db, "facilityTypes", row.id); // Get the document reference using the row ID
-    try {
-      // Delete the document from Firestore
-      await deleteDoc(docRef);
+    const { error } = await supabase
+      .from("FacilityType")
+      .delete()
+      .eq("id", row.id);
 
-      // Update the local state by removing the deleted facility
-      setFacilityType((prevFacilityTypes) =>
-        prevFacilityTypes.filter((facility) => facility.id !== row.id)
+    if (error) {
+      toast.error("Failed to delete facility. Please try again.");
+      console.error(error);
+    } else {
+      setFacilityType((prev) =>
+        prev.filter((facility) => facility.id !== row.id)
       );
       toast.success("Record deleted successfully.");
-    } catch (error) {
-      console.error("Error deleting document:", error);
-      toast.error("Failed to delete facility. Please try again.");
     }
   };
 

@@ -1,0 +1,11 @@
+User-agent: *
+Disallow: /login/*
+Disallow: /categories
+Disallow: /dashboard
+Disallow: /dvi
+Disallow: /facilities
+Disallow: /incidents
+Disallow: /inspections/*
+Disallow: /issues/*
+Disallow: /locations
+Disallow: /organizations/*

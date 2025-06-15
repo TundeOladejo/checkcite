@@ -9,6 +9,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { sendOtp } from "../lib/otp";
 import CustomIcons from "./CustomIcons";
+import { createClient } from "@/lib/supabase/client";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -26,22 +27,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { signInWithEmailAndPassword } from "firebase/auth";
-import { auth } from "../lib/firebase";
 import Link from "next/link";
 
 const LoginForm = ({ forgotPasswordLink }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [loginAttempts, setLoginAttempts] = useState(0);
-  const [isDialogOpen, setIsDialogOpen] = useState(false); // Dialog state
-  const [loading, setLoading] = useState(false); // Loading state
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const supabase = createClient();
 
   const formSchema = z.object({
     email: z
       .string()
       .email("Invalid email address. Please check and try again")
-      .nonempty("Email is required"),
+      .min(1, "Email is required"),
     password: z.string().min(6, {
       message: "Password must be at least 6 characters.",
     }),
@@ -64,39 +64,43 @@ const LoginForm = ({ forgotPasswordLink }) => {
     setLoading(true);
 
     try {
-      await signInWithEmailAndPassword(auth, data.email, data.password);
+      // Sign in with Supabase
+      const { error } = await supabase.auth.signInWithPassword({
+        email: data.email,
+        password: data.password,
+      });
 
+      if (error) {
+        throw error;
+      }
+
+      // Generate and send OTP (if maintaining this flow)
       const otp = Math.floor(100000 + Math.random() * 900000).toString();
       await sendOtp(data.email, otp);
       toast.success("OTP sent to your email. Please check your inbox.");
 
-      // Store email in localStorage
+      // Store email in localStorage if needed
       localStorage.setItem("userEmail", data.email);
 
       router.push("/login/authentication");
     } catch (error) {
-      console.log("Error details:", error);
+      console.error("Login error:", error);
 
-      // Set specific error message in form state for email or password field
-      if (error.code === "auth/invalid-credential") {
+      // Handle Supabase errors
+      if (error.message.includes("Invalid login credentials")) {
         form.setError("password", {
           type: "manual",
-          message: "Invalid login credentials.  Please try again. Note that you’ll be locked out after 3 wrong attempts.",
+          message: "Invalid login credentials. Please try again.",
         });
-      } else if (error.code === "auth/wrong-password") {
-        form.setError("password", {
-          type: "manual",
-          message: "Incorrect password. Please try again.",
-        });
-      } else if (error.code === "auth/user-not-found") {
+      } else if (error.message.includes("Email not confirmed")) {
         form.setError("email", {
           type: "manual",
-          message: "No user found with this email. Please check and try again.",
+          message: "Please verify your email before logging in.",
         });
       } else {
         form.setError("password", {
           type: "manual",
-          message: "Failed to send OTP. Please try again.",
+          message: "Login failed. Please try again.",
         });
       }
 
@@ -167,7 +171,6 @@ const LoginForm = ({ forgotPasswordLink }) => {
               )}
             />
 
-            {/* Button with loading state */}
             <Button
               className="w-full mt-4 bg-[#D22779] flex justify-center items-center"
               size="xl"
@@ -186,7 +189,6 @@ const LoginForm = ({ forgotPasswordLink }) => {
           </form>
         </Form>
 
-        {/* Dialog for too many login attempts */}
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogContent aria-describedby="user-block">
             <p className="flex justify-center items-center">
@@ -213,12 +215,6 @@ const LoginForm = ({ forgotPasswordLink }) => {
           <Link href={forgotPasswordLink} className="text-[#D22779] underline text-sm italic">
             forgot-password?
           </Link>
-          {/* <p className="text-sm">
-            No account yet?{" "}
-            <Link href={registerLink} className="text-sky-600 underline text-sm">
-              Register
-            </Link>
-          </p> */}
         </div>
       </div>
     </div>

@@ -36,19 +36,21 @@ const AdminUserProfile = () => {
     role: "",
     facilities: [],
   });
+  const [userName, setUserName] = useState("");
 
   const [avatarBgColor, setAvatarBgColor] = useState("#ccc"); // Default avatar background color
   const [avatarTextColor, setAvatarTextColor] = useState("black"); // Default avatar text color
 
   // Use useEffect to fetch user data from localStorage on component mount
   useEffect(() => {
-    const storedUserData = localStorage.getItem("userData");
+    const storedUserData = JSON.parse(localStorage.getItem("userData"))
     if (storedUserData) {
-      const parsedData = JSON.parse(storedUserData);
+      const parsedData = storedUserData;
       setUserData({
         ...parsedData,
         facilities: Array.isArray(parsedData.facilities) ? parsedData.facilities : [],
       });
+      setUserName(parsedData?.email?.split("@")[0]);
 
       // Generate random background color and determine contrasting text color
       const randomColor = getRandomColor();
@@ -93,7 +95,7 @@ const AdminUserProfile = () => {
 
             {/* Profile Information */}
             <div className="mt-12 text-center p-4">
-              <h2 className="text-2xl font-bold">{userData.email.split("@")[0]}</h2>
+              <h2 className="text-2xl font-bold">{userName}</h2>
               <p className="text-gray-600 capitalize">{userData.role}</p>
             </div>
 

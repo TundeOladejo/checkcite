@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { FaRegTrashAlt } from "react-icons/fa";
 import {
@@ -9,13 +10,12 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 import { Table, TableRow, TableBody, TableCell } from "@/components/ui/table";
-import { db } from "@/lib/firebase";
-import { doc, getDoc, updateDoc, setDoc } from "firebase/firestore";
+import { createClient } from "@/lib/supabase/client"; // Assuming you have a supabase client setup
 import { toast } from "sonner";
 import getStatusClass from "@/lib/getStatusClass";
 import { IoCloudUpload } from "react-icons/io5";
 import { Input } from "@/components/ui/input";
-import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { fetchAssignees } from "@/lib/fetchAssignees";
 
 const AssignTaskModal = ({
   rowId,
@@ -24,7 +24,11 @@ const AssignTaskModal = ({
   issueFacility,
   issueDueDate,
   setShowAssignTaskModal,
+  issueCollectionName,
+  issueImageCollectionName,
+  completedInspectionCollectionName
 }) => {
+  const router = useRouter();
   const [inspectionDetails, setInspectionDetails] = useState(null);
   const [flaggedIssues, setFlaggedIssues] = useState([]);
   const [incidentComments, setIncidentComments] = useState([]);
@@ -32,27 +36,65 @@ const AssignTaskModal = ({
   const [loading, setLoading] = useState(false);
   const [previewUrls, setPreviewUrls] = useState({});
   const [userRole, setUserRole] = useState("");
+  const [showReassignUI, setShowReassignUI] = useState(false);
+  const [selectedHandler, setSelectedHandler] = useState("");
+  const [handlers, setHandlers] = useState([]);
 
-  // Fetch data from Firestore
+  const supabase = createClient();
+
+  // Fetch data from Supabase
   const fetchInspectionDetails = async () => {
-    const role = localStorage.getItem("userRole");
     if (open && rowId) {
       try {
-        const docRef = doc(db, "issues", rowId);
-        const docSnap = await getDoc(docRef);
+        const { data, error } = await supabase
+          .from(issueCollectionName)
+          .select('*')
+          .eq('id', rowId)
+          .single();
 
-        if (docSnap.exists()) {
-          const data = docSnap.data();
+        if (error) throw error;
+
+        if (data) {
+          // Transform flaggedIssues from strings to objects
+          const flaggedIssues = data.flaggedIssues.map((issue) => {
+            // Ensure issue is an object
+            if (typeof issue === 'string') {
+              return {
+                issue, // Store the string in a `description` property
+                incidentImages: [], // Initialize an empty array for images
+              };
+            }
+            return issue; // If it's already an object, return it as is
+          });
+
           setInspectionDetails(data);
-          setFlaggedIssues(data.flaggedIssues || []);
+          setFlaggedIssues(flaggedIssues); // Use the transformed array
           setIncidentComments(data.incidentComments || []);
         }
       } catch (error) {
         console.error("Error fetching document: ", error);
       }
     }
-    setUserRole(role);
   };
+
+  useEffect(() => {
+    // Fetch handlers from your backend or use a predefined list
+    const fetchHandlers = async () => {
+      try {
+        const fetchedData = await fetchAssignees();
+        const assigneesData = fetchedData.map((doc) => ({
+          id: doc.id,
+          name: doc.name || doc.email,
+          facilities: doc.facilities || [],
+        }));
+        setHandlers(assigneesData);
+      } catch (error) {
+        console.error("Error fetching handlers: ", error);
+      }
+    };
+
+    fetchHandlers();
+  }, []);
 
   useEffect(() => {
     fetchInspectionDetails();
@@ -80,10 +122,24 @@ const AssignTaskModal = ({
   const handleImageChange = (event, issueIndex) => {
     const files = Array.from(event.target.files);
 
+    // Check if adding these files would exceed the 3-image limit
+    const currentImages =
+      flaggedIssues[issueIndex]?.incidentImages?.length || 0;
+    const totalAfterUpload = currentImages + files.length;
+
+    if (totalAfterUpload > 3) {
+      toast.error("You can upload a maximum of 3 images per issue.");
+      return;
+    }
+
     setFlaggedIssues((prevIssues) => {
       const updatedIssues = [...prevIssues];
 
-      // Ensure the current issue has an incidentImages property
+      // Ensure the current issue is an object and has an incidentImages property
+      if (typeof updatedIssues[issueIndex] !== 'object' || updatedIssues[issueIndex] === null) {
+        updatedIssues[issueIndex] = { issue: updatedIssues[issueIndex], incidentImages: [] };
+      }
+
       if (!updatedIssues[issueIndex].incidentImages) {
         updatedIssues[issueIndex].incidentImages = [];
       }
@@ -128,7 +184,7 @@ const AssignTaskModal = ({
     });
   };
 
-  const handleUploadToFirebase = async (index) => {
+  const handleUploadToSupabase = async (index) => {
     const issue = flaggedIssues[index];
 
     // Check if issue and incidentImages exist
@@ -137,26 +193,41 @@ const AssignTaskModal = ({
       return;
     }
 
+    
+
     try {
       setUploading(true);
-      const storage = getStorage();
       const uploadedImageUrls = [];
 
       for (const image of issue.incidentImages) {
-        const imageRef = ref(storage, `issues/${rowId}/${index}/${image.name}`);
-        await uploadBytes(imageRef, image.file);
-        const downloadURL = await getDownloadURL(imageRef);
-        uploadedImageUrls.push(downloadURL);
+        const filePath = `${issueImageCollectionName}/${rowId}/${index}/${image.file.name}`;
+        
+        // Upload the file to Supabase Storage
+        const { data, error } = await supabase.storage
+          .from('issues-images') // Your bucket name
+          .upload(filePath, image.file);
+        
+        if (error) throw error;
+
+        // Get the public URL
+        const { data: { publicUrl } } = supabase.storage
+          .from('issues')
+          .getPublicUrl(filePath);
+        
+        uploadedImageUrls.push(publicUrl);
       }
 
-      // Update Firestore with image URLs for the specific issue
-      const docRef = doc(db, "issues", rowId);
-      const updatedIssues = [...flaggedIssues];
-      updatedIssues[index].incidentImages = uploadedImageUrls;
+      // Update Supabase with image URLs for the specific issue
+      const { error } = await supabase
+        .from(issueCollectionName)
+        .update({
+          flaggedIssues: flaggedIssues.map((issue, i) => 
+            i === index ? { ...issue, incidentImages: uploadedImageUrls } : issue
+          )
+        })
+        .eq('id', rowId);
 
-      await updateDoc(docRef, {
-        flaggedIssues: updatedIssues,
-      });
+      if (error) throw error;
 
       toast.success("Images uploaded successfully.");
     } catch (error) {
@@ -172,7 +243,7 @@ const AssignTaskModal = ({
     updatedIssues[index].status =
       updatedIssues[index].status === "done" ? "not-done" : "done";
     setFlaggedIssues(updatedIssues);
-    saveStatusToFirebase(updatedIssues);
+    saveStatusToSupabase(updatedIssues);
   };
 
   const handleMarkIncidentAsDone = (index) => {
@@ -180,31 +251,103 @@ const AssignTaskModal = ({
     updatedComments[index].status =
       updatedComments[index].status === "done" ? "not-done" : "done";
     setIncidentComments(updatedComments);
-    saveIncidentStatusToFirebase(updatedComments);
+    saveIncidentStatusToSupabase(updatedComments);
   };
 
-  const saveIncidentStatusToFirebase = async (updatedComments) => {
+  const getHandlerName = (handlerId) => {
+    const handler = handlers.find((h) => h.id === handlerId);
+    return handler ? handler.name : "Unknown Handler";
+  };
+
+  const handleReassignIssue = async () => {
+    if (!selectedHandler) {
+      toast.error("Please select a handler.");
+      return;
+    }
+
     try {
-      const docRef = doc(db, "issues", rowId);
-      await updateDoc(docRef, {
-        incidentComments: updatedComments,
-      });
+      // Calculate new due date (1 day later)
+      const currentDueDate = new Date(inspectionDetails.dueDate);
+      const newDueDate = new Date(currentDueDate);
+      newDueDate.setDate(newDueDate.getDate() + 1);
+
+      const { error } = await supabase
+        .from(issueCollectionName)
+        .update({
+          issueHandler: selectedHandler,
+          isReassigned: "yes",
+          dueDate: newDueDate.toISOString(),
+        })
+        .eq('id', rowId);
+
+      if (error) throw error;
+
+      // Send notification emails
+      sendNotificationEmail(inspectionDetails.issueHandler, selectedHandler);
+
+      toast.success("Issue reassigned successfully.");
+      setShowReassignUI(false);
+      fetchInspectionDetails();
+    } catch (error) {
+      console.error("Error reassigning issue: ", error);
+      toast.error("Failed to reassign issue.");
+    }
+  };
+
+  const sendNotificationEmail = async (previousHandlerId, newHandlerId) => {
+    const previousHandler = handlers.find((h) => h.id === previousHandlerId);
+    const newHandler = handlers.find((h) => h.id === newHandlerId);
+
+    if (!previousHandler || !newHandler) {
+      console.error("Handler not found.");
+      return;
+    }
+
+    const previousHandlerEmail = previousHandler.name;
+    const newHandlerEmail = newHandler.name;
+
+    await fetch("/api/task-update-mail", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        assignee: newHandlerEmail, // New assignee
+        dueDate: inspectionDetails.dueDate,
+        previousAssignee: previousHandlerEmail, // Former assignee
+        facilityName: inspectionDetails.facility.name,
+        inspectionType: inspectionDetails.category,
+        inspectionID: inspectionDetails.serialNumber,
+      }),
+    });
+  };
+
+  const saveIncidentStatusToSupabase = async (updatedComments) => {
+    try {
+      const { error } = await supabase
+        .from(issueCollectionName)
+        .update({ incidentComments: updatedComments })
+        .eq('id', rowId);
+
+      if (error) throw error;
     } catch (error) {
       console.error("Error saving incident status: ", error);
       toast.error("Failed to save incident status.");
     }
   };
 
-  const saveStatusToFirebase = async (updatedIssues) => {
+  const saveStatusToSupabase = async (updatedIssues) => {
     try {
-      const docRef = doc(db, "completed-inspection", inspectionId);
-      const issueRef = doc(db, "issues", rowId);
-      await updateDoc(docRef, {
-        flaggedIssues: updatedIssues,
-      });
-      await updateDoc(issueRef, {
-        flaggedIssues: updatedIssues,
-      });
+      // Update both the issue and the completed inspection
+      await supabase
+        .from(completedInspectionCollectionName)
+        .update({ flaggedIssues: updatedIssues })
+        .eq('id', inspectionId);
+
+      await supabase
+        .from(issueCollectionName)
+        .update({ flaggedIssues: updatedIssues })
+        .eq('id', rowId);
     } catch (error) {
       console.error("Error saving status: ", error);
       toast.error("Failed to save status.");
@@ -262,27 +405,37 @@ const AssignTaskModal = ({
       }));
 
       // Update the issue with the determined status
-      const issueRef = doc(db, "issues", rowId);
-      await setDoc(issueRef, {
-        assignee: inspectionDetails.assignee,
-        dueDate: inspectionDetails.dueDate,
-        facility: inspectionDetails.facility,
-        flaggedIssues: inspectionDetails.flaggedIssues,
-        incidentComments: sanitizedComments,
-        inspectionId: inspectionDetails.inspectionId,
-        status, // Use the dynamically determined status
-        type: inspectionDetails.type,
-        serialNumber: inspectionDetails.serialNumber,
-        organizationId: inspectionDetails.organizationId,
-        resolvedAt: new Date(),
-      });
+      const { error: issueError } = await supabase
+        .from(issueCollectionName)
+        .update({
+          issueHandler: inspectionDetails.issueHandler,
+          dueDate: inspectionDetails.dueDate,
+          facility: inspectionDetails.facility,
+          flaggedIssues: inspectionDetails.flaggedIssues,
+          incidentComments: sanitizedComments,
+          inspectionId: inspectionDetails.inspectionId,
+          status, // Use the dynamically determined status
+          type: inspectionDetails.type,
+          serialNumber: inspectionDetails.serialNumber,
+          organizationId: inspectionDetails.organizationId,
+          resolvedAt: new Date().toISOString(),
+          category: inspectionDetails.category,
+          isReassigned: inspectionDetails.isReassigned
+        })
+        .eq('id', rowId);
+
+      if (issueError) throw issueError;
 
       // Update the completed inspection to "resolved" or "pending"
-      const inspectionRef = doc(db, "completed-inspection", inspectionId);
-      await updateDoc(inspectionRef, {
-        status, // Use the dynamically determined status
-        resolvedAt: new Date(),
-      });
+      const { error: inspectionError } = await supabase
+        .from(completedInspectionCollectionName)
+        .update({
+          status, // Use the dynamically determined status
+          resolvedAt: new Date().toISOString(),
+        })
+        .eq('id', inspectionId);
+
+      if (inspectionError) throw inspectionError;
 
       toast.success(
         `All issues ${
@@ -323,15 +476,10 @@ const AssignTaskModal = ({
               {flaggedIssues.map((issue, index) => (
                 <div key={index}>
                   <h2 className="font-bold text-lg capitalize bg-gray-100 px-4 py-2">
-                    {issue.category}
+                    {inspectionDetails.category}
                   </h2>
                   <ul className="mt-2 list-disc list-inside p-4">
-                    <li>{issue.question}</li>
-                    <p className="my-4">
-                      <span className="px-4 py-2 rounded-lg border text-[#D22727] bg-[#FCF2F7] border-[#F9E5E5]">
-                        {issue.reason}
-                      </span>
-                    </p>
+                    <li>{issue.issue}</li>
                     {issue.note && (
                       <li>
                         <strong>Note/Comment:</strong> {issue.note}
@@ -408,7 +556,7 @@ const AssignTaskModal = ({
                                 className="absolute top-0 right-0 bg-white text-red-600 rounded-full p-1"
                                 onClick={() =>
                                   handleImageDelete(index, imgIndex)
-                                } // Pass correct indices
+                                }
                               >
                                 <FaRegTrashAlt />
                               </button>
@@ -432,7 +580,7 @@ const AssignTaskModal = ({
                     ) : (
                       <Button
                         className="mt-4 bg-[#D22779] text-white"
-                        onClick={() => handleUploadToFirebase(index)}
+                        onClick={() => handleUploadToSupabase(index)}
                         disabled={uploading}
                       >
                         {uploading ? "Uploading..." : "Upload Fix"}
@@ -493,6 +641,50 @@ const AssignTaskModal = ({
               <Table>
                 <TableBody>
                   <TableRow className="border-none">
+                    <TableCell className="font-bold">Assignee</TableCell>
+                    <TableCell>
+                      {getHandlerName(inspectionDetails.issueHandler)}
+                    </TableCell>
+                  </TableRow>
+
+                  <TableRow className="border-none mt-1">
+                    {inspectionDetails.status !== "resolved" && (
+                      <TableCell className="w-full">
+                        <Button
+                          onClick={() => setShowReassignUI(!showReassignUI)}
+                          className={showReassignUI ? "hidden" : ""}
+                        >
+                          Reassign Issue
+                        </Button>
+                        {showReassignUI && (
+                          <div className="mt-2">
+                            <select
+                              value={selectedHandler}
+                              onChange={(e) =>
+                                setSelectedHandler(e.target.value)
+                              }
+                              className="border p-2 rounded"
+                            >
+                              <option value="">Select a handler</option>
+                              {handlers.map((handler) => (
+                                <option key={handler.id} value={handler.id}>
+                                  {handler.name}
+                                </option>
+                              ))}
+                            </select>
+                            <Button
+                              className="mt-2"
+                              onClick={handleReassignIssue}
+                            >
+                              Save
+                            </Button>
+                          </div>
+                        )}
+                      </TableCell>
+                    )}
+                  </TableRow>
+
+                  <TableRow className="border-none">
                     <TableCell className="font-bold">Status</TableCell>
                     <TableCell>
                       <span
@@ -507,6 +699,10 @@ const AssignTaskModal = ({
                   <TableRow className="border-none">
                     <TableCell className="font-bold">Facility Name</TableCell>
                     <TableCell>{issueFacility}</TableCell>
+                  </TableRow>
+                  <TableRow className="border-none">
+                    <TableCell className="font-bold">Category</TableCell>
+                    <TableCell>{inspectionDetails.category}</TableCell>
                   </TableRow>
                   <TableRow className="border-none">
                     <TableCell className="font-bold">Due Date</TableCell>

@@ -1,48 +1,72 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
-import admin from "firebase-admin";
-import { db } from "@/lib/firebaseAdmin";
+import { createServerClient } from "@supabase/ssr";
 import { v4 as uuidv4 } from "uuid";
 
-const auth = admin.auth();
-
 export async function POST(req) {
+  // Initialize Supabase client with service role key
+  const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL,
+      process.env.SUPABASE_SERVICE_ROLE_KEY,
+      {
+        cookies: {
+          get: (name) => req.cookies.get(name)?.value,
+          set: () => {},
+          remove: () => {},
+        },
+      }
+    );
+
   try {
     const body = await req.json();
     const { email, role, organizationName } = body;
     const password = generatePassword();
-    const userRecord = await auth.createUser({
+
+    // 1. Create auth user in Supabase
+    const { data: userData, error: authError } = await supabase.auth.admin.createUser({
       email: email,
       password: password,
+      email_confirm: true,
+      user_metadata: { role }
     });
 
-    // Create a unique organization ID (or retrieve it from the database if assigning to an existing org)
+    if (authError) throw authError;
+
+    // 2. Handle organization (create new or use existing)
     let organizationId;
     if (body.organizationId) {
-      organizationId = body.organizationId; // Use provided ID if user is being added to an existing organization
+      organizationId = body.organizationId;
     } else {
       organizationId = uuidv4();
-      await db.collection("organizations").add({
-        organizationId,
-        organizationName: organizationName,
-        email: email,
-        role: role,
-        createdAt: new Date(),
-        userId: userRecord.uid,
-      });
+      const { error: orgError } = await supabase
+        .from('Organization')
+        .insert({
+          organizationId: organizationId,
+          organizationName: organizationName,
+          email: email,
+          role: role,
+          createdAt: new Date().toISOString(),
+          userId: userData.user.id
+        });
+
+      if (orgError) throw orgError;
     }
 
-    // Save the invite details to Firestore with the organizationId
-    await db.collection("invites").add({
-      email: email,
-      role: role,
-      userId: userRecord.uid,
-      organizationId: organizationId, // Store the organization ID
-      organizationName: organizationName,
-      createdAt: new Date(),
-    });
+    // 3. Save invite details to Supabase
+    const { error: inviteError } = await supabase
+      .from('Invite')
+      .insert({
+        email: email,
+        role: role,
+        userId: userData.user.id,
+        organizationId: organizationId,
+        organizationName: organizationName,
+        createdAt: new Date().toISOString()
+      });
 
-    // Send the invitation email with the password (email transport setup remains the same)
+    if (inviteError) throw inviteError;
+
+    // 4. Send invitation email (unchanged from your original)
     const transporter = nodemailer.createTransport({
       host: process.env.MAIL_HOST,
       port: 465,
@@ -131,7 +155,7 @@ export async function POST(req) {
                     Nigeria</p>
             </div>
         </div>
-    </div>
+        </div>
       `,
     };
 
@@ -144,16 +168,15 @@ export async function POST(req) {
   } catch (error) {
     console.error("Error:", error);
     return NextResponse.json(
-      { error: "Error creating user or sending email" },
+      { error: "Error creating user or sending email", details: error.message },
       { status: 500 }
     );
   }
 }
 
-// Helper function to generate a random password
+// Password generator remains the same
 function generatePassword() {
-  const chars =
-    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   let password = "";
   for (let i = 0; i < 10; i++) {
     password += chars.charAt(Math.floor(Math.random() * chars.length));

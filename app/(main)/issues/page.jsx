@@ -20,13 +20,20 @@ import TableComponent from "@/components/TableComponent";
 import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
 import { db } from "@/lib/firebase";
 import { collection, getDocs, updateDoc, doc } from "firebase/firestore";
+import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
+import convertTimestampToISO from "@/utils/formatTimeStamp";
+import { fetchAssignees } from "@/lib/fetchAssignees";
+import { createClient } from "@/lib/supabase/client";
 
 const tableConfigs = {
   issues: [
     { key: "serialNumber", label: "Issue ID" },
     { key: "facility", label: "Facility" },
+    { key: "issueHandler", label: "Assignee" },
     { key: "dueDate", label: "Due Date" },
+    { key: "category", label: "Category" },
     { key: "status", label: "Status" },
+    { key: "isReassigned", label: "Reassigned?" },
   ],
 };
 
@@ -36,6 +43,7 @@ const tableModalConfigs = {
     dataFields: [
       { label: "Email", key: "assignees" },
       { label: "Due Date", key: "dueDate" },
+      { label: "Assignee", key: "issueHandler" },
       { label: "Status", key: "status" },
     ],
   },
@@ -49,6 +57,8 @@ const Page = () => {
   const [userEmail, setUserEmail] = useState("");
   const { adminUserConfigs } = ActivityConfigs();
   const [selectedType, setSelectedType] = useState("");
+
+  const supabase = createClient();
 
   const filterByOptions = [
     { value: "pending", label: "Pending" },
@@ -64,34 +74,31 @@ const Page = () => {
     setUserRole(role);
     setUserEmail(email);
 
-    const fetchIssues = async () => {
+    const fetchIssuesData = async () => {
+      const orgId = await fetchOrganizationId();
+
       try {
-        const issuesCollection = collection(db, "issues");
-        const issuesSnapshot = await getDocs(issuesCollection);
-        const issuesList = issuesSnapshot.docs.map((doc) => {
-          const data = doc.data();
-          const assignees = Array.isArray(data.assignees)
-            ? data.assignees.map((assignee) => assignee.name).join(", ")
-            : "Unassigned";
+        const { data, error } = await supabase
+        .from("Issue")
+        .select("*")
+        .eq("organizationId", orgId)
+        .order("serialNumber", { ascending: false });
 
-          return {
-            id: doc.id,
-            ...data,
-            assignees,
-          };
-        });
+      if (error) {
+        console.error("Error fetching issues:", error);
+        return;
+      }
 
-        const currentDate = new Date().toISOString().split("T")[0];
-        const updatedIssues = await Promise.all(
-          issuesList.map(async (issue) => {
-          const scheduleDate = new Date(issue.dueDate)
-            .toISOString()
-            .split("T")[0];
-          return issue;
-        })
+      const issuesList = await Promise.all(
+        data.map(async (issue) => ({
+          ...issue,
+          dueDate: convertTimestampToISO(issue.dueDate) || "N/A",
+          issueHandler: await getHandlerName(issue.issueHandler),
+        }))
       );
 
-      setIssues(updatedIssues);
+      setIssues(issuesList);
+
       } catch (error) {
         console.error("Error fetching issues:", error);
       } finally {
@@ -99,8 +106,29 @@ const Page = () => {
       }
     };
 
-    fetchIssues();
+    fetchIssuesData();
   }, []);
+
+  const getHandlerName = async (handlerId) => {
+    // Check if handlerId is null or undefined
+    if (!handlerId) {
+      console.warn("handlerId is null or undefined");
+      return handlerId;
+    }
+
+    // If handlerId includes '@', return it as is
+    if (handlerId.includes('@')) {
+      return handlerId;
+    }
+
+    const fetchedData = await fetchAssignees();
+    const handlers = fetchedData.map((doc) => ({
+          id: doc.id,
+          name: doc.name || doc.email,
+        }));
+    const handler = handlers.find((h) => h.id === handlerId);
+    return handler ? handler.name : handlerId;
+  };
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
   const handleTypeChange = (type) => setSelectedType(type);
@@ -110,8 +138,9 @@ const Page = () => {
       (issue) =>
         issue.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
         issue.facility?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        issue.assignees?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        issue.issueHandler.toLowerCase().includes(searchTerm.toLowerCase()) ||
         issue.dueDate.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        issue.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
         issue.status.toLowerCase().includes(searchTerm.toLowerCase())
     )
     .filter((issue) => !selectedType || issue.status === selectedType);
@@ -205,6 +234,7 @@ const Page = () => {
             emptyStatusDescription="All assigned issues are found and managed here."
             isSingleFacility={true}
             isIssueTable={true}
+            isAssigneeObject={false}
           />
         )}
       </div>

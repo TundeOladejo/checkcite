@@ -20,12 +20,11 @@ import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
 import { db } from "@/lib/firebase";
 import { fetchInspections } from "@/lib/fetchInspections";
 import {
-  updateDoc,
-  deleteDoc,
   doc
 } from "firebase/firestore";
 import { toast } from "sonner";
 import { useNextStep } from 'nextstepjs';
+import { createClient } from "@/lib/supabase/client";
 
 const Page = () => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -38,6 +37,8 @@ const Page = () => {
   const { startNextStep, closeNextStep, currentTour, currentStep, setCurrentStep, isNextStepVisible } = useNextStep();
   const [isTourCompleted, setIsTourCompleted] = useState(false);
   const [userId, setUserId] = useState("")
+
+  const supabase = createClient();
 
   const filterByOptions = [
     { value: "pending", label: "Pending" },
@@ -56,6 +57,7 @@ const Page = () => {
 
     try {
       let inspectionsList = await fetchInspections();
+
       // Filter inspections if the user is an inspector
       if (role === "inspector") {
         inspectionsList = inspectionsList.filter(
@@ -69,29 +71,39 @@ const Page = () => {
         const { schedule: scheduleDate, status } = inspection;
         let newStatus = status;
 
-        // If the schedule date is in the past and the status is not completed or flagged
-        if (scheduleDate < currentDate && status !== "completed" && status !== "flagged") {
+        if (
+          scheduleDate < currentDate &&
+          status !== "completed" &&
+          status !== "flagged"
+        ) {
           newStatus = "past-due";
-        }
-        // If the schedule date is today and the status is not completed or flagged
-        else if (scheduleDate === currentDate && status !== "completed" && status !== "flagged") {
+        } else if (
+          scheduleDate === currentDate &&
+          status !== "completed" &&
+          status !== "flagged"
+        ) {
           newStatus = "ongoing";
         }
 
-        // If the status is completed or flagged, don't change it
         return { ...inspection, status: newStatus };
       });
 
       setInspections(updatedInspections);
 
-      // Sync with Firestore only for changed statuses
+      // Sync with Supabase only if status changed
       await Promise.all(
         updatedInspections.map(async (inspection) => {
           const originalInspection = inspectionsList.find((i) => i.id === inspection.id);
+
           if (originalInspection && inspection.status !== originalInspection.status) {
-            await updateDoc(doc(db, "inspections", inspection.id), {
-              status: inspection.status,
-            });
+            const { error } = await supabase
+              .from("Inspection")
+              .update({ status: inspection.status })
+              .eq("id", inspection.id);
+
+            if (error) {
+              console.error(`Failed to update inspection ${inspection.id}:`, error.message);
+            }
           }
         })
       );
@@ -114,12 +126,12 @@ const Page = () => {
           const userData = JSON.parse(data);
           const dataId = userData.userId;
           setUserId(dataId);
-  
+
           if (!dataId) {
             console.warn("User ID not found in localStorage");
             return;
           }
-  
+
           const userDocRef = doc(db, "tour-guide", dataId);
           const userDoc = await getDoc(userDocRef);
             if (userDoc.exists() && userDoc.data().tourCompleted) {
@@ -131,7 +143,7 @@ const Page = () => {
           console.error("Error initializing tour:", error);
         }
       };
-  
+
       initializeTour();
     }, []);
 
@@ -141,19 +153,23 @@ const Page = () => {
 
   const handleDelete = async (row) => {
     try {
-      const docRef = doc(db, "inspections", row.id);
+      const { error } = await supabase
+        .from("Inspection")
+        .delete()
+        .eq("id", row.id);
 
-      // Delete the document from Firestore
-      await deleteDoc(docRef);
+      if (error) {
+        throw error;
+      }
 
-      // Update the local state to remove the deleted inspection
+      // Update local state to remove deleted inspection
       setInspections((prevInspections) =>
         prevInspections.filter((inspection) => inspection.id !== row.id)
       );
 
       toast.success("Record deleted successfully.");
     } catch (error) {
-      console.error("Error deleting inspection:", error);
+      console.error("Error deleting inspection:", error.message);
       toast.error("Failed to delete inspection. Please try again.");
     }
   };

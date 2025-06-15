@@ -125,6 +125,16 @@ const EditDataModal = ({
       const updatedFormData = { ...formData };
       onSubmit(updatedFormData);
 
+      // Reset form data and selections
+      setFormData(() =>
+        inputs.reduce((acc, input) => {
+          acc[input.name] = ""; // reset all to empty
+          return acc;
+        }, {})
+      );
+      setSelectedOptions([]); // Clear combo box selection
+
+      setErrors({});
       setIsOpen(false);
     }
   };
@@ -167,7 +177,7 @@ const EditDataModal = ({
                       </p>
                     )}
                   </div>
-                ) : input.type === "combobox" && input.name === "facility" ? (
+                ) : input.type === "combobox" && input.name === "facility" || input.name === "location" ? (
                   <div>
                     <Popover>
                       <PopoverTrigger asChild>

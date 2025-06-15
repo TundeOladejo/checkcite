@@ -38,7 +38,9 @@ const inviteSchema = z.object({
 
 const Page = () => {
   const router = useRouter();
-  const [invites, setInvites] = useState([{ email: "", role: "", facility: [] }]);
+  const [invites, setInvites] = useState([
+    { email: "", role: "", facility: [], groupEmail: "" },
+  ]);
   const [errors, setErrors] = useState([]);
   const [facilities, setFacilities] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -62,7 +64,7 @@ const Page = () => {
     setInvites(updatedInvites);
   };
 
-    // Function to remove an invite row
+  // Function to remove an invite row
   const handleRemoveInvite = (index) => {
     const updatedInvites = invites.filter((_, i) => i !== index);
     setInvites(updatedInvites);
@@ -85,8 +87,7 @@ const Page = () => {
     return [...firstTwo, `+${remainingCount}`];
   };
 
-
-    // Function to add a new invite row (max 10 rows)
+  // Function to add a new invite row (max 10 rows)
   const handleAddInvite = () => {
     if (invites.length < 10) {
       setInvites([...invites, { email: "", role: "", facility: [] }]);
@@ -115,7 +116,7 @@ const Page = () => {
       const user = await getAuth().getUserByEmail(email);
       return user ? true : false; // Return true if user exists
     } catch (error) {
-      if (error.code === 'auth/user-not-found') {
+      if (error.code === "auth/user-not-found") {
         return false; // User does not exist
       }
       throw error; // Handle other potential errors
@@ -124,9 +125,8 @@ const Page = () => {
 
   const handleSubmit = async () => {
     const isValid = validateInvites();
-  
     setLoading(true);
-  
+
     if (isValid) {
       try {
         for (const invite of invites) {
@@ -136,10 +136,10 @@ const Page = () => {
             );
             return { name: facility?.name, value: facilityValue };
           });
-  
+
           // Generate a random password for the user
           const password = Math.random().toString(36).slice(-8);
-  
+
           // Retrieve the organizationId from localStorage
           const data = localStorage.getItem("userData");
           const userData = JSON.parse(data);
@@ -160,7 +160,7 @@ const Page = () => {
               { status: 400 }
             );
           }
-  
+
           // Send email using API route
           await fetch("/api/send-invite", {
             method: "POST",
@@ -174,10 +174,11 @@ const Page = () => {
               facilities: facilityDetails,
               organizationId: organizationId,
               organizationName: organizationName,
+              groupEmail: invite.groupEmail,
             }),
           });
         }
-  
+
         toast.success("Invites saved and emails sent successfully!");
         setLoading(true);
         router.push("/users");
@@ -192,16 +193,16 @@ const Page = () => {
       setLoading(false);
     }
   };
-  
+
   useEffect(() => {
     const loadData = async () => {
       try {
         const fetchedFacilities = await fetchFacilities();
-        const facilityData = fetchedFacilities.map(doc => ({
+        const facilityData = fetchedFacilities.map((doc) => ({
           value: doc.id,
           name: doc.facilityName,
           type: doc.type,
-          location: doc.location
+          location: doc.location,
         }));
         setFacilities(facilityData);
       } catch (error) {
@@ -213,8 +214,11 @@ const Page = () => {
   }, []);
 
   return (
-    <section className="overflow-y-auto">
-      <div id="tour1-step4" className="flex flex-col gap-4 md:flex-row justify-between">
+    <section className="overflow-y-auto pb-24 md:pb-0">
+      <div
+        id="tour1-step4"
+        className="flex flex-col gap-4 md:flex-row justify-between"
+      >
         <div className="border-b md:border-b-0 pb-5 min-w-0 flex gap-4 items-center justify-between">
           <div className="md:hidden">
             <Button variant="outline" size="icon" onClick={() => router.back()}>
@@ -239,13 +243,13 @@ const Page = () => {
             disabled={loading}
           >
             {loading ? (
-                <span className="relative flex h-4 w-4 mr-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-50 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-4 w-4 bg-slate-200"></span>
-                </span>
-              ) : (
-                "Submit"
-              )}
+              <span className="relative flex h-4 w-4 mr-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-50 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-4 w-4 bg-slate-200"></span>
+              </span>
+            ) : (
+              "Submit"
+            )}
           </Button>
         </div>
       </div>
@@ -370,6 +374,27 @@ const Page = () => {
                 {errors[index]?.facility && (
                   <p className="text-red-500 text-sm">
                     {errors[index]?.facility}
+                  </p>
+                )}
+              </div>
+
+              {/* Email Input */}
+              <div className="w-full md:w-2/5 order-2 md:order-1">
+                <label className="block text-sm font-medium text-gray-700">
+                  Group Email
+                </label>
+                <Input
+                  type="email"
+                  placeholder="Email"
+                  value={invite.groupEmail}
+                  onChange={(e) =>
+                    handleInputChange(index, "groupEmail", e.target.value)
+                  }
+                  className="border p-2 rounded w-full text-sm"
+                />
+                {errors[index]?.groupEmail && (
+                  <p className="text-red-500 text-sm">
+                    {errors[index]?.groupEmail}
                   </p>
                 )}
               </div>
