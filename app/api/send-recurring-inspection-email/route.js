@@ -80,7 +80,7 @@ Best regards,
 CheckCite Team`;
 
         return transporter.sendMail({
-          from: '"CheckCite" <test@checkcite.ng>', // Test email in Mailtrap
+          from: `"Checkcite" ${process.env.EMAIL_USERNAME}`,
           to: recipient,
           subject,
           text: body,

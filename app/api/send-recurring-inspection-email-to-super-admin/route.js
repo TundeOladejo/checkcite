@@ -102,7 +102,7 @@ export async function GET() {
 
         const emailPromises = superAdminEmails.map((recipient) =>
             transporter.sendMail({
-                from: '"CheckCite" <test@checkcite.ng>', // Your "From" email
+                from: `"Checkcite" ${process.env.EMAIL_USERNAME}`,
                 to: recipient,
                 subject,
                 text: body,
