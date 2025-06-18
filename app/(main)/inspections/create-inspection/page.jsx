@@ -41,7 +41,7 @@ const CreateInspection = () => {
   const [progress, setProgress] = useState(null);
   const inspectionId = searchParams.get("id");
   const [updatedGeneratedDates, setUpdatedGeneratedDates] = useState([]);
-  // const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [formValues, setFormValues] = useState({
     facility: "",
