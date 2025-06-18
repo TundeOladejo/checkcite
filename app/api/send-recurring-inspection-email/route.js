@@ -44,10 +44,10 @@ export async function GET() {
     // ✅ Mailtrap transporter config
     const transporter = nodemailer.createTransport({
       host: process.env.MAIL_HOST,
-      port: Number(process.env.MAIL_PORT),
+      port: 465,
       auth: {
-        user: process.env.MAIL_USER,
-        pass: process.env.MAIL_PASS,
+        user: process.env.EMAIL_USERNAME,
+        pass: process.env.EMAIL_PASSWORD,
       },
     });
 
@@ -68,7 +68,7 @@ export async function GET() {
         const recipient = inspection.assignee.name;
         const subject = `CheckCite Reminder: Inspection Scheduled Today`;
         const body = `Hi,
-        
+
 
 This is a reminder from CheckCite.
 
@@ -76,7 +76,7 @@ You have an inspection scheduled today (${inspection.serialNumber}) at ${inspect
 
 Please proceed as required.
 
-Best regards,  
+Best regards,
 CheckCite Team`;
 
         return transporter.sendMail({
