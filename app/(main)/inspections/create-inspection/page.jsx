@@ -684,6 +684,7 @@ const CreateInspection = () => {
       const createdAt = new Date();
       const status = determineStatus(formValues.schedule, createdAt);
       const lastSerialNumber = await getNextInspectionSerialNumber();
+      const generateId = () => Math.random().toString(36).substring(2, 15);
 
       // Generate entry structure
       const updatedEntries =
@@ -695,7 +696,7 @@ const CreateInspection = () => {
                 .filter((qSet) => qSet.type === type)
                 .flatMap((qSet) => qSet.questions)
                 .map((question) => ({
-                  id: uuidv4(),
+                  id: generateId(),
                   question,
                   answerType: "Yes No",
                   type,
@@ -707,7 +708,7 @@ const CreateInspection = () => {
             [formValues.category]: [
               ...(entries[formValues.category] || []),
               ...filteredQuestions.map((question) => ({
-                id: uuidv4(),
+                id: generateId(),
                 question,
                 answerType: "Yes No",
                 type: formValues.category,
