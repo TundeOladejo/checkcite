@@ -683,8 +683,7 @@ const CreateInspection = () => {
       const organizationId = await fetchOrganizationId();
       const createdAt = new Date();
       const status = determineStatus(formValues.schedule, createdAt);
-      const lastSerialNumber = await getNextInspectionSerialNumber();
-      const generateId = () => Math.random().toString(36).substring(2, 15);
+      const serialNumber = await getNextInspectionSerialNumber();
 
       // Generate entry structure
       const updatedEntries =
@@ -718,7 +717,6 @@ const CreateInspection = () => {
 
       // Prepare insert payloads
       const inspectionPayloads = updatedGeneratedDates.map((generatedDate, index) => {
-        const serialNumber = `INS-${String(lastSerialNumber + index + 1).padStart(3, '0')}`;
 
         return {
           facility: {
@@ -734,7 +732,7 @@ const CreateInspection = () => {
           category: formValues.category,
           status,
           createdAt: createdAt.toISOString(),
-          serialNumber: serialNumber,
+          serialNumber,
           entries: updatedEntries,
           handlers: savedEntries,
           organizationId: organizationId,
