@@ -734,7 +734,7 @@ const CreateInspection = () => {
           category: formValues.category,
           status,
           createdAt: createdAt.toISOString(),
-          serialNumber,
+          serialNumber: serialNumber,
           entries: updatedEntries,
           handlers: savedEntries,
           organizationId: organizationId,
