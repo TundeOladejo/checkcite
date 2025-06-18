@@ -1,11 +1,7 @@
 {
   "crons": [
     {
-      "path": "/api/cron",
-      "schedule": "0 9 * * *"
-    },
-    {
-      "path": "/api/send-recurring-inspection-email", 
+      "path": "/api/send-recurring-inspection-email",
       "schedule": "0 8 * * *"
     },
     {
