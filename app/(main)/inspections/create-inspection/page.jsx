@@ -685,6 +685,8 @@ const CreateInspection = () => {
       const status = determineStatus(formValues.schedule, createdAt);
       const serialNumber = await getNextInspectionSerialNumber();
 
+      const generateId = () => Math.random().toString(36).substring(2, 15);
+
       // Generate entry structure
       const updatedEntries =
         formValues.category === "full-audit"
