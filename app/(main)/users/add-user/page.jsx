@@ -39,7 +39,7 @@ const inviteSchema = z.object({
 const Page = () => {
   const router = useRouter();
   const [invites, setInvites] = useState([
-    { email: "", role: "", facility: [], groupEmail: "" },
+    { email: "", role: "", facility: [], },
   ]);
   const [errors, setErrors] = useState([]);
   const [facilities, setFacilities] = useState([]);
@@ -174,7 +174,6 @@ const Page = () => {
               facilities: facilityDetails,
               organizationId: organizationId,
               organizationName: organizationName,
-              groupEmail: invite.groupEmail,
             }),
           });
         }
@@ -374,27 +373,6 @@ const Page = () => {
                 {errors[index]?.facility && (
                   <p className="text-red-500 text-sm">
                     {errors[index]?.facility}
-                  </p>
-                )}
-              </div>
-
-              {/* Email Input */}
-              <div className="w-full md:w-2/5 order-2 md:order-1">
-                <label className="block text-sm font-medium text-gray-700">
-                  Group Email
-                </label>
-                <Input
-                  type="email"
-                  placeholder="Email"
-                  value={invite.groupEmail}
-                  onChange={(e) =>
-                    handleInputChange(index, "groupEmail", e.target.value)
-                  }
-                  className="border p-2 rounded w-full text-sm"
-                />
-                {errors[index]?.groupEmail && (
-                  <p className="text-red-500 text-sm">
-                    {errors[index]?.groupEmail}
                   </p>
                 )}
               </div>
