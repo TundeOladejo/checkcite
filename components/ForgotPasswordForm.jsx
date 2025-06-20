@@ -1,7 +1,6 @@
 "use client";
 
-import { sendResetPasswordEmail } from "@/utils/supabaseActions";
-import { useFormState } from "react-dom";
+import { createClient } from "@/lib/supabase/client";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -16,13 +15,8 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { useEffect, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-
-const initialState = {
-  error: "",
-  success: "",
-};
 
 const formSchema = z.object({
   email: z
@@ -32,9 +26,11 @@ const formSchema = z.object({
 });
 
 export default function ForgotPasswordForm() {
-  const [state, formAction] = useFormState(sendResetPasswordEmail, initialState);
-  const [isPending, startTransition] = useTransition();
   const router = useRouter();
+  const supabase = createClient();
+  const [isPending, startTransition] = useTransition();
+  const [cooldown, setCooldown] = useState(0);
+  const [timer, setTimer] = useState(null);
 
   const form = useForm({
     resolver: zodResolver(formSchema),
@@ -43,34 +39,54 @@ export default function ForgotPasswordForm() {
     },
   });
 
-  const { error, success } = state;
-
+  // Cooldown countdown effect
   useEffect(() => {
-    if (error) {
-      toast.error(error, {
-        action: {
-          label: "Try Again",
-          onClick: () => form.reset(),
-        },
-      });
+    if (cooldown > 0) {
+      const t = setTimeout(() => {
+        setCooldown(cooldown - 1);
+      }, 1000);
+      setTimer(t);
+    } else {
+      clearTimeout(timer);
     }
+    return () => clearTimeout(timer);
+  }, [cooldown]);
 
-    if (success) {
-      toast.success("Password reset email sent!", {
-        description: "Check your inbox (and spam folder) for the reset link",
-        duration: 10000,
-        action: {
-          label: "Go to Login",
-          onClick: () => router.push("/login"),
-        },
-      });
-      form.reset();
-    }
-  }, [error, success]);
+  const handleSubmit = async (formData) => {
+    setCooldown(60); // start 60s cooldown
 
-  const handleSubmit = (formData) => {
-    startTransition(() => {
-      formAction(formData);
+    startTransition(async () => {
+      const { error } = await supabase.auth.resetPasswordForEmail(
+        formData.email,
+        {
+          redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/password-reset`,
+        }
+      );
+
+      if (error) {
+        if (error.message.includes("user")) {
+          toast.error("No account found with that email.");
+        } else if (
+          error.message.includes("rate limit") ||
+          error.message.toLowerCase().includes("too many requests")
+        ) {
+          toast.error("You’ve requested too many times. Please wait.");
+        } else {
+          toast.error("Something went wrong: " + error.message);
+        }
+
+        setCooldown(0); // stop cooldown if it failed
+      } else {
+        toast.success("Password reset email sent!", {
+          description: "Check your inbox and spam folder.",
+          duration: 10000,
+          action: {
+            label: "Go to Login",
+            onClick: () => router.push("/login"),
+          },
+        });
+        form.reset();
+      }
     });
   };
 
@@ -85,7 +101,7 @@ export default function ForgotPasswordForm() {
         </div>
 
         <Form {...form}>
-          <form action={handleSubmit} className="space-y-6">
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
             <FormField
               control={form.control}
               name="email"
@@ -109,13 +125,15 @@ export default function ForgotPasswordForm() {
               className="w-full mt-4 bg-[#D22779] flex justify-center items-center"
               size="xl"
               type="submit"
-              disabled={isPending}
+              disabled={isPending || cooldown > 0}
             >
               {isPending ? (
                 <span className="relative flex h-4 w-4 mr-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-50 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-4 w-4 bg-slate-200"></span>
                 </span>
+              ) : cooldown > 0 ? (
+                `Wait ${cooldown}s`
               ) : (
                 "Reset Password"
               )}
