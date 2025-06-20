@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import Image from "next/image"
 import Link from "next/link"
-import PasswordResetForm from '@/components/PasswordResetForm'
+import PasswordRestForm from '@/components/PasswordRestForm'
 
 const PasswordResetPage = () => {
   const supabase = createClient()
@@ -69,7 +69,7 @@ const PasswordResetPage = () => {
           />
         </Link>
       </div>
-      <PasswordResetForm />
+      <PasswordRestForm />
     </div>
   )
 }
