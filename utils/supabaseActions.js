@@ -74,8 +74,13 @@ const signinWithEmailPassword = async (prev, formData) => {
 const sendResetPasswordEmail = async (prev, formData) => {
   const supabase = await createClient()
 
+  const redirectTo = process.env.NEXT_PUBLIC_SUPABASE_RESET_REDIRECT
+
   const { data, error } = await supabase.auth.resetPasswordForEmail(
     formData.get('email'),
+    {
+      redirectTo,
+    }
   )
 
   if (error) {
