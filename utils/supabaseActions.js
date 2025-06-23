@@ -67,11 +67,11 @@ const signinWithEmailPassword = async (prev, formData) => {
 };
 
 const sendResetPasswordEmail = async (email) => {
-  let redirectLink = process.env.NEXT_PUBLIC_SUPABASE_RESET_REDIRECT
-  await supabase.auth.resetPasswordForEmail(email, {
+  let redirectLink = process.env.NEXT_PUBLIC_SUPABASE_RESET_REDIRECT;
+
+  const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: redirectLink
   });
-
 
   if (error) {
     return { error: error.message };
