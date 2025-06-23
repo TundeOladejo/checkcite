@@ -1,32 +1,60 @@
 'use client'
 
 import { useEffect, useState, Suspense } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import Image from "next/image";
-import Link from "next/link";
+import Image from "next/image"
+import Link from "next/link"
 import PasswordRestForm from '@/components/PasswordRestForm'
 
 const PasswordResetPage = () => {
   const supabase = createClient()
-  const searchParams = useSearchParams()
   const router = useRouter()
   const [sessionRestored, setSessionRestored] = useState(false)
+  const [tokenError, setTokenError] = useState(false)
 
   useEffect(() => {
-    const url = window.location.href;
-  
-    supabase.auth.exchangeCodeForSession(url).then(({ error }) => {
-      if (error) {
-        console.error("Session exchange failed:", error.message);
-      }
-      setSessionRestored(true);
-    });
-  }, []);
-  
+    const hash = window.location.hash
+    const params = new URLSearchParams(hash.slice(1))
+    const access_token = params.get("access_token")
+    const refresh_token = params.get("refresh_token")
+
+    if (access_token && refresh_token) {
+      supabase.auth
+        .setSession({ access_token, refresh_token })
+        .then(({ error }) => {
+          if (error) {
+            console.error("Session restoration error:", error.message)
+            setTokenError(true)
+          } else {
+            setSessionRestored(true)
+          }
+        })
+    } else {
+      console.warn("Missing tokens in URL")
+      setTokenError(true)
+    }
+  }, [])
+
+  if (tokenError) {
+    return (
+      <div className="h-screen flex flex-col items-center justify-center px-4 text-center">
+        <Image src="/logo.svg" width={144} height={65} alt="Checkcite Logo" />
+        <h2 className="text-xl font-semibold mt-6 text-red-600">Invalid or expired reset link.</h2>
+        <p className="mt-2 text-gray-600">Please request a new password reset.</p>
+        <Link href="/forgot-password" className="mt-4 text-blue-600 underline">
+          Go to Forgot Password
+        </Link>
+      </div>
+    )
+  }
 
   if (!sessionRestored) {
-    return <div>Loading...</div> // Or a spinner
+    return (
+      <div className="h-screen flex items-center justify-center text-gray-600">
+        <p>Restoring session...</p>
+      </div>
+    )
   }
 
   return (
@@ -37,24 +65,19 @@ const PasswordResetPage = () => {
             src={"/logo.svg"}
             width={144}
             height={65}
-            alt="checkCITE's logo"
-          ></Image>
+            alt="Checkcite logo"
+          />
         </Link>
       </div>
       <PasswordRestForm />
     </div>
-  );
-};
-
-const Page = () => {
-  
-  return (
-      <Suspense fallback={<p>Loading...</p>}>
-        {" "}
-        {/* Suspense boundary added here */}
-        <PasswordResetPage />
-      </Suspense>
-    );
+  )
 }
+
+const Page = () => (
+  <Suspense fallback={<p>Loading...</p>}>
+    <PasswordResetPage />
+  </Suspense>
+)
 
 export default Page

@@ -1,13 +1,13 @@
-'use client';
+"use client";
 
-import { useFormState } from 'react-dom';
-import { resetPasswordAction } from '@/app/actions/resetPassword';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { toast } from 'sonner';
-import { useEffect, useState } from 'react';
+import { useFormState } from "react-dom";
+import { resetPasswordAction } from "@/app/actions/resetPassword";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
+import { useEffect, useState } from "react";
 
-const initialState = { error: '', success: '' };
+const initialState = { error: "", success: "" };
 
 export default function ForgotPasswordForm() {
   const [state, formAction] = useFormState(resetPasswordAction, initialState);
@@ -24,7 +24,8 @@ export default function ForgotPasswordForm() {
     if (success) {
       setIsLoading(false); // Stop loading on success
       toast.success(success, {
-        description: 'If the email exists, a password reset link has been sent.',
+        description:
+          "If the email exists, a password reset link has been sent. Check your inbox (and spam folder) for the link",
         duration: 10000,
       });
     }
@@ -38,7 +39,9 @@ export default function ForgotPasswordForm() {
     <div className="h-screen flex items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
-          <h1 className="text-2xl md:text-4xl font-semibold">Forgot Password</h1>
+          <h1 className="text-2xl md:text-4xl font-semibold">
+            Forgot Password
+          </h1>
           <p className="text-sm text-muted-foreground mt-2">
             Enter your email to receive a password reset link.
           </p>
@@ -77,7 +80,7 @@ export default function ForgotPasswordForm() {
                 <span className="relative inline-flex rounded-full h-4 w-4 bg-slate-200"></span>
               </span>
             ) : (
-              'Reset Password'
+              "Reset Password"
             )}
           </Button>
         </form>
