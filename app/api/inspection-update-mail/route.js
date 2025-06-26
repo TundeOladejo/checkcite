@@ -18,22 +18,8 @@ export async function POST(req) {
 
     const eventName = `New Inspection Task - ${serialNumber}`;
     const eventDescription = "New task assigned for inspection.";
-    const dueDateObj = new Date(dueDate);
-    let startDate = new Date(dueDateObj);
-
-    // Shift to 9 AM if time is before 9
-    if (startDate.getHours() < 9) {
-      startDate.setHours(9, 0, 0, 0);
-    }
-    // Shift to 4 PM if time is after 5 PM (to keep it 1 hour long)
-    else if (startDate.getHours() >= 17) {
-      startDate.setHours(16, 0, 0, 0);
-    } else {
-      // Round minutes to nearest hour, or force to next hour if needed
-      startDate.setMinutes(0, 0, 0);
-    }
-
-    const endDate = new Date(startDate.getTime() + 60 * 60 * 1000); // +1 hour
+    const startDate = new Date(dueDate); // Convert dueDate to a Date object
+    const endDate = new Date(startDate.getTime() + 60 * 60 * 1000); // 1-hour duration
 
     // Format dates to iCalendar format
     const start = startDate.toISOString().replace(/-|:|\.\d+/g, "");
