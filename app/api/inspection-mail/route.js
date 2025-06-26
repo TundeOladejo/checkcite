@@ -18,8 +18,22 @@ export async function POST(req) {
 
     const eventName = `New Inspection Task - ${serialNumber}`;
     const eventDescription = "New task assigned for inspection.";
-    const startDate = new Date(dueDate); // Convert dueDate to a Date object
-    const endDate = new Date(startDate.getTime() + 60 * 60 * 1000); // 1-hour duration
+    const dueDateObj = new Date(dueDate);
+    let startDate = new Date(dueDateObj);
+
+    // Shift to 9 AM if time is before 9
+    if (startDate.getHours() < 9) {
+      startDate.setHours(9, 0, 0, 0);
+    }
+    // Shift to 4 PM if time is after 5 PM (to keep it 1 hour long)
+    else if (startDate.getHours() >= 17) {
+      startDate.setHours(16, 0, 0, 0);
+    } else {
+      // Round minutes to nearest hour, or force to next hour if needed
+      startDate.setMinutes(0, 0, 0);
+    }
+
+    const endDate = new Date(startDate.getTime() + 60 * 60 * 1000); // +1 hour
 
     // Format dates to iCalendar format
     const start = startDate.toISOString().replace(/-|:|\.\d+/g, "");
@@ -62,10 +76,18 @@ export async function POST(req) {
                 <p>A new inspection task has been assigned to you.</p>
                 <p><strong>Due date: ${dueDate}</strong></p>
                 <hr>
-                <p><a style="color: #D32879;" href="data:text/calendar;base64,${Buffer.from(icsContent).toString('base64')}" download="reminder.ics">Add to Calendar</a></p>
+                <p><a style="color: #D32879;" href="data:text/calendar;base64,${Buffer.from(
+                  icsContent
+                ).toString(
+                  "base64"
+                )}" download="reminder.ics">Add to Calendar</a></p>
                 <p>
                   <button style="background-color: #D32879; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">
-                    <a style="color: white;" href="data:text/calendar;base64,${Buffer.from(icsContent).toString('base64')}" download="reminder.ics">Add to Calendar</a>
+                    <a style="color: white;" href="data:text/calendar;base64,${Buffer.from(
+                      icsContent
+                    ).toString(
+                      "base64"
+                    )}" download="reminder.ics">Add to Calendar</a>
                   </button>
                 </p>
                 <p>Please log in to your dashboard to view the details and start the inspection.</p>
@@ -106,7 +128,7 @@ export async function POST(req) {
         </div>
     </div>
       `,
-      attachments: [calendarAttachment]
+      attachments: [calendarAttachment],
     };
 
     await transporter.sendMail(mailOptions);
