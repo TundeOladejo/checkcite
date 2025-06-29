@@ -14,9 +14,33 @@ export async function POST(req) {
       },
     }
   );
+
   try {
     const body = await req.json();
-    const { email, role, facilities, organizationId, organizationName, groupEmail } = body;
+    const {
+      email,
+      role,
+      facilities,
+      organizationId,
+      organizationName,
+      groupEmail,
+    } = body;
+
+    // 0. Check if the email already exists in Supabase Auth
+    const { data: existingUser, error: checkUserError } = await supabase
+      .from("Invite")
+      .select("id")
+      .eq("email", email)
+      .maybeSingle();
+
+    if (checkUserError) throw checkUserError;
+
+    if (existingUser) {
+      return NextResponse.json(
+        { error: "A user with this email already exists." },
+        { status: 400 }
+      );
+    }
 
     // Generate password
     const password = generatePassword();
@@ -26,36 +50,33 @@ export async function POST(req) {
       await supabase.auth.admin.createUser({
         email,
         password,
-        user_metadata: { role, organizationId: organizationId, facilities },
+        user_metadata: { role, organizationId, facilities },
         email_confirm: true,
       });
+
     if (authError) throw authError;
 
-    // 2. Create invite record (using RPC)
-    // Replace the RPC call with this:
     // 2. Create invite record
     const { data: inviteData, error: inviteError } = await supabase
       .from("Invite")
       .insert({
         email,
         facilities,
-        organizationId: organizationId,
-        organizationName: organizationName,
+        organizationId,
+        organizationName,
         role,
         groupEmail,
         userId: authData.user.id,
         createdAt: new Date().toISOString(),
       })
-      .select(); // Add .select() to get the inserted data back
+      .select();
 
     if (inviteError) {
       console.error("Invite Error Details:", inviteError);
       throw inviteError;
     }
 
-    if (inviteError) throw inviteError;
-
-    // Send the invitation email with the password
+    // 3. Send invitation email
     const transporter = nodemailer.createTransport({
       host: process.env.MAIL_HOST,
       port: 465,
