@@ -17,12 +17,15 @@ import checklists from "@/components/QuestionsBank";
 import IssueAssignment from "@/components/IssueAssignment";
 import { fetchFacilityTypes } from "@/lib/fetchFacilityTypes";
 import { createClient } from "@/lib/supabase/client";
+import { fetchCategories } from "@/lib/fetchCategories";
+import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 
 const Page = () => {
   const [filteredQuestions, setFilteredQuestions] = useState([]);
   const [allAssignees, setAllAssignees] = useState([]);
   const [allHandlers, setAllHandlers] = useState([]);
   const [facilityTypes, setFacilityTypes] = useState([]);
+  const [categories, setCategories] = useState([]);
 
   const [selectedFacility, setSelectedFacility] = useState({
     value: "",
@@ -46,20 +49,23 @@ const Page = () => {
       }
     };
 
-    loadData();
-  }, []);
+    const loadCategoriesData = async () => {
+      try {
+        // fetch facility types
+        const fetchedCategories = await fetchCategories();
+        const categoriesData = fetchedCategories.map((doc) => ({
+          value: doc.value,
+          label: doc.category,
+        }));
+        setCategories(categoriesData);
+      } catch (error) {
+        console.error("Error loading data", error);
+      }
+    };
 
-  const categories = [
-    { value: "security", label: "Security" },
-    { value: "equipment-&-appliances", label: "Equipment & Appliances" },
-    { value: "buildings-&-surroundings", label: "Buildings & Surroundings" },
-    { value: "personnel-&-ambience", label: "Personnel & Ambience" },
-    {
-      value: "health,-safety,-&-environment",
-      label: "Health, Safety, & Environment",
-    },
-    { value: "general", label: "General" },
-  ];
+    loadData();
+    loadCategoriesData();
+  }, []);
 
   useEffect(() => {
     if (categories && selectedFacility.value) {
@@ -96,9 +102,7 @@ const Page = () => {
 
   const [categoryData, setCategoryData] = useState(
     categories.map((category) => ({
-      category: category.value || selectedFacility.value, // Ensure a valid value for category
-      selectedQuestions: [],
-      selectedUser: "",
+      category: category.value || selectedFacility.value,
       savedEntries: [],
     }))
   );
@@ -138,10 +142,12 @@ const Page = () => {
     }
 
     try {
+      const orgId = await fetchOrganizationId();
       const { data: escalationRows, error } = await supabase
         .from("Escalation")
         .select("*")
         .eq("facility->>value", selectedFacility.value)
+        .eq("organizationId", orgId);
 
       if (error) throw error;
 
@@ -174,14 +180,10 @@ const Page = () => {
             ? categoryDataFromDb.map((item) => ({
                 ...item,
                 category: item.category,
-                selectedQuestions: item.selectedQuestions || [],
-                selectedUser: item.selectedUser || "",
                 savedEntries: item.savedEntries || [],
               }))
             : categories.map(() => ({
                 category: "",
-                selectedQuestions: [],
-                selectedUser: "",
                 savedEntries: [],
               }))
         );
@@ -228,8 +230,7 @@ const Page = () => {
         // Fetch invites where role != 'handler'
         const { data: invites, error: invitesError } = await supabase
           .from("Invite")
-          .select("id, email, facilities, role")
-          .neq("role", "handler");
+          .select("id, email, facilities, role");
 
         if (invitesError) throw invitesError;
 
@@ -237,7 +238,7 @@ const Page = () => {
           const facilitiesWithTypes = (invite.facilities || []).map(
             (facilityId) => ({
               id: facilityId,
-              type: facilityData[facilityId]?.type || "Unknown",
+              type: facilityData[facilityId.value]?.type || "Unknown",
             })
           );
 
@@ -287,8 +288,6 @@ const Page = () => {
     setCategoryData(
       categories.map(() => ({
         category: "",
-        selectedQuestions: [],
-        selectedUser: "",
         savedEntries: [],
       }))
     );
@@ -319,29 +318,31 @@ const Page = () => {
 
   const saveEscalations = async () => {
     try {
+      const organizationId = await fetchOrganizationId();
       if (!selectedFacility.value) {
         toast.error("Please select a category before saving.");
         return;
       }
 
-      const escalationData = {
-        facility: selectedFacility,
-        target: slaTarget,
-        reminder,
-        categoryData,
-      };
-
       // Save the document in Firestore using the selectedFacility value as the document ID
-      await supabase.from("Escalation").upsert([
+      const { data, error } = await supabase.from("Escalation").upsert([
         {
           facility: selectedFacility,
           target: slaTarget,
           reminder,
           categoryData,
-          users: rowAssignees,
           id: selectedFacility.value,
+          organizationId: organizationId
         },
       ]);
+
+      if (error) {
+        console.error("Supabase upsert error:", error);
+        toast.error("Error saving to Supabase.");
+      } else {
+        console.log("Saved escalation data:", data);
+        toast.success("Changes saved successfully!");
+      }
 
       toast.success("Changes saved successfully!");
     } catch (error) {
@@ -578,13 +579,9 @@ const Page = () => {
               {/* Issues Resolution Assignment */}
               <IssueAssignment
                 categories={categories}
-                filteredQuestions={filteredQuestions}
                 filteredAssignees={filteredAssignees}
-                filteredHandlers={filteredHandlers}
                 categoryData={categoryData}
                 setCategoryData={setCategoryData}
-                facility={facility}
-                setFacility={setFacility}
                 facilityType={selectedFacility.value}
               />
             </div>
