@@ -77,8 +77,18 @@ const EditDataModal = ({
         ...prevData,
         ...selectedRow,
       }));
+
+      // Set selectedOptions from selectedRow.facilities or selectedRow.location
+      if (selectedRow.facilities) {
+        const initialSelected = selectedRow.facilities.map((f) => f.value);
+        setSelectedOptions(initialSelected);
+      } else if (selectedRow.location) {
+        const initialSelected = selectedRow.location.map((l) => l.value);
+        setSelectedOptions(initialSelected);
+      }
     }
   }, [selectedRow]);
+
 
   // Validate using Zod schema
   const validate = () => {
