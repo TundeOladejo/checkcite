@@ -81,8 +81,6 @@ const Page = () => {
             (inspection) => inspection.type === category.value
           );
 
-          console.log("inspectionType", inspectionType);
-
           // Transform each question into an array of objects with value and label
           result[category.value] = inspectionType
             ? inspectionType.questions.map((question) => ({
@@ -249,7 +247,6 @@ const Page = () => {
           };
         });
 
-        console.log("assigneesData", assigneesData);
         setAllAssignees(assigneesData);
       } catch (error) {
         console.error("Error fetching assignees:", error.message);
@@ -340,7 +337,6 @@ const Page = () => {
         console.error("Supabase upsert error:", error);
         toast.error("Error saving to Supabase.");
       } else {
-        console.log("Saved escalation data:", data);
         toast.success("Changes saved successfully!");
       }
 
