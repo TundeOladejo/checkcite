@@ -61,31 +61,26 @@ const MainHeader = ({ data }) => {
   };
 
   useEffect(() => {
-    // Fetch email from localStorage
     const storedEmail = localStorage.getItem("userEmail");
+
+    if (!storedEmail) {
+      router.push("/login");
+      return;
+    }
+
     setEmail(storedEmail);
 
-    // Extract first letter of the email
     const firstLetter = storedEmail.charAt(0).toUpperCase();
     setAvatarLetter(firstLetter);
 
-    // Generate a random background color for the avatar
     const colors = ["#D22779", "#FF5722", "#4CAF50", "#2196F3", "#FFEB3B"];
     const randomColor = colors[Math.floor(Math.random() * colors.length)];
     setBgColor(randomColor);
-
-    // Set contrasting text color (black or white) based on background color
     const contrastColor = getContrastYIQ(randomColor);
     setTextColor(contrastColor);
 
     const fetchUserDetails = async () => {
       try {
-        const storedEmail = localStorage.getItem("userEmail"); // or get from session/auth
-        if (!storedEmail) {
-          console.warn("No email found in localStorage");
-          return;
-        }
-
         const { data, error } = await supabase
           .from("Invite")
           .select("*")
@@ -99,8 +94,6 @@ const MainHeader = ({ data }) => {
 
         if (data) {
           const { role } = data;
-
-          // Store role and full user data
           setUserRole(role);
           localStorage.setItem("userRole", role);
           localStorage.setItem("userData", JSON.stringify(data));
