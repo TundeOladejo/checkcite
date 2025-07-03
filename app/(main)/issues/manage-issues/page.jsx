@@ -12,62 +12,60 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { db } from "@/lib/firebase";
-import {
-  doc,
-  collection,
-  where,
-  query,
-  addDoc,
-  getDoc,
-  getDocs,
-  setDoc,
-} from "firebase/firestore";
 import { toast } from "sonner";
 import checklists from "@/components/QuestionsBank";
 import IssueAssignment from "@/components/IssueAssignment";
-import { fetchFacilityTypes } from '@/lib/fetchFacilityTypes';
+import { fetchFacilityTypes } from "@/lib/fetchFacilityTypes";
+import { createClient } from "@/lib/supabase/client";
+import { fetchCategories } from "@/lib/fetchCategories";
+import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 
 const Page = () => {
   const [filteredQuestions, setFilteredQuestions] = useState([]);
   const [allAssignees, setAllAssignees] = useState([]);
   const [allHandlers, setAllHandlers] = useState([]);
   const [facilityTypes, setFacilityTypes] = useState([]);
+  const [categories, setCategories] = useState([]);
 
   const [selectedFacility, setSelectedFacility] = useState({
     value: "",
     label: "",
   });
 
-  useEffect(() => {
-      const loadData = async () => {
-        try {
-          // fetch facility types
-          const fetchedTypes = await fetchFacilityTypes();
-          const typesData = fetchedTypes.map(doc => ({
-            value: doc.value,
-            label: doc.typeName,
-          }));
-          setFacilityTypes(typesData);
-        } catch (error) {
-          console.error("Error loading data", error);
-        }
-      };
-  
-      loadData();
-    }, []);
+  const supabase = createClient();
 
-  const categories = [
-    { value: "security", label: "Security" },
-    { value: "equipment-&-appliances", label: "Equipment & Appliances" },
-    { value: "buildings-&-surroundings", label: "Buildings & Surroundings" },
-    { value: "personnel-&-ambience", label: "Personnel & Ambience" },
-    {
-      value: "health,-safety,-&-environment",
-      label: "Health, Safety, & Environment",
-    },
-    { value: "general", label: "General" },
-  ];
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        // fetch facility types
+        const fetchedTypes = await fetchFacilityTypes();
+        const typesData = fetchedTypes.map((doc) => ({
+          value: doc.value,
+          label: doc.typeName,
+        }));
+        setFacilityTypes(typesData);
+      } catch (error) {
+        console.error("Error loading data", error);
+      }
+    };
+
+    const loadCategoriesData = async () => {
+      try {
+        // fetch facility types
+        const fetchedCategories = await fetchCategories();
+        const categoriesData = fetchedCategories.map((doc) => ({
+          value: doc.value,
+          label: doc.category,
+        }));
+        setCategories(categoriesData);
+      } catch (error) {
+        console.error("Error loading data", error);
+      }
+    };
+
+    loadData();
+    loadCategoriesData();
+  }, []);
 
   useEffect(() => {
     if (categories && selectedFacility.value) {
@@ -83,15 +81,13 @@ const Page = () => {
             (inspection) => inspection.type === category.value
           );
 
-          console.log("inspectionType", inspectionType);
-
           // Transform each question into an array of objects with value and label
           result[category.value] = inspectionType
             ? inspectionType.questions.map((question) => ({
-              category: category.value,
-              value: question,
-              label: question,
-            }))
+                category: category.value,
+                value: question,
+                label: question,
+              }))
             : [];
 
           return result;
@@ -104,14 +100,12 @@ const Page = () => {
 
   const [categoryData, setCategoryData] = useState(
     categories.map((category) => ({
-      category: category.value || selectedFacility.value,  // Ensure a valid value for category
-      selectedQuestions: [],
-      selectedUser: "",
+      category: category.value || selectedFacility.value,
       savedEntries: [],
     }))
   );
 
-  const [facility, setFacility] = useState()
+  const [facility, setFacility] = useState("");
 
   const [rowAssignees, setRowAssignees] = useState(
     Array.from({ length: categories.length }, () => ({
@@ -146,16 +140,26 @@ const Page = () => {
     }
 
     try {
-      const escalationDoc = await getDoc(
-        doc(db, "escalations", selectedFacility.value)
-      );
+      const orgId = await fetchOrganizationId();
+      const { data: escalationRows, error } = await supabase
+        .from("Escalation")
+        .select("*")
+        .eq("facility->>value", selectedFacility.value)
+        .eq("organizationId", orgId);
 
-      if (escalationDoc.exists()) {
-        const data = escalationDoc.data();
+      if (error) throw error;
+
+      if (escalationRows.length === 0) {
+        toast.info("No data found for the selected facility.");
+        return;
+      }
+
+      if (escalationRows) {
+        const data = escalationRows[0];
 
         setSlaTarget(data.target || slaTarget);
         setReminder(data.reminder || reminder);
-        // setEscalationLevels(data.escalationLevels || escalationLevels);
+        setFacility(data.facility?.value || "");
 
         setRowAssignees(
           (data.users || []).map((user) => ({
@@ -165,32 +169,21 @@ const Page = () => {
           }))
         );
 
-        // Check if categoryData exists, if not, initialize it with a default structure
         const categoryDataFromDb = Array.isArray(data.categoryData)
           ? data.categoryData
           : [];
 
-        const facilityFromDb = data.facility.value
-        setFacility(facilityFromDb)
-
-        console.log("Loaded categoryData:", categoryDataFromDb);
-
-        // If categoryData is empty or doesn't exist, fallback to a default empty structure
         setCategoryData(
           categoryDataFromDb.length > 0
             ? categoryDataFromDb.map((item) => ({
-              ...item,
-              category: item.category,
-              selectedQuestions: item.selectedQuestions || [],
-              selectedUser: item.selectedUser || "",
-              savedEntries: item.savedEntries || [],
-            }))
+                ...item,
+                category: item.category,
+                savedEntries: item.savedEntries || [],
+              }))
             : categories.map(() => ({
-              category: "",
-              selectedQuestions: [],
-              selectedUser: "",
-              savedEntries: [],
-            }))
+                category: "",
+                savedEntries: [],
+              }))
         );
 
         toast.success("Escalation data loaded successfully!");
@@ -218,77 +211,45 @@ const Page = () => {
   };
 
   useEffect(() => {
-    const getHandlers = async () => {
-      try {
-        const q = query(
-          collection(db, "invites"),
-          where("role", "==", "handler")
-        );
-        const facilitySnapshot = await getDocs(collection(db, "facilities"));
-        const facilityData = facilitySnapshot.docs.reduce((acc, doc) => {
-          acc[doc.id] = { type: doc.data().type };
-          return acc;
-        }, {});
-
-        const querySnapshot = await getDocs(q);
-        const handlersData = querySnapshot.docs.map((doc) => {
-          const facilitiesWithTypes = (doc.data().facilities || []).map(
-            (facilityId) => ({
-              id: facilityId.name,
-              type: facilityData[facilityId.value]?.type || "Unknown",
-            })
-          );
-
-          return {
-            value: doc.id,
-            label: doc.data().name || doc.data().email,
-            facilities: facilitiesWithTypes,
-          };
-        });
-
-        setAllHandlers(handlersData);
-      } catch (error) {
-        console.error("Error fetching assignees:", error);
-      }
-    };
-
-    getHandlers();
-  }, []);
-
-  useEffect(() => {
     const getAssignees = async () => {
       try {
-        const q = query(
-          collection(db, "invites"),
-          where("role", "!=", "handler")
-        );
-        const facilitySnapshot = await getDocs(collection(db, "facilities"));
-        const facilityData = facilitySnapshot.docs.reduce((acc, doc) => {
-          acc[doc.id] = { type: doc.data().type };
+        // Fetch all facilities and map their types by ID
+        const { data: facilities, error: facilitiesError } = await supabase
+          .from("Facility")
+          .select("id, type");
+
+        if (facilitiesError) throw facilitiesError;
+
+        const facilityData = facilities.reduce((acc, facility) => {
+          acc[facility.id] = { type: facility.type };
           return acc;
         }, {});
 
-        const querySnapshot = await getDocs(q);
-        const assigneesData = querySnapshot.docs.map((doc) => {
-          const facilitiesWithTypes = (doc.data().facilities || []).map(
+        // Fetch invites where role != 'handler'
+        const { data: invites, error: invitesError } = await supabase
+          .from("Invite")
+          .select("id, email, facilities, role");
+
+        if (invitesError) throw invitesError;
+
+        const assigneesData = invites.map((invite) => {
+          const facilitiesWithTypes = (invite.facilities || []).map(
             (facilityId) => ({
-              id: facilityId.name,
+              id: facilityId,
               type: facilityData[facilityId.value]?.type || "Unknown",
             })
           );
 
           return {
-            value: doc.id,
-            label: doc.data().name || doc.data().email,
+            value: invite.id,
+            label: invite.email,
             facilities: facilitiesWithTypes,
           };
         });
-
-        console.log("assigneesData", assigneesData);
 
         setAllAssignees(assigneesData);
       } catch (error) {
-        console.error("Error fetching assignees:", error);
+        console.error("Error fetching assignees:", error.message);
       }
     };
 
@@ -324,8 +285,6 @@ const Page = () => {
     setCategoryData(
       categories.map(() => ({
         category: "",
-        selectedQuestions: [],
-        selectedUser: "",
         savedEntries: [],
       }))
     );
@@ -354,26 +313,32 @@ const Page = () => {
     });
   };
 
-
   const saveEscalations = async () => {
     try {
+      const organizationId = await fetchOrganizationId();
       if (!selectedFacility.value) {
         toast.error("Please select a category before saving.");
         return;
       }
 
-      const escalationData = {
-        facility: selectedFacility,
-        target: slaTarget,
-        reminder,
-        categoryData,
-      };
-
       // Save the document in Firestore using the selectedFacility value as the document ID
-      await setDoc(
-        doc(collection(db, "escalations"), selectedFacility.value),
-        escalationData
-      );
+      const { data, error } = await supabase.from("Escalation").upsert([
+        {
+          facility: selectedFacility,
+          target: slaTarget,
+          reminder,
+          categoryData,
+          id: selectedFacility.value,
+          organizationId: organizationId
+        },
+      ]);
+
+      if (error) {
+        console.error("Supabase upsert error:", error);
+        toast.error("Error saving to Supabase.");
+      } else {
+        toast.success("Changes saved successfully!");
+      }
 
       toast.success("Changes saved successfully!");
     } catch (error) {
@@ -385,7 +350,10 @@ const Page = () => {
   return (
     <section className="h-full">
       <div className="container">
-        <div id="tour1-step11" className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+        <div
+          id="tour1-step11"
+          className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center"
+        >
           <div className="md:col-span-2">
             <Label className="text-lg font-bold">Facility Type</Label>
             <Select
@@ -413,25 +381,27 @@ const Page = () => {
           </div>
 
           {/* <div> */}
-            <div className="flex justify-between md:justify-end gap-4">
-              <Button id="tour1-step13"
-                className="bg-[#D22779]"
-                size="xl"
-                onClick={saveEscalations}
-              >
-                Save Changes
-              </Button>
-              <Button variant="outline" size="xl">
-                Reset
-              </Button>
-            </div>
+          <div className="flex justify-between md:justify-end gap-4">
+            <Button
+              id="tour1-step13"
+              className="bg-[#D22779]"
+              size="xl"
+              onClick={saveEscalations}
+            >
+              Save Changes
+            </Button>
+            <Button variant="outline" size="xl">
+              Reset
+            </Button>
+          </div>
           {/* </div> */}
         </div>
 
         <div className="space-y-6 mt-8">
           <div
-            className={`${selectedFacility.value != "" ? "border rounded-lg p-4" : "hidden"
-              }`}
+            className={`${
+              selectedFacility.value != "" ? "border rounded-lg p-4" : "hidden"
+            }`}
           >
             <p className="text-xl font-bold capitalize">
               {selectedFacility.value.replace(/-/g, " ")}
@@ -452,7 +422,9 @@ const Page = () => {
               </div>
               <div className="space-y-4 p-4">
                 <div className="flex items-center space-x-4 text-sm">
-                  <Label>An assignee must open and view their task within</Label>
+                  <Label>
+                    An assignee must open and view their task within
+                  </Label>
                   <Input
                     type="text"
                     className="w-10 h-10 p-2"
@@ -603,17 +575,12 @@ const Page = () => {
               {/* Issues Resolution Assignment */}
               <IssueAssignment
                 categories={categories}
-                filteredQuestions={filteredQuestions}
                 filteredAssignees={filteredAssignees}
-                filteredHandlers={filteredHandlers}
                 categoryData={categoryData}
                 setCategoryData={setCategoryData}
-                facility={facility}
-                setFacility={setFacility}
                 facilityType={selectedFacility.value}
               />
             </div>
-
           </div>
         )}
       </div>

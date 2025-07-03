@@ -1,0 +1,89 @@
+import { createClient } from '@supabase/supabase-js';
+import nodemailer from 'nodemailer';
+
+const supabaseAdmin = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY
+);
+
+export async function POST(req) {
+  try {
+    const { uid, email, groupEmail, organizationName } = await req.json();
+
+    if (!uid || !email) {
+      return new Response(JSON.stringify({ error: 'uid and email are required' }), { status: 400 });
+    }
+
+    // Delete user from Supabase Auth
+    const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(uid);
+    if (deleteError) {
+      console.error('Supabase Auth Deletion Error:', deleteError.message);
+      return new Response(JSON.stringify({ error: 'Failed to delete user from Auth' }), { status: 500 });
+    }
+
+    // Setup Nodemailer
+    const transporter = nodemailer.createTransport({
+      host: process.env.MAIL_HOST,
+      port: 465,
+      secure: true,
+      auth: {
+        user: process.env.EMAIL_USERNAME,
+        pass: process.env.EMAIL_PASSWORD,
+      },
+    });
+
+    const recipients = [email];
+    if (groupEmail) recipients.push(groupEmail);
+
+    const emailHTML = `
+      <div style="background-color: #FDE8F0; max-width: 600px; margin: 0 auto; font-family: Switzer, sans-serif; color: #231F20; padding-top: 40px">
+        <div style="text-align: center; margin-bottom: 20px;">
+            <img src="${process.env.IMAGE_URL}/checkMail.png" width="70" height="75" alt="checkCITE's logo" style="display: block; margin: 0 auto;">
+        </div>
+        <div style="max-width: 385px; margin: 0 auto; line-height: 1.6; font-size: 21px; padding-top: 20px">
+            <div style="text-align: center; margin-bottom: 30px;">
+                <p style="margin: 0px;">Hi <strong style="color: #231F20; text-decoration: none; text-transform: capitalize">${email.split('@')[0]}</strong>,</p>
+                <p style="margin: 0px; font-size: 16px;">Your profile for <strong>${organizationName}</strong> has been removed from CheckCITE. If this action was in error, kindly reach out to our support team.</p>
+            </div>
+            <div style="background-color: #ffffff; margin-top: 20px; padding: 15px; border-radius: 10px; font-size: 12px; text-align: center;">
+                <img src="${process.env.IMAGE_URL}/mailRead.png" width="70" height="75" alt="mail read illustration" style="display: block; margin: 0 auto;">
+                <p>This action is irreversible from your end.</p>
+                <p>If you need to restore access, contact CheckCITE Support.</p>
+            </div>
+            <div style="background-color: #ffffff; margin-top: 20px; padding: 1px 15px; border-radius: 10px; font-size: 12px; text-align: center;">
+                <p>Coming soon!</p>
+                <table style="width: 100%; padding-bottom: 10px; border-spacing: 5px;">
+                    <tr>
+                        <td style="width: 50%; font-size: 10px; background-color: black; color: white; border-radius: 10px; padding: 10px; text-align: center;">
+                            <img src="${process.env.IMAGE_URL}/appStore.png" width="32" height="29" alt="app store logo" style="display: block; margin: 0 auto;">
+                            <p>Download on the <br> <strong>App Store</strong></p>
+                        </td>
+                        <td style="width: 50%; font-size: 10px; background-color: black; color: white; border-radius: 10px; padding: 10px; text-align: center;">
+                            <img src="${process.env.IMAGE_URL}/googlePlay.png" width="32" height="29" alt="google play logo" style="display: block; margin: 0 auto;">
+                            <p>Available on <br> <strong>Google Play</strong></p>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+            <div style="margin-top:10px; padding: 20px; display: block; color: #231F20; justify-content: center; text-align: center; font-size: 11px;">
+                <p>You are getting this message because you had an account on CheckCITE.</p>
+                <p>20 Marina Road | LG 100221 | Lagos State, Nigeria</p>
+            </div>
+        </div>
+      </div>
+    `;
+
+    // Send email
+    await transporter.sendMail({
+      from: `"CheckCITE" <${process.env.EMAIL_USERNAME}>`,
+      to: recipients,
+      subject: "CheckCITE Profile Deletion Notice",
+      html: emailHTML,
+    });
+
+    return new Response(JSON.stringify({ message: 'User deleted and notified successfully' }), { status: 200 });
+  } catch (error) {
+    console.error('Unexpected error:', error);
+    return new Response(JSON.stringify({ error: 'Internal server error' }), { status: 500 });
+  }
+}

@@ -130,6 +130,7 @@ model Escalation {
   target       Json?
   reminder     Json?
   categoryData Json?
+  organizationId String?
 }
 
 model Facility {

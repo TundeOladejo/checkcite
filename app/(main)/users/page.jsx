@@ -70,21 +70,32 @@ const Page = () => {
 
   const handleUpdate = async (updatedData) => {
     if (!updatedData || !updatedData.id) return;
-    const inviteRef = doc(db, 'invites', updatedData.id);
-    try {
-      // Update the document with the data from updatedData
-      await updateDoc(inviteRef, updatedData);
 
-      // Update the local state immediately after Firestore update
+    try {
+      // Update the Invite table with the new data
+      const { data, error } = await supabase
+        .from('Invite')
+        .update(updatedData)
+        .eq('id', updatedData.id)
+        .select();
+
+      if (error) {
+        console.error("Error updating record:", error);
+        toast.error("Failed to update user info. Please try again.");
+        return;
+      }
+
+      // Update local state after successful update
       setUsers((prevInvites) =>
         prevInvites.map((invite) =>
           invite.id === updatedData.id ? { ...invite, ...updatedData } : invite
         )
       );
+
       toast.success("Record updated successfully.");
-    } catch (error) {
-      console.error("Error updating document:", error);
-      toast.error("Failed to update user info. Please try again.");
+    } catch (err) {
+      console.error("Unexpected error:", err);
+      toast.error("Something went wrong while updating.");
     }
   };
 

@@ -18,6 +18,7 @@ export async function POST(req) {
 
     const eventName = `New Inspection Task - ${serialNumber}`;
     const eventDescription = "New task assigned for inspection.";
+    const dueDateObj = new Date(dueDate);
     const startDate = new Date(dueDate); // Convert dueDate to a Date object
     const endDate = new Date(startDate.getTime() + 60 * 60 * 1000); // 1-hour duration
 
@@ -62,10 +63,18 @@ export async function POST(req) {
                 <p>A new inspection task has been assigned to you.</p>
                 <p><strong>Due date: ${dueDate}</strong></p>
                 <hr>
-                <p><a style="color: #D32879;" href="data:text/calendar;base64,${Buffer.from(icsContent).toString('base64')}" download="reminder.ics">Add to Calendar</a></p>
+                <p><a style="color: #D32879;" href="data:text/calendar;base64,${Buffer.from(
+                  icsContent
+                ).toString(
+                  "base64"
+                )}" download="reminder.ics">Add to Calendar</a></p>
                 <p>
                   <button style="background-color: #D32879; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">
-                    <a style="color: white;" href="data:text/calendar;base64,${Buffer.from(icsContent).toString('base64')}" download="reminder.ics">Add to Calendar</a>
+                    <a style="color: white;" href="data:text/calendar;base64,${Buffer.from(
+                      icsContent
+                    ).toString(
+                      "base64"
+                    )}" download="reminder.ics">Add to Calendar</a>
                   </button>
                 </p>
                 <p>Please log in to your dashboard to view the details and start the inspection.</p>
@@ -106,7 +115,7 @@ export async function POST(req) {
         </div>
     </div>
       `,
-      attachments: [calendarAttachment]
+      attachments: [calendarAttachment],
     };
 
     await transporter.sendMail(mailOptions);

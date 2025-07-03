@@ -19,15 +19,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import TableComponent from "@/components/TableComponent";
 import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
-import { db } from "@/lib/firebase";
-import {
-  collection,
-  getDocs,
-  doc,
-  deleteDoc,
-  setDoc,
-  updateDoc,
-} from "firebase/firestore";
+import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 
 const tableConfigs = {
@@ -59,6 +51,7 @@ const Page = () => {
   const [users, setOrganizations] = useState([]);
   const [userRole, setUserRole] = useState("");
   const { organizationConfigs } = ActivityConfigs();
+  const supabase = createClient();
 
   useEffect(() => {
     const role = localStorage.getItem("userRole");
@@ -73,130 +66,145 @@ const Page = () => {
   }, []);
 
   const fetchUsers = async () => {
-    const querySnapshot = await getDocs(collection(db, "organizations"));
-    const fetchedOrganizations = querySnapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    }));
-    setOrganizations(fetchedOrganizations);
+    const { data, error } = await supabase.from("Organization").select("*");
+    if (error) {
+      console.error("Error fetching organizations:", error);
+      toast.error("Error fetching organizations.");
+      return;
+    }
+    setOrganizations(data);
   };
 
   const handleUpdate = async (updatedData) => {
     if (!updatedData || !updatedData.id) return;
-    const inviteRef = doc(db, "organizations", updatedData.id);
-    try {
-      await updateDoc(inviteRef, updatedData);
+
+    const { error } = await supabase
+      .from("Organization")
+      .update(updatedData)
+      .eq("id", updatedData.id);
+
+    if (error) {
+      console.error("Error updating organization:", error);
+      toast.error("There was an error updating the record.");
+    } else {
       toast.success("Record updated successfully.");
       await fetchUsers();
-    } catch (error) {
-      console.error("Error updating document:", error);
-      toast.error("There was an error updating the record.");
     }
   };
 
   const handleDelete = async (row) => {
-    const docRef = doc(db, "organizations", row.id); // Get the document reference using the row ID
-
     try {
-      // Delete the document from Firestore
-      await deleteDoc(docRef);
+      // 1. Delete invites
+      const { error: inviteError } = await supabase
+        .from("Invite")
+        .delete()
+        .eq("userId", row.userId); // Ensure row.userId is available
 
-      // Call the API route to delete the user from Firebase Authentication
-      const response = await fetch('/api/delete-user', {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ uid: row.userId }), // Pass the user's UID
+      if (inviteError) throw inviteError;
+
+      // 2. Delete organization
+      const { error: orgError } = await supabase
+        .from("Organization")
+        .delete()
+        .eq("id", row.id);
+
+      if (orgError) throw orgError;
+
+      // 3. Delete auth user via API route
+      const authRes = await fetch("/api/delete-organization", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          uid: row.userId,
+          email: row.email,
+          groupEmail: row.groupEmail,
+          organizationName: row.organizationName,
+        }),
       });
 
-      if (!response.ok) {
-        throw new Error('Failed to delete user from Firebase Authentication');
+      if (!authRes.ok) {
+        const result = await authRes.json();
+        throw new Error(result.error || "Failed to delete authentication.");
       }
 
-      // Update the local state by removing the deleted invite
+      // 4. Update state
       setOrganizations((prevOrganizations) =>
         prevOrganizations.filter((organization) => organization.id !== row.id)
       );
 
-      toast.success('Record deleted successfully.');
+      toast.success("Record and authentication deleted successfully.");
     } catch (error) {
-      console.error('Error deleting document or user:', error);
-      toast.error('Failed to delete user. Please try again.');
+      console.error("Error deleting organization:", error);
+      toast.error(`Failed to delete organization: ${error.message}`);
     }
   };
 
-  const addDviToFirebase = async (itemId) => {
-    const docRef = doc(db, 'organizations', itemId);
-    const organization = users.find(org => org.id === itemId);
-  
-    try {
-      await updateDoc(docRef, {
+  const addDviToSupabase = async (itemId) => {
+    const organization = users.find((org) => org.id === itemId);
+
+    const { error } = await supabase
+      .from("Organization")
+      .update({
         hasDvi: true,
         dviAddedAt: new Date().toISOString(),
         itemId: itemId,
-      }, { merge: true });
-      
-      // Send email notification
-      await fetch('/api/send-dvi-access', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: organization.email,
-          organizationName: organization.organizationName
-        }),
-      });
-  
-      await fetchUsers();
-      return true;
-    } catch (error) {
+      })
+      .eq("id", itemId);
+
+    if (error) {
       console.error("Error adding DVI:", error);
       throw error;
     }
+
+    await fetch("/api/send-dvi-access", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: organization.email,
+        organizationName: organization.organizationName,
+      }),
+    });
+
+    await fetchUsers();
+    return true;
   };
-  
-  const removeDviFromFirebase = async (itemId) => {
-    const docRef = doc(db, 'organizations', itemId);
-    const organization = users.find(org => org.id === itemId);
-  
-    try {
-      await updateDoc(docRef, {
+
+  const removeDviFromSupabase = async (itemId) => {
+    const organization = users.find((org) => org.id === itemId);
+
+    const { error } = await supabase
+      .from("Organization")
+      .update({
         hasDvi: false,
         dviRemovedAt: new Date().toISOString(),
-      });
-      
-      // Send email notification
-      await fetch('/api/revoke-dvi-access', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: organization.email,
-          organizationName: organization.organizationName
-        }),
-      });
-  
-      await fetchUsers();
-      return true;
-    } catch (error) {
+      })
+      .eq("id", itemId);
+
+    if (error) {
       console.error("Error removing DVI:", error);
       throw error;
     }
+
+    await fetch("/api/revoke-dvi-access", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: organization.email,
+        organizationName: organization.organizationName,
+      }),
+    });
+
+    await fetchUsers();
+    return true;
   };
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
 
-  // Filter users based on the role and search term
   const filteredData = {
     users: users.filter((user) => {
-      // Filter based on role for supervisors
       const isSupervisor = userRole === "supervisor";
       const isInspector = user.role === "inspector";
 
-      // Apply search term filtering
       const matchesSearch =
         user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
         user.role.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -205,7 +213,6 @@ const Page = () => {
             facility.name?.toLowerCase().includes(searchTerm.toLowerCase())
           ));
 
-      // Return true for supervisors only if the user is an inspector
       return isSupervisor ? isInspector && matchesSearch : matchesSearch;
     }),
   };
@@ -282,13 +289,13 @@ const Page = () => {
           <TableComponent
             dataHead={tableConfigs.users}
             dataRows={filteredData.users.map((user) => ({
-              ...user
+              ...user,
             }))}
             dataFields={tableModalConfigs.usersFields}
             handleDelete={handleDelete}
             handleUpdate={handleUpdate}
-            addDviToFirebase={addDviToFirebase}
-            removeDviFromFirebase={removeDviFromFirebase}
+            addDviToFirebase={addDviToSupabase}
+            removeDviFromFirebase={removeDviFromSupabase}
             userRole={userRole}
             hasAction={true}
             inputs={organizationConfigs}

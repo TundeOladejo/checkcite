@@ -39,7 +39,7 @@ const inviteSchema = z.object({
 const Page = () => {
   const router = useRouter();
   const [invites, setInvites] = useState([
-    { email: "", role: "", facility: [], groupEmail: "" },
+    { email: "", role: "", facility: []},
   ]);
   const [errors, setErrors] = useState([]);
   const [facilities, setFacilities] = useState([]);
@@ -125,63 +125,74 @@ const Page = () => {
 
   const handleSubmit = async () => {
     const isValid = validateInvites();
-    setLoading(true);
+    let hasError = false;
 
     if (isValid) {
+      setLoading(true);
       try {
         for (const invite of invites) {
           const facilityDetails = invite.facility.map((facilityValue) => {
-            const facility = facilities.find(
-              (opt) => opt.value === facilityValue
-            );
-            return { name: facility?.name, value: facilityValue };
+            const facility = facilities.find((opt) => opt.value === facilityValue);
+            return { name: facility?.name || "", value: facilityValue };
           });
 
           // Generate a random password for the user
           const password = Math.random().toString(36).slice(-8);
 
-          // Retrieve the organizationId from localStorage
+          // Retrieve the organizationId and organizationName from localStorage
           const data = localStorage.getItem("userData");
-          const userData = JSON.parse(data);
-          const organizationId = userData.organizationId;
-          const organizationName = userData.organizationName;
-          if (!organizationId) {
-            toast.warning("Organization ID not found");
-            return NextResponse.json(
-              { error: "Organization ID not found" },
-              { status: 400 }
-            );
+          if (!data) {
+            toast.warning("User data not found in localStorage");
+            hasError = true;
+            break;
           }
 
-          if (!organizationName) {
-            toast.warning("Organization Name not found");
-            return NextResponse.json(
-              { error: "Organization Name not found" },
-              { status: 400 }
-            );
+          let userData;
+          try {
+            userData = JSON.parse(data);
+          } catch (parseError) {
+            toast.error("Failed to parse user data from localStorage");
+            hasError = true;
+            break;
           }
 
-          // Send email using API route
-          await fetch("/api/send-invite", {
+          const { organizationId, organizationName } = userData || {};
+          if (!organizationId || !organizationName) {
+            toast.warning("Organization ID or Name missing in user data");
+            hasError = true;
+            break;
+          }
+
+          // Send invite request to API
+          const response = await fetch("/api/send-invite", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
               email: invite.email,
-              password: password,
+              password,
               role: invite.role,
               facilities: facilityDetails,
-              organizationId: organizationId,
-              organizationName: organizationName,
-              groupEmail: invite.groupEmail,
+              organizationId,
+              organizationName,
             }),
           });
+
+          if (!response.ok) {
+            const result = await response.json();
+            toast.error(
+              `Failed to send invite to ${invite.email}: ${result.error || result.details || "Unknown error"}`
+            );
+            hasError = true;
+            break;
+          }
         }
 
-        toast.success("Invites saved and emails sent successfully!");
-        setLoading(true);
-        router.push("/users");
+        if (!hasError) {
+          toast.success("Invites saved and emails sent successfully!");
+          router.push("/users");
+        }
       } catch (error) {
         console.error("Error saving invites or sending emails:", error);
         toast.error("Error saving invites or sending emails");
@@ -190,9 +201,11 @@ const Page = () => {
       }
     } else {
       console.log("Validation errors:", errors);
+      toast.error("Validation failed. Please check the form.");
       setLoading(false);
     }
   };
+
 
   useEffect(() => {
     const loadData = async () => {
@@ -374,27 +387,6 @@ const Page = () => {
                 {errors[index]?.facility && (
                   <p className="text-red-500 text-sm">
                     {errors[index]?.facility}
-                  </p>
-                )}
-              </div>
-
-              {/* Email Input */}
-              <div className="w-full md:w-2/5 order-2 md:order-1">
-                <label className="block text-sm font-medium text-gray-700">
-                  Group Email
-                </label>
-                <Input
-                  type="email"
-                  placeholder="Email"
-                  value={invite.groupEmail}
-                  onChange={(e) =>
-                    handleInputChange(index, "groupEmail", e.target.value)
-                  }
-                  className="border p-2 rounded w-full text-sm"
-                />
-                {errors[index]?.groupEmail && (
-                  <p className="text-red-500 text-sm">
-                    {errors[index]?.groupEmail}
                   </p>
                 )}
               </div>

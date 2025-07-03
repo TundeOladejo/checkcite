@@ -92,10 +92,7 @@ const InspectionContent = () => {
   useEffect(() => {
     const fetchData = async () => {
       const fetchedUsers = await fetchUsers();
-      const filteredUsers = fetchedUsers.filter(
-        (user) => user.role === "supervisor"
-      );
-      const usersData = filteredUsers.map((doc) => ({
+      const usersData = fetchedUsers.map((doc) => ({
         value: doc.email,
         label: doc.email,
       }));

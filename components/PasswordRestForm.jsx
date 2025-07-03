@@ -1,9 +1,8 @@
 "use client";
 
-import { updatePassword } from "@/utils/supabaseActions";
-import { useEffect, useState, useTransition } from "react";
-import { useFormState } from "react-dom";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -20,17 +19,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
-const initialState = {
-  error: "",
-  success: "",
-};
-
 export default function PasswordResetForm() {
-  const [state, formAction] = useFormState(updatePassword, initialState);
-  const [isPending, startTransition] = useTransition();
   const router = useRouter();
-
-  const { error, success } = state;
+  const supabase = createClient();
+  const [isPending, setIsPending] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
 
@@ -54,21 +46,21 @@ export default function PasswordResetForm() {
     },
   });
 
-  useEffect(() => {
-    if (error) {
-      toast.error(error);
-    }
+  const handleSubmit = async (formData) => {
+    setIsPending(true);
 
-    if (success) {
+    const { password } = formData;
+
+    const { error } = await supabase.auth.updateUser({ password });
+
+    if (error) {
+      toast.error(error.message);
+    } else {
       toast.success("Password reset successfully. You can now log in.");
       router.replace("/login");
     }
-  }, [error, success]);
 
-  const handleSubmit = (formData) => {
-    startTransition(() => {
-      formAction(formData);
-    });
+    setIsPending(false);
   };
 
   return (
@@ -76,7 +68,10 @@ export default function PasswordResetForm() {
       <div className="w-full max-w-sm">
         <p className="text-4xl font-semibold mb-6">Reset Your Password</p>
         <Form {...form}>
-          <form action={handleSubmit} className="space-y-8">
+          <form
+            onSubmit={form.handleSubmit(handleSubmit)}
+            className="space-y-8"
+          >
             <FormField
               control={form.control}
               name="password"
