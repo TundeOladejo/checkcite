@@ -39,7 +39,7 @@ const inviteSchema = z.object({
 const Page = () => {
   const router = useRouter();
   const [invites, setInvites] = useState([
-    { email: "", role: "", facility: []},
+    { email: "", role: "", facility: [], },
   ]);
   const [errors, setErrors] = useState([]);
   const [facilities, setFacilities] = useState([]);
