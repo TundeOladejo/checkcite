@@ -9,7 +9,11 @@ import { Button } from "@/components/ui/button";
 import { CircleHelp } from "lucide-react";
 import { HiClipboardCheck } from "react-icons/hi";
 import { BsFillGrid1X2Fill, BsExclamationOctagonFill } from "react-icons/bs";
-import { FaCarOn, FaLocationDot, FaFileCircleExclamation } from "react-icons/fa6";
+import {
+  FaCarOn,
+  FaLocationDot,
+  FaFileCircleExclamation,
+} from "react-icons/fa6";
 import { FaWarehouse, FaBuilding } from "react-icons/fa";
 import { BiSolidCategoryAlt } from "react-icons/bi";
 import { HiUsers } from "react-icons/hi2";
@@ -106,14 +110,17 @@ export default function Layout({ params, children }) {
       const storedUserEmail = localStorage.getItem("userEmail");
       const userData = JSON.parse(localStorage.getItem("userData"));
       const organizationId = userData?.organizationId;
-  
+
       if (storedUserEmail) setUserEmail(storedUserEmail);
       if (storedUserRole) setUserRole(storedUserRole);
-  
+
       let hasDviAccess = false;
-  
+
       // Check DVI access only for relevant roles
-      if (["admin", "supervisor", "inspector"].includes(storedUserRole) && organizationId) {
+      if (
+        ["admin", "supervisor", "inspector"].includes(storedUserRole) &&
+        organizationId
+      ) {
         try {
           const q = query(
             collection(db, "organizations"),
@@ -128,12 +135,15 @@ export default function Layout({ params, children }) {
           console.error("Error fetching organization data:", error);
         }
       }
-  
+
       const filteredLinks = navLinks.filter((link) => {
         if (link.label === "DVI") {
-          return hasDviAccess && ["admin", "supervisor", "inspector"].includes(storedUserRole);
+          return (
+            hasDviAccess &&
+            ["admin", "supervisor", "inspector"].includes(storedUserRole)
+          );
         }
-  
+
         switch (storedUserRole) {
           case "super-admin":
             return ["Dashboard", "Organizations"].includes(link.label);
@@ -142,21 +152,24 @@ export default function Layout({ params, children }) {
           case "handler":
             return link.label === "Issues";
           case "supervisor":
-            return !["Organizations", "Locations", "Facilities", "Categories"].includes(link.label);
+            return ![
+              "Organizations",
+              "Locations",
+              "Facilities",
+              "Categories",
+            ].includes(link.label);
           case "inspector":
             return ["Inspections", "Issues"].includes(link.label);
           default:
             return false;
         }
       });
-  
+
       setFilteredNavLinks(filteredLinks);
     };
-  
+
     fetchAndFilterNavLinks();
   }, []);
-  
-
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
@@ -195,9 +208,11 @@ export default function Layout({ params, children }) {
   return (
     <div className="grid w-full h-svh md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] overflow-hidden">
       {/* Sidebar */}
-      <div className={`hidden border-r bg-white md:block ${
+      <div
+        className={`hidden border-r bg-white md:block ${
           shouldHideHeaderAndSidebar ? "hidden" : "border-r bg-white sm:block "
-        }`}>
+        }`}
+      >
         <div className="flex flex-col gap-2 h-full">
           <div className="flex h-14 items-center border-b py-4 px-4 lg:h-[60px] lg:px-6">
             <Link href="/" className="flex items-center gap-2 font-semibold">
@@ -227,12 +242,24 @@ export default function Layout({ params, children }) {
                           : "hover:bg-slate-100 hover:rounded"
                       } py-2 px-6 flex items-center gap-4 capitalize font-normal transition-all hoverable-link text-[#4E5D6C]`}
                     >
-                      <span className={`${
-                        pathname.startsWith(item.href)
-                          ?" bg-white": "bg-[#FCF2F7]"} p-2 rounded-xl`}>{item.icon}</span>
-                      <span className={`${
-                        pathname.startsWith(item.href)
-                          ? "text-white font-semibold" : "text-[#333333]"} text-base`}>{item.label}</span>
+                      <span
+                        className={`${
+                          pathname.startsWith(item.href)
+                            ? " bg-white"
+                            : "bg-[#FCF2F7]"
+                        } p-2 rounded-xl`}
+                      >
+                        {item.icon}
+                      </span>
+                      <span
+                        className={`${
+                          pathname.startsWith(item.href)
+                            ? "text-white font-semibold"
+                            : "text-[#333333]"
+                        } text-base`}
+                      >
+                        {item.label}
+                      </span>
                     </Link>
                   ))}
                 </div>
@@ -266,15 +293,17 @@ export default function Layout({ params, children }) {
       {/* Main Content */}
       <div className="flex flex-col h-screen overflow-hidden">
         {/* Fixed Header */}
-        <div className={`shrink-0 ${
+        <div
+          className={`shrink-0 ${
             shouldHideHeaderAndSidebar ? "hidden md:block" : ""
-          }`}>
+          }`}
+        >
           <MainHeader data={filteredNavLinks} />
         </div>
 
         {/* Scrollable Content */}
         <div className="flex-1 overflow-auto bg-[#F8F9FA]">
-          <main className="container mx-auto flex-grow">
+          <main className="container mx-auto flex-grow pb-[60px] md:pb-0">
             <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
               {children}
             </div>
