@@ -182,7 +182,7 @@ const MainHeader = ({ data }) => {
 
       {/* Bottom Navigation Bar for Mobile */}
       <nav className="fixed bottom-0 left-0 right-0 bg-white border-t md:hidden flex justify-between items-center p-2">
-        {data.slice(0, 4).map((item, index) => (
+        {data.slice(0, 3).map((item, index) => (
           <Link
             key={index}
             href={item.href}
@@ -197,7 +197,7 @@ const MainHeader = ({ data }) => {
             </div>
           </Link>
         ))}
-        {data.length > 4 && (
+        {data.length > 3 && (
           <button
             onClick={handleMoreClick}
             className="flex flex-col items-center justify-center w-full text-gray-500 hover:text-black transition-all"

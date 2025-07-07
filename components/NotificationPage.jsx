@@ -2,33 +2,27 @@ import React, { useEffect, useState } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Bell } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { db } from "@/lib/firebase";
-import { doc, getDocs, collection, updateDoc } from "firebase/firestore";
-import { formatTimeDifference } from "@/utils/formatTime";
 import { BsFillPhoneFill } from "react-icons/bs";
-import CustomIcons from "./CustomIcons";
+import { FaBell } from "react-icons/fa";
+import { BiSolidNotification } from "react-icons/bi";
 import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
+import { createClient } from "@/lib/supabase/client";
 
 const NotificationPage = () => {
   const [userRole, setUserRole] = useState("");
   const [userEmail, setUserEmail] = useState("");
   const [notifications, setNotifications] = useState([]);
   const [unreadNotifications, setUnreadNotifications] = useState([]);
+  const supabase = createClient();
 
-  // Fetch notifications from inspections and issues collections
   const fetchNotifications = async () => {
     const role = localStorage.getItem("userRole");
     const email = localStorage.getItem("userEmail");
-
     if (!email) {
       console.error("User email not found in localStorage.");
       return;
@@ -38,42 +32,34 @@ const NotificationPage = () => {
     setUserEmail(email);
 
     try {
-      // Fetch inspections
-      const orgId = await fetchOrganizationId()
-      const inspectionsRef = collection(db, "inspections");
-      const inspectionsSnapshot = await getDocs(inspectionsRef);
-      let inspectionNotifications = inspectionsSnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-        type: "inspections",
-        read: doc.data().read || false,
-      })).filter((inspection) => inspection.organizationId === orgId);
+      const orgId = await fetchOrganizationId();
 
-      // Fetch issues
-      const issuesRef = collection(db, "issues");
-      const issuesSnapshot = await getDocs(issuesRef);
-      let issuesNotifications = issuesSnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-        type: "issues",
-        read: doc.data().read || false,
-      })).filter((inspection) => inspection.organizationId === orgId);
+      const { data: inspections, error: inspectionsError } = await supabase
+        .from("Inspection")
+        .select("*")
+        .eq("organizationId", orgId);
 
-      inspectionNotifications = inspectionNotifications.filter(
-        (notification) => notification.assignee.name === email
-      );
+      const { data: issues, error: issuesError } = await supabase
+        .from("Issue")
+        .select("*")
+        .eq("organizationId", orgId);
 
-      issuesNotifications = issuesNotifications.filter(
-        (notification) => notification.assignee === email
-      );
+      if (inspectionsError || issuesError) {
+        console.error("Error fetching data:", inspectionsError || issuesError);
+        return;
+      }
 
-      // Combine both notifications
-      let allNotifications = [...inspectionNotifications, ...issuesNotifications];
+      const inspectionNotifications = (inspections || [])
+        .filter((i) => i.assignee?.name === email)
+        .map((i) => ({ ...i, type: "inspections", read: i.read || false }));
 
-      setNotifications(allNotifications);
-      setUnreadNotifications(
-        allNotifications.filter((notification) => !notification.read)
-      );
+      const issuesNotifications = (issues || [])
+        .filter((i) => i.assignee === email)
+        .map((i) => ({ ...i, type: "issues", read: i.read || false }));
+
+      const all = [...inspectionNotifications, ...issuesNotifications];
+      setNotifications(all);
+      setUnreadNotifications(all.filter((n) => !n.read));
     } catch (error) {
       console.error("Error fetching notifications:", error);
     }
@@ -84,22 +70,20 @@ const NotificationPage = () => {
   }, [userEmail]);
 
   const markAllAsRead = async () => {
-    const unreadIds = unreadNotifications.map((notification) => notification.id);
+    const unread = unreadNotifications;
 
-    const promises = unreadIds.map(async (id) => {
-      const collectionName = notifications.find((n) => n.id === id)?.type;
-      const notificationRef = doc(db, collectionName, id);
-      await updateDoc(notificationRef, { read: true });
+    const updates = unread.map(async (n) => {
+      return supabase.from(n.type).update({ read: true }).eq("id", n.id);
     });
 
-    await Promise.all(promises);
+    await Promise.all(updates);
     setUnreadNotifications([]);
   };
 
   const filterNotifications = (type) => {
     if (type === "all") return notifications;
     if (type === "unread") return unreadNotifications;
-    return notifications.filter((notification) => notification.type === type);
+    return notifications.filter((n) => n.type === type);
   };
 
   const tabItems = [
@@ -124,7 +108,14 @@ const NotificationPage = () => {
           className="flex ml-auto h-8 w-8 border-none bg-transparent rounded-none p-1 shadow-none relative"
           aria-label="Toggle notifications"
         >
-          {unreadNotifications.length > 0 ? <CustomIcons name="bellNotification" size={24} /> : <CustomIcons name="bell" size={18} />}
+          {unreadNotifications.length > 0 ? (
+            <BiSolidNotification
+              size={24}
+              className="text-white md:text-[#D22779]"
+            />
+          ) : (
+            <FaBell size={24} className="text-white md:text-[#D22779]" />
+          )}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-full max-h-96 overflow-y-auto">
@@ -170,13 +161,14 @@ const NotificationPage = () => {
                         <div className="flex flex-col font-normal">
                           <p>
                             You have a new task:{" "}
-                            <span className="font-bold">{notification.serialNumber}</span>
+                            <span className="font-bold">
+                              {notification.serialNumber}
+                            </span>
                           </p>
+                          {/* Optionally format created_at if it's ISO */}
                           <p>
                             <span>
-                              {/* {formatTimeDifference(
-                                notification.createdAt.seconds
-                              )} */}
+                              {/* formatTimeDifference(notification.created_at) */}
                             </span>
                           </p>
                         </div>
