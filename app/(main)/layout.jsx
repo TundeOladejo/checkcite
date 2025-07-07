@@ -24,8 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useNextStep } from "nextstepjs";
-import { db } from "@/lib/firebase";
-import { query, collection, where, getDocs } from "firebase/firestore";
+import { createClient } from "@/lib/supabase/client";
 
 const navLinks = [
   {
@@ -103,6 +102,7 @@ export default function Layout({ params, children }) {
     setCurrentStep,
     isNextStepVisible,
   } = useNextStep();
+  const supabase = createClient()
 
   useEffect(() => {
     const fetchAndFilterNavLinks = async () => {
@@ -122,17 +122,20 @@ export default function Layout({ params, children }) {
         organizationId
       ) {
         try {
-          const q = query(
-            collection(db, "organizations"),
-            where("organizationId", "==", organizationId)
-          );
-          const querySnapshot = await getDocs(q);
-          querySnapshot.forEach((doc) => {
-            hasDviAccess = doc.data()?.hasDvi || false;
-          });
+          const { data, error } = await supabase
+            .from("Organization")
+            .select("hasDvi")
+            .eq("organizationId", organizationId)
+            .single();
+
+          if (error) {
+            console.error("Error fetching organization data:", error);
+          }
+
+          hasDviAccess = data?.hasDvi || false;
           localStorage.setItem("hasDviAccess", JSON.stringify(hasDviAccess));
         } catch (error) {
-          console.error("Error fetching organization data:", error);
+          console.error("Unexpected error fetching organization data:", error);
         }
       }
 
