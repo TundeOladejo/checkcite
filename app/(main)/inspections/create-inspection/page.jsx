@@ -641,7 +641,6 @@ const CreateInspection = () => {
     }
   };
 
-
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -693,6 +692,7 @@ const CreateInspection = () => {
 
       // Prepare insert payloads
       const inspectionPayloads = updatedGeneratedDates.map((generatedDate, index) => {
+        const status = determineStatus(generatedDate.inspectionDate, createdAt);
         return {
           facility: {
             name: selectedFacility?.name || "",
@@ -758,7 +758,8 @@ const CreateInspection = () => {
   };
 
   const handleGenerateDates = (dates) => {
-    setUpdatedGeneratedDates(dates);  // Store the generated dates in state
+    setUpdatedGeneratedDates(dates);
+    console.log("dates", dates)  // Store the generated dates in state
   };
 
   const visibleTypes = getVisibleTypes(formValues.category);

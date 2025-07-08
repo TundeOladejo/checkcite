@@ -30,31 +30,32 @@ const RecurringPattern = ({ startDate, endDate, onGenerate }) => {
 
     const generateDailyInspectionDates = ({ startDate, endDate, daysInterval, dailyOption }) => {
         const result = [];
+
         const normalizeDate = (date) => {
             const d = new Date(date);
             d.setHours(0, 0, 0, 0);
             return d;
-          };
+        };
 
-          const start = normalizeDate(startDate);
-          const end = normalizeDate(endDate);
+        const start = normalizeDate(startDate);
+        const end = normalizeDate(endDate);
         let current = new Date(start);
 
         if (dailyOption === 'everyNDays') {
             while (current <= end) {
                 result.push({
-                    inspectionDay: current.toDateString(), // e.g. "Tue Aug 12 2025"
-                    inspectionDate: current.toISOString().split('T')[0], // e.g. "2025-08-12"
+                    inspectionDay: current.toDateString(),
+                    inspectionDate: current.toLocaleDateString('en-CA'),
                 });
                 current.setDate(current.getDate() + Number(daysInterval));
             }
         } else if (dailyOption === 'weekdayOnly') {
             while (current <= end) {
-                const day = current.getDay(); // 0 (Sun) - 6 (Sat)
+                const day = current.getDay();
                 if (day >= 1 && day <= 5) {
                     result.push({
                         inspectionDay: current.toDateString(),
-                        inspectionDate: current.toISOString().split('T')[0],
+                        inspectionDate: current.toLocaleDateString('en-CA'),
                     });
                 }
                 current.setDate(current.getDate() + 1);
@@ -66,9 +67,6 @@ const RecurringPattern = ({ startDate, endDate, onGenerate }) => {
 
     const generateWeeklyInspectionDates = ({ startDate, endDate, weeksInterval, selectedWeekdays }) => {
         const result = [];
-        const start = new Date(startDate);
-        const end = new Date(endDate);
-        let current = new Date(start);
 
         const dayNameToIndex = {
             Sunday: 0,
@@ -80,27 +78,32 @@ const RecurringPattern = ({ startDate, endDate, onGenerate }) => {
             Saturday: 6,
         };
 
-        // Ensure weekdays are sorted by weekday index for consistency
         const selectedIndices = selectedWeekdays.map(day => dayNameToIndex[day]);
+        const normalizeDate = (date) => {
+            const d = new Date(date);
+            d.setHours(0, 0, 0, 0);
+            return d;
+        };
+
+        let current = normalizeDate(startDate);
+        const end = normalizeDate(endDate);
 
         while (current <= end) {
             const weekStart = new Date(current);
 
             for (let i = 0; i < 7; i++) {
-                const day = new Date(weekStart);
-                day.setDate(weekStart.getDate() + i);
+                const date = new Date(weekStart);
+                date.setDate(weekStart.getDate() + i);
+                if (date > end) break;
 
-                if (day > end) break;
-
-                if (selectedIndices.includes(day.getDay())) {
+                if (selectedIndices.includes(date.getDay())) {
                     result.push({
-                        inspectionDay: day.toDateString(),
-                        inspectionDate: day.toISOString().split('T')[0],
+                        inspectionDay: date.toDateString(),
+                        inspectionDate: date.toLocaleDateString('en-CA'), // ✅ Local format
                     });
                 }
             }
 
-            // Move forward by N weeks
             current.setDate(current.getDate() + 7 * Number(weeksInterval));
         }
 
@@ -167,7 +170,7 @@ const RecurringPattern = ({ startDate, endDate, onGenerate }) => {
                 if (date >= start && date <= end) {
                     result.push({
                         inspectionDay: date.toDateString(),
-                        inspectionDate: date.toISOString().split('T')[0],
+                        inspectionDate: date.toLocaleDateString('en-CA'),
                     });
                 }
             } else if (monthlyOption === 'weekdayOfMonth') {
@@ -176,7 +179,7 @@ const RecurringPattern = ({ startDate, endDate, onGenerate }) => {
                 if (nthDate && nthDate >= start && nthDate <= end) {
                     result.push({
                         inspectionDay: nthDate.toDateString(),
-                        inspectionDate: nthDate.toISOString().split('T')[0],
+                        inspectionDate: nthDate.toLocaleDateString('en-CA'),
                     });
                 }
             }

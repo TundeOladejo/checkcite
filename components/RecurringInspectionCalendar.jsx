@@ -66,12 +66,20 @@ const RecurringInspectionCalendar = ({ onGenerateDates }) => {
 
         console.log(generatedDates)
 
-        const updatedGeneratedDates = generatedDates.map((date) => ({
-            ...date,
-            startDate: formatDateForInput(startDate),
-            endDate: formatDateForInput(endDate),
-            recurrenceType: selectedTab,
-        }));
+        const updatedGeneratedDates = generatedDates.map((date) => {
+            const inspectionDate = date.inspectionDate;
+            const inspectionDay = new Date(inspectionDate).toDateString();
+
+            return {
+              ...date,
+              inspectionDate,
+              inspectionDay,
+              startDate: formatDateForInput(startDate),
+              endDate: formatDateForInput(endDate),
+              recurrenceType: selectedTab,
+            };
+          });
+
 
         onGenerateDates(updatedGeneratedDates);
 

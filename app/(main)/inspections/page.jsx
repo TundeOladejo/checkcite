@@ -19,11 +19,9 @@ import TableComponent from "@/components/TableComponent";
 import ActivityConfigs from "@/components/input-configs/ActivityConfigs";
 import { db } from "@/lib/firebase";
 import { fetchInspections } from "@/lib/fetchInspections";
-import {
-  doc
-} from "firebase/firestore";
+import { doc } from "firebase/firestore";
 import { toast } from "sonner";
-import { useNextStep } from 'nextstepjs';
+import { useNextStep } from "nextstepjs";
 import { createClient } from "@/lib/supabase/client";
 
 const Page = () => {
@@ -34,9 +32,16 @@ const Page = () => {
   const [userEmail, setUserEmail] = useState("");
   const [selectedType, setSelectedType] = useState(""); // State for selected type
   const { adminUserConfigs } = ActivityConfigs();
-  const { startNextStep, closeNextStep, currentTour, currentStep, setCurrentStep, isNextStepVisible } = useNextStep();
+  const {
+    startNextStep,
+    closeNextStep,
+    currentTour,
+    currentStep,
+    setCurrentStep,
+    isNextStepVisible,
+  } = useNextStep();
   const [isTourCompleted, setIsTourCompleted] = useState(false);
-  const [userId, setUserId] = useState("")
+  const [userId, setUserId] = useState("");
 
   const supabase = createClient();
 
@@ -65,22 +70,25 @@ const Page = () => {
         );
       }
 
-      const currentDate = new Date().toISOString().split("T")[0];
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
 
       const updatedInspections = inspectionsList.map((inspection) => {
-        const { schedule: scheduleDate, status } = inspection;
-        let newStatus = status;
+        const schedule = new Date(inspection.schedule);
+        schedule.setHours(0, 0, 0, 0);
+
+        let newStatus = inspection.status;
 
         if (
-          scheduleDate < currentDate &&
-          status !== "completed" &&
-          status !== "flagged"
+          schedule < today &&
+          inspection.status !== "completed" &&
+          inspection.status !== "flagged"
         ) {
           newStatus = "past-due";
         } else if (
-          scheduleDate === currentDate &&
-          status !== "completed" &&
-          status !== "flagged"
+          schedule.getTime() === today.getTime() &&
+          inspection.status !== "completed" &&
+          inspection.status !== "flagged"
         ) {
           newStatus = "ongoing";
         }
@@ -93,16 +101,24 @@ const Page = () => {
       // Sync with Supabase only if status changed
       await Promise.all(
         updatedInspections.map(async (inspection) => {
-          const originalInspection = inspectionsList.find((i) => i.id === inspection.id);
+          const originalInspection = inspectionsList.find(
+            (i) => i.id === inspection.id
+          );
 
-          if (originalInspection && inspection.status !== originalInspection.status) {
+          if (
+            originalInspection &&
+            inspection.status !== originalInspection.status
+          ) {
             const { error } = await supabase
               .from("Inspection")
               .update({ status: inspection.status })
               .eq("id", inspection.id);
 
             if (error) {
-              console.error(`Failed to update inspection ${inspection.id}:`, error.message);
+              console.error(
+                `Failed to update inspection ${inspection.id}:`,
+                error.message
+              );
             }
           }
         })
@@ -114,39 +130,37 @@ const Page = () => {
     }
   };
 
-
   useEffect(() => {
     fetchSupabaseInspectionsData();
   }, []);
 
   useEffect(() => {
-      const initializeTour = async () => {
-        try {
-          const data = localStorage.getItem("userData");
-          const userData = JSON.parse(data);
-          const dataId = userData.userId;
-          setUserId(dataId);
+    const initializeTour = async () => {
+      try {
+        const data = localStorage.getItem("userData");
+        const userData = JSON.parse(data);
+        const dataId = userData.userId;
+        setUserId(dataId);
 
-          if (!dataId) {
-            console.warn("User ID not found in localStorage");
-            return;
-          }
-
-          const userDocRef = doc(db, "tour-guide", dataId);
-          const userDoc = await getDoc(userDocRef);
-            if (userDoc.exists() && userDoc.data().tourCompleted) {
-              setIsTourCompleted(true);
-            } else {
-                startNextStep("inspector");
-            }
-        } catch (error) {
-          console.error("Error initializing tour:", error);
+        if (!dataId) {
+          console.warn("User ID not found in localStorage");
+          return;
         }
-      };
 
-      initializeTour();
-    }, []);
+        const userDocRef = doc(db, "tour-guide", dataId);
+        const userDoc = await getDoc(userDocRef);
+        if (userDoc.exists() && userDoc.data().tourCompleted) {
+          setIsTourCompleted(true);
+        } else {
+          startNextStep("inspector");
+        }
+      } catch (error) {
+        console.error("Error initializing tour:", error);
+      }
+    };
 
+    initializeTour();
+  }, []);
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
   const handleTypeChange = (type) => setSelectedType(type); // Update type filter
@@ -173,7 +187,6 @@ const Page = () => {
       toast.error("Failed to delete inspection. Please try again.");
     }
   };
-
 
   const tableConfigs = {
     inspections: [
@@ -232,13 +245,12 @@ const Page = () => {
   };
 
   const sortedFilteredData = {
-  inspections: [...filteredData.inspections].sort((a, b) => {
-    const timeA = a.createdAt?.seconds || 0;
-    const timeB = b.createdAt?.seconds || 0;
-    return timeB - timeA; // descending: newest first
-  }),
-};
-
+    inspections: [...filteredData.inspections].sort((a, b) => {
+      const timeA = a.createdAt?.seconds || 0;
+      const timeB = b.createdAt?.seconds || 0;
+      return timeB - timeA; // descending: newest first
+    }),
+  };
 
   useEffect(() => {
     console.log("Filtered inspections count:", filteredData.inspections);
@@ -290,8 +302,8 @@ const Page = () => {
                   <span className="text-[#D22779]">
                     {selectedType
                       ? filterByOptions.find(
-                        (opt) => opt.value === selectedType
-                      ).label
+                          (opt) => opt.value === selectedType
+                        ).label
                       : "Status"}
                   </span>
                 </span>
@@ -322,7 +334,10 @@ const Page = () => {
         </div>
       </div>
 
-      <div id="tour2-step3" className="grid h-full w-full grid-cols-1 mt-4 overflow-auto">
+      <div
+        id="tour2-step3"
+        className="grid h-full w-full grid-cols-1 mt-4 overflow-auto"
+      >
         {loading ? (
           <Skeleton className="w-full h-[400px] rounded" />
         ) : (
