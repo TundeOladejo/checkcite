@@ -30,8 +30,14 @@ const RecurringPattern = ({ startDate, endDate, onGenerate }) => {
 
     const generateDailyInspectionDates = ({ startDate, endDate, daysInterval, dailyOption }) => {
         const result = [];
-        const start = new Date(startDate);
-        const end = new Date(endDate);
+        const normalizeDate = (date) => {
+            const d = new Date(date);
+            d.setHours(0, 0, 0, 0);
+            return d;
+          };
+
+          const start = normalizeDate(startDate);
+          const end = normalizeDate(endDate);
         let current = new Date(start);
 
         if (dailyOption === 'everyNDays') {
