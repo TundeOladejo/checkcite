@@ -1,11 +1,17 @@
 const convertTimestampToISO = (timestamp) => {
-  if (!timestamp) return null;
+  if (!timestamp) return "N/A";
 
-  // Convert Firestore timestamp to JavaScript Date object
-  const date = new Date(timestamp.seconds * 1000 + timestamp.nanoseconds / 1e6);
+  // For Firestore Timestamp objects
+  if (typeof timestamp.toDate === "function") {
+    return timestamp.toDate().toISOString();
+  }
 
-  // Convert to ISO string
-  return date.toISOString().split('T')[0];;
+  // If it's a JS Date object or string already
+  try {
+    return new Date(timestamp).toISOString().split('T')[0];
+  } catch {
+    return "N/A";
+  }
 };
 
 export default convertTimestampToISO

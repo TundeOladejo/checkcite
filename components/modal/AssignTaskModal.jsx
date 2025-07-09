@@ -26,7 +26,8 @@ const AssignTaskModal = ({
   setShowAssignTaskModal,
   issueCollectionName,
   issueImageCollectionName,
-  completedInspectionCollectionName
+  completedInspectionCollectionName,
+  onReassign,
 }) => {
   const router = useRouter();
   const [inspectionDetails, setInspectionDetails] = useState(null);
@@ -193,7 +194,7 @@ const AssignTaskModal = ({
       return;
     }
 
-    
+
 
     try {
       setUploading(true);
@@ -201,19 +202,19 @@ const AssignTaskModal = ({
 
       for (const image of issue.incidentImages) {
         const filePath = `${issueImageCollectionName}/${rowId}/${index}/${image.file.name}`;
-        
+
         // Upload the file to Supabase Storage
         const { data, error } = await supabase.storage
           .from('issues-images') // Your bucket name
           .upload(filePath, image.file);
-        
+
         if (error) throw error;
 
         // Get the public URL
         const { data: { publicUrl } } = supabase.storage
           .from('issues')
           .getPublicUrl(filePath);
-        
+
         uploadedImageUrls.push(publicUrl);
       }
 
@@ -221,7 +222,7 @@ const AssignTaskModal = ({
       const { error } = await supabase
         .from(issueCollectionName)
         .update({
-          flaggedIssues: flaggedIssues.map((issue, i) => 
+          flaggedIssues: flaggedIssues.map((issue, i) =>
             i === index ? { ...issue, incidentImages: uploadedImageUrls } : issue
           )
         })
@@ -266,7 +267,6 @@ const AssignTaskModal = ({
     }
 
     try {
-      // Calculate new due date (1 day later)
       const currentDueDate = new Date(inspectionDetails.dueDate);
       const newDueDate = new Date(currentDueDate);
       newDueDate.setDate(newDueDate.getDate() + 1);
@@ -274,25 +274,36 @@ const AssignTaskModal = ({
       const { error } = await supabase
         .from(issueCollectionName)
         .update({
-          issueHandler: selectedHandler,
+          issueHandler: await getHandlerName(selectedHandler),
           isReassigned: "yes",
-          dueDate: newDueDate.toISOString(),
+          dueDate: newDueDate.toISOString().split('T')[0],
         })
-        .eq('id', rowId);
+        .eq("id", rowId);
 
       if (error) throw error;
 
-      // Send notification emails
       sendNotificationEmail(inspectionDetails.issueHandler, selectedHandler);
 
       toast.success("Issue reassigned successfully.");
       setShowReassignUI(false);
       fetchInspectionDetails();
+      setShowAssignTaskModal(false);
+
+      // ✅ Let the parent handle updating the issue list
+      if (typeof onReassign === "function") {
+        onReassign({
+          id: rowId,
+          issueHandler: await getHandlerName(selectedHandler),
+          isReassigned: "yes",
+          dueDate: newDueDate.toISOString().split('T')[0],
+        });
+      }
     } catch (error) {
       console.error("Error reassigning issue: ", error);
       toast.error("Failed to reassign issue.");
     }
   };
+
 
   const sendNotificationEmail = async (previousHandlerId, newHandlerId) => {
     const previousHandler = handlers.find((h) => h.id === previousHandlerId);

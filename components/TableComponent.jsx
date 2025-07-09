@@ -92,7 +92,8 @@ export default function TableComponent({
   isIssueTableWithDvi = false,
   issueCollectionName = "Issue",
   issueImageCollectionName = "Issue",
-  completedInspectionCollectionName = "CompletedInspection"
+  completedInspectionCollectionName = "CompletedInspection",
+  onReassign
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
@@ -637,6 +638,7 @@ export default function TableComponent({
         issueCollectionName={issueCollectionName}
         issueImageCollectionName={issueImageCollectionName}
         completedInspectionCollectionName={completedInspectionCollectionName}
+        onReassign={onReassign}
       />
 
       <ReportModal

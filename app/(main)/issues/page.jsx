@@ -133,6 +133,16 @@ const Page = () => {
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
   const handleTypeChange = (type) => setSelectedType(type);
 
+  const handleReassignIssue = (updatedIssue) => {
+
+    setIssues((prevIssues) =>
+      prevIssues.map((issue) =>
+        issue.id === updatedIssue.id ? { ...issue, ...updatedIssue } : issue
+      )
+    );
+  };
+
+
   const filteredData = issues
     .filter(
       (issue) =>
@@ -235,6 +245,7 @@ const Page = () => {
             isSingleFacility={true}
             isIssueTable={true}
             isAssigneeObject={false}
+            onReassign={handleReassignIssue}
           />
         )}
       </div>
