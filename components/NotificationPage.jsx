@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BsFillPhoneFill } from "react-icons/bs";
 import { FaBell } from "react-icons/fa";
+import { VscBellDot, VscBell } from "react-icons/vsc";
 import { BiSolidNotification } from "react-icons/bi";
 import { fetchOrganizationId } from "@/lib/fetchOrganizationId";
 import { createClient } from "@/lib/supabase/client";
@@ -109,12 +110,12 @@ const NotificationPage = () => {
           aria-label="Toggle notifications"
         >
           {unreadNotifications.length > 0 ? (
-            <BiSolidNotification
+            <VscBellDot
               size={24}
               className="text-white md:text-[#D22779]"
             />
           ) : (
-            <FaBell size={24} className="text-white md:text-[#D22779]" />
+            <VscBell size={24} className="text-white md:text-[#D22779]" />
           )}
         </Button>
       </DropdownMenuTrigger>
