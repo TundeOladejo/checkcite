@@ -28,7 +28,6 @@ import NotificationPage from "./NotificationPage";
 import ResetPasswordModal from "./ResetPasswordModal";
 import { createClient } from "@/lib/supabase/client";
 
-
 const MainHeader = ({ data }) => {
   const pathname = usePathname();
   const [email, setEmail] = useState("");
@@ -39,7 +38,6 @@ const MainHeader = ({ data }) => {
   const [userRole, setUserRole] = useState("");
   const router = useRouter();
   const supabase = createClient();
-
 
   const logout = () => {
     localStorage.clear();
@@ -180,63 +178,38 @@ const MainHeader = ({ data }) => {
         </DropdownMenu>
       </header>
 
-      {/* Bottom Navigation Bar for Mobile */}
-      <nav className="fixed bottom-0 left-0 right-0 bg-white border-t md:hidden flex justify-between items-center p-2">
-        {data.slice(0, 3).map((item, index) => (
-          <Link
-            key={index}
-            href={item.href}
-            className={`${pathname.startsWith(item.href)
-                ? "text-[#D22779]"
-                : "text-gray-500 hover:text-black"
-              } flex flex-col items-center justify-center w-full capitalize font-medium transition-all`}
-          >
-            <div className="flex flex-col items-center">
-              {item.icon}
-              <span className="text-xs mt-1">{item.label}</span>
-            </div>
-          </Link>
-        ))}
-        {data.length > 3 && (
-          <button
-            onClick={handleMoreClick}
-            className="flex flex-col items-center justify-center w-full text-gray-500 hover:text-black transition-all"
-          >
-            <div>•••</div>
-            <span className="text-xs mt-1">More</span>
-          </button>
-        )}
-      </nav>
-
-      {showOverlay && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex flex-col justify-end z-50">
-          <div className="bg-white p-4 rounded-t-lg">
-            <button
-              onClick={handleCloseOverlay}
-              className="text-gray-500 hover:text-black transition-all mb-4 justify-end"
+      {/* Floating Menu Button (Mobile only) */}
+      <div className="md:hidden">
+        <div className="fixed bottom-6 right-6 z-50">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="bg-[#D22779] text-white rounded-full w-14 h-14 shadow-lg flex items-center justify-center text-2xl hover:bg-pink-700 transition">
+                ☰
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              className="w-48 bg-white rounded-lg shadow-lg p-2 space-y-1"
+              side="top"
+              align="end"
             >
-              Close ✕
-            </button>
-            <div className="flex space-y-2">
-              {data.slice(4).map((item, index) => (
+              {data.map((item, index) => (
                 <Link
                   key={index}
                   href={item.href}
-                  className={`${pathname.startsWith(item.href)
-                      ? "text-[#D22779]"
-                      : "text-gray-500 hover:text-black"
-                    } flex flex-col items-center justify-center w-full capitalize font-medium transition-all`}
+                  className={`flex items-center p-2 rounded-md transition hover:bg-gray-100 ${
+                    pathname.startsWith(item.href)
+                      ? "text-[#D22779] font-semibold"
+                      : "text-gray-700"
+                  }`}
                 >
-                  <div className="flex flex-col items-center">
-                    {item.icon}
-                    <span className="ml-2">{item.label}</span>
-                  </div>
+                  <span className="mr-2">{item.icon}</span>
+                  <span>{item.label}</span>
                 </Link>
               ))}
-            </div>
-          </div>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-      )}
+      </div>
     </>
   );
 };
