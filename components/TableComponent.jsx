@@ -93,7 +93,7 @@ export default function TableComponent({
   issueCollectionName = "Issue",
   issueImageCollectionName = "Issue",
   completedInspectionCollectionName = "CompletedInspection",
-  onReassign
+  onReassign,
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
@@ -262,7 +262,10 @@ export default function TableComponent({
             <TableHeader>
               <TableRow className="bg-[#F9F9FA] text-gray-600 text-sm leading-normal">
                 {dataHead.map((item, index) => (
-                  <TableHead className="px-4" key={index}>
+                  <TableHead
+                    className={item.label === "status" ? "w-40 px-4" : "px-4"}
+                    key={index}
+                  >
                     {item.label}
                   </TableHead>
                 ))}
@@ -308,7 +311,8 @@ export default function TableComponent({
                               row.location.name,
                               row.dueDate,
                               row.inspectionId
-                            ):  userRole !== "vendor" && isInspectionTable
+                            )
+                          : userRole !== "vendor" && isInspectionTable
                           ? handleViewInspection(row.id)
                           : userRole !== "vendor" && isReportTable
                           ? viewReport(
@@ -323,7 +327,9 @@ export default function TableComponent({
                     {dataHead.map((item, index) => (
                       <TableCell
                         key={index}
-                        className={`px-3 py-3 font-medium text-sm max-w-[400px] capitalize`}
+                        className={`px-3 py-3 font-medium text-sm capitalize ${
+                          item.key === "status" ? "w-40" : "max-w-[400px]"
+                        }`}
                       >
                         {item.key === "name" ? (
                           <div className="flex items-center gap-3">
@@ -399,9 +405,9 @@ export default function TableComponent({
                               item.key === "status"
                                 ? `${getStatusClass(
                                     row[item.key]
-                                  )} px-2 md:px-4 py-2 rounded-lg border`
+                                  )} px-2 md:px-4 py-2 rounded-lg border whitespace-nowrap`
                                 : ""
-                            } whitespace-normal overflow-hidden`}
+                            } overflow-hidden`}
                           >
                             {item.key === "id" ||
                             item.key === "schedule" ||
