@@ -5,21 +5,22 @@ import DailyRecurringPattern from './recurrence/DailyRecurringPattern';
 
 const tabs = ['Daily', 'Weekly', 'Monthly'];
 
-const RecurringPattern = ({ startDate, endDate, onGenerate }) => {
-    const [selectedTab, setSelectedTab] = useState('Daily');
-    const [dailyOption, setDailyOption] = useState('everyNDays');
-    const [daysInterval, setDaysInterval] = useState(1);
-    const [weeklyOption, setWeeklyOption] = useState('everyNWeeks');
-    const [weeksInterval, setWeeksInterval] = useState(1);
-    const [selectedWeekdays, setSelectedWeekdays] = useState([]);
-    const [monthlyOption, setMonthlyOption] = useState('dayOfMonth');
-    // const [monthlyDay, setMonthlyDay] = useState('1st');
-    const [monthlyInterval1, setMonthlyInterval1] = useState(1);
+const RecurringPattern = ({ startDate, endDate, onGenerate, initialConfig, onConfigChange }) => {
+    const safeConfig = initialConfig || {}; // 👈 fallback if null
 
-    const [monthlyWeekOccurrence, setMonthlyWeekOccurrence] = useState('1st');
-    const [monthlyWeekday, setMonthlyWeekday] = useState('Monday');
-    const [monthlyInterval2, setMonthlyInterval2] = useState(1);
-    const [monthlyDay, setMonthlyDay] = useState(1); // not "1st"
+    const [selectedTab, setSelectedTab] = useState(safeConfig.selectedTab || 'Daily');
+    const [dailyOption, setDailyOption] = useState(safeConfig.dailyOption || 'everyNDays');
+    const [daysInterval, setDaysInterval] = useState(safeConfig.daysInterval || 1);
+    const [weeklyOption, setWeeklyOption] = useState(safeConfig.weeklyOption || 'everyNWeeks');
+    const [weeksInterval, setWeeksInterval] = useState(safeConfig.weeksInterval || 1);
+    const [selectedWeekdays, setSelectedWeekdays] = useState(safeConfig.selectedWeekdays || []);
+    const [monthlyOption, setMonthlyOption] = useState(safeConfig.monthlyOption || 'dayOfMonth');
+    const [monthlyDay, setMonthlyDay] = useState(safeConfig.monthlyDay || 1);
+    const [monthlyInterval1, setMonthlyInterval1] = useState(safeConfig.monthlyInterval1 || 1);
+    const [monthlyWeekOccurrence, setMonthlyWeekOccurrence] = useState(safeConfig.monthlyWeekOccurrence || '1st');
+    const [monthlyWeekday, setMonthlyWeekday] = useState(safeConfig.monthlyWeekday || 'Monday');
+    const [monthlyInterval2, setMonthlyInterval2] = useState(safeConfig.monthlyInterval2 || 1);
+
 
 
     const toggleWeekday = (day) => {
@@ -266,21 +267,40 @@ const RecurringPattern = ({ startDate, endDate, onGenerate }) => {
             onGenerate(result, selectedTab);
         }
 
+        const currentConfig = {
+            selectedTab,
+            dailyOption,
+            daysInterval,
+            weeklyOption,
+            weeksInterval,
+            selectedWeekdays,
+            monthlyOption,
+            monthlyDay,
+            monthlyInterval1,
+            monthlyWeekOccurrence,
+            monthlyWeekday,
+            monthlyInterval2,
+        };
+
+        if (onConfigChange) {
+            onConfigChange(currentConfig);
+        }
+
     },
         [
-        selectedTab,
-        startDate,
-        endDate,
-        daysInterval,
-        dailyOption,
-        weeksInterval,
-        selectedWeekdays,
-        monthlyOption,
-        monthlyDay,
-        monthlyInterval1,
-        monthlyWeekOccurrence,
-        monthlyWeekday,
-        monthlyInterval2
+            selectedTab,
+            startDate,
+            endDate,
+            dailyOption,
+            daysInterval,
+            weeksInterval,
+            selectedWeekdays,
+            monthlyOption,
+            monthlyDay,
+            monthlyInterval1,
+            monthlyWeekOccurrence,
+            monthlyWeekday,
+            monthlyInterval2
     ]);
 
     return (
