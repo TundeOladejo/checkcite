@@ -457,14 +457,18 @@ const InspectionContent = () => {
       )}`;
       nextSerialNumber++;
 
-      const filteredEscalationsDate = escalationsData.filter(
-        (escalation) => escalation.id === inspectionDetails.type
-      );
+      const { data: escalation } = await supabase
+        .from("Escalation")
+        .select("*")
+        .eq("organizationId", organizationId)
+        .eq("id", inspectionDetails.type);
+
+      const filteredEscalationsDate = escalation[0];
 
       let dueDate = null;
 
-      if (filteredEscalationsDate.length > 0) {
-        const escalation = filteredEscalationsDate[0]; // Get the first matched escalation
+      if (filteredEscalationsDate) {
+        const escalation = filteredEscalationsDate;
         const target = escalation.target || {};
         const resolutionDays = parseInt(target.resolutionDays || 0, 10);
         const resolutionHours = parseInt(target.resolutionHours || 0, 10);
@@ -502,8 +506,6 @@ const InspectionContent = () => {
             : null;
         })
         .filter(Boolean); // Remove null values
-
-      console.log("matchingEscalations", matchingEscalations);
 
       if (matchingEscalations.length > 0) {
         matchingEscalations.forEach((escalation) => {

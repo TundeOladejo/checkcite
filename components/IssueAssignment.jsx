@@ -130,7 +130,7 @@ const IssueAssignment = ({
       <Accordion type="single" collapsible>
         {categories.map((category, index) => (
           <AccordionItem key={index} value={category.value}>
-            <AccordionTrigger className="p-4 bg-[#F1F2F3] hover:no-underline font-bold">
+            <AccordionTrigger className="p-4 bg-[#F1F2F3] hover:no-underline font-bold capitalize">
               {category.label}
             </AccordionTrigger>
             <AccordionContent className="p-4">
