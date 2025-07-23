@@ -73,9 +73,9 @@ export async function GET(request) {
         const isTriggered = now.isAfter(baseDate);
 
         if (isTriggered) {
-          triggeredLevel = i - 1 ;
+          triggeredLevel = (currentLevel === 0) ? 0 : i;
         } else {
-          break;
+          break; // Stop checking further levels if not triggered
         }
       }
 
@@ -86,50 +86,71 @@ export async function GET(request) {
       const users = Array.isArray(usersRaw) ? usersRaw : [usersRaw];
 
       for (const email of users) {
-        await transporter.sendMail({
-          from: process.env.EMAIL_USERNAME,
-          to: email,
-          subject: `🚨 Escalation Alert: Issue ${issue.serialNumber}`,
-          html: `
-            <div style="font-family: Arial, sans-serif; padding: 20px; background: #f9f9f9; border: 1px solid #ddd;">
-              <h2 style="color: #d9534f;">⚠️ Escalation Alert</h2>
-              <p><strong>Issue:</strong> ${issue.serialNumber}</p>
-              <p><strong>Issue Handler:</strong> ${issue.issueHandler}</p>
-              <p><strong>Facility:</strong> ${
-                issue.facility?.name || "Unknown"
-              }</p>
-              <p><strong>Category:</strong> ${issue.category}</p>
-              <p><strong>Assignee:</strong> ${
-                issue.inspectionAssignee?.name || "Unassigned"
-              }</p>
-              <p><strong>Created:</strong> ${dayjs(issue.createdAt).format(
-                "YYYY-MM-DD HH:mm"
-              )}</p>
-              <p><strong>Original Due Date:</strong> ${dayjs(
-                issue.dueDate
-              ).format("YYYY-MM-DD")}</p>
-              <p><strong>Current Escalation Level:</strong> ${
-                triggeredLevel + 1
-              }</p>
-              <p><strong>Flagged Issues:</strong></p>
-              <ul>
-                ${
-                  Array.isArray(issue.flaggedIssues) && issue.flaggedIssues.length > 0
-                    ? issue.flaggedIssues
-                        .map((flaggedIssue) => `<li>${flaggedIssue}</li>`)
-                        .join("")
-                    : "<li>No flagged issues</li>"
-                }
-              </ul>
-              <hr />
-              <p>This issue is overdue and has now triggered escalation level <strong>${
-                triggeredLevel + 1
-              }</strong>. Please take immediate action.</p>
-            </div>
-          `,
-        });
+        try {
+          // Check if the escalation has valid user data
+          const escalationLevel = escalations[triggeredLevel];
+          if (!escalationLevel || !escalationLevel.user) {
+            console.error(`No users found for escalation level ${triggeredLevel} in issue ${issue.serialNumber}`);
+            continue; // Skip this level if no user data
+          }
 
-        totalEmailsSent++; // ✅ Count the email sent
+          // Proceed if the user data exists
+          const usersRaw = Array.isArray(escalationLevel.user) ? escalationLevel.user : [escalationLevel.user];
+
+          for (const email of usersRaw) {
+            try {
+              await transporter.sendMail({
+                from: process.env.EMAIL_USERNAME,
+                to: email,
+                subject: `🚨 Escalation Alert: Issue ${issue.serialNumber}`,
+                html: `
+                  <div style="font-family: Arial, sans-serif; padding: 20px; background: #f9f9f9; border: 1px solid #ddd;">
+                    <h2 style="color: #d9534f;">⚠️ Escalation Alert</h2>
+                    <p><strong>Issue:</strong> ${issue.serialNumber}</p>
+                    <p><strong>Issue Handler:</strong> ${issue.issueHandler}</p>
+                    <p><strong>Facility:</strong> ${
+                      issue.facility?.name || "Unknown"
+                    }</p>
+                    <p><strong>Category:</strong> ${issue.category}</p>
+                    <p><strong>Assignee:</strong> ${
+                      issue.inspectionAssignee?.name || "Unassigned"
+                    }</p>
+                    <p><strong>Created:</strong> ${dayjs(issue.createdAt).format(
+                      "YYYY-MM-DD HH:mm"
+                    )}</p>
+                    <p><strong>Original Due Date:</strong> ${dayjs(
+                      issue.dueDate
+                    ).format("YYYY-MM-DD")}</p>
+                    <p><strong>Current Escalation Level:</strong> ${
+                      triggeredLevel + 1
+                    }</p>
+                    <p><strong>Flagged Issues:</strong></p>
+                    <ul>
+                      ${
+                        Array.isArray(issue.flaggedIssues) && issue.flaggedIssues.length > 0
+                          ? issue.flaggedIssues
+                              .map((flaggedIssue) => `<li>${flaggedIssue}</li>`)
+                              .join("")
+                          : "<li>No flagged issues</li>"
+                      }
+                    </ul>
+                    <hr />
+                    <p>This issue is overdue and has now triggered escalation level <strong>${
+                      triggeredLevel + 1
+                    }</strong>. Please take immediate action.</p>
+                  </div>
+                `,
+              });
+
+              totalEmailsSent++; // ✅ Count the email sent
+            } catch (emailError) {
+              console.error(`Failed to send email to ${email} for issue ${issue.serialNumber}:`, emailError);
+              // You can choose to log this email failure to a database or alert system for monitoring
+            }
+          }
+        } catch (err) {
+          console.error(`Error while processing escalation for issue ${issue.serialNumber}:`, err);
+        }
       }
 
       // Update escalation level in the Issue table
