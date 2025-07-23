@@ -73,14 +73,14 @@ export async function GET(request) {
         const isTriggered = now.isAfter(baseDate);
 
         if (isTriggered) {
-          triggeredLevel = i;
+          triggeredLevel = i - 1 ;
         } else {
           break;
         }
       }
 
       // Skip if no new escalation level
-      if (triggeredLevel > escalations.length) continue;
+      if (currentLevel >= escalations.length) continue;
 
       const usersRaw = escalations[triggeredLevel].user;
       const users = Array.isArray(usersRaw) ? usersRaw : [usersRaw];
@@ -133,7 +133,7 @@ export async function GET(request) {
       }
 
       // Update escalation level in the Issue table
-      const newLevel = triggeredLevel + 1;
+      const newLevel = currentLevel + 1;
       await supabase
         .from("Issue")
         .update({ currentEscalationLevel: newLevel })
