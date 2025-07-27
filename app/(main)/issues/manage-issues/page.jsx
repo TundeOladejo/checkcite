@@ -116,22 +116,16 @@ const Page = () => {
   );
 
   const [slaTarget, setSlaTarget] = useState({
-    taskViewDays: "00",
-    taskViewHours: "00",
-    taskViewMinutes: "15",
-    resolutionDays: "01",
+    resolutionDays: "03",
     resolutionHours: "00",
     resolutionMinutes: "00",
   });
 
-  const [reminder, setReminder] = useState({
-    taskViewDays: "00",
-    taskViewHours: "00",
-    taskViewMinutes: "10",
-    resolutionDays: "00",
-    resolutionHours: "08",
+  const fixedSla = {
+    resolutionDays: "03",
+    resolutionHours: "00",
     resolutionMinutes: "00",
-  });
+  };
 
   const loadEscalations = async () => {
     if (!selectedFacility.value) {
@@ -157,8 +151,13 @@ const Page = () => {
       if (escalationRows) {
         const data = escalationRows[0];
 
-        setSlaTarget(data.target || slaTarget);
-        setReminder(data.reminder || reminder);
+        // Force the hardcoded 3-day SLA, ignore DB
+        setSlaTarget({
+          resolutionDays: "03",
+          resolutionHours: "00",
+          resolutionMinutes: "00",
+        });
+
         setFacility(data.facility?.value || "");
 
         setRowAssignees(
@@ -296,18 +295,7 @@ const Page = () => {
       }))
     );
     setSlaTarget({
-      taskViewDays: "00",
-      taskViewHours: "00",
-      taskViewMinutes: "00",
-      resolutionDays: "00",
-      resolutionHours: "00",
-      resolutionMinutes: "00",
-    });
-    setReminder({
-      taskViewDays: "00",
-      taskViewHours: "00",
-      taskViewMinutes: "00",
-      resolutionDays: "00",
+      resolutionDays: "03",
       resolutionHours: "00",
       resolutionMinutes: "00",
     });
@@ -325,11 +313,10 @@ const Page = () => {
       const { data, error } = await supabase.from("Escalation").upsert([
         {
           facility: selectedFacility,
-          target: slaTarget,
-          reminder,
+          target: fixedSla,
           categoryData,
           id: selectedFacility.value,
-          organizationId: organizationId
+          organizationId: organizationId,
         },
       ]);
 
@@ -422,149 +409,29 @@ const Page = () => {
               </div>
               <div className="space-y-4 p-4">
                 <div className="flex items-center space-x-4 text-sm">
-                  <Label>
-                    An assignee must open and view their task within
-                  </Label>
-                  <Input
-                    type="text"
-                    className="w-10 h-10 p-2"
-                    placeholder="00"
-                    value={slaTarget.taskViewDays}
-                    onChange={(e) =>
-                      handleSlaChange("taskViewDays", e.target.value)
-                    }
-                  />
-                  <Label>day(s)</Label>
-                  <Input
-                    type="text"
-                    className="w-10 h-10 p-2"
-                    placeholder="00"
-                    value={slaTarget.taskViewHours}
-                    onChange={(e) =>
-                      handleSlaChange("taskViewHours", e.target.value)
-                    }
-                  />
-                  <Label>hour(s)</Label>
-                  <Input
-                    type="text"
-                    className="w-10 h-10 p-2"
-                    placeholder="15"
-                    value={slaTarget.taskViewMinutes}
-                    onChange={(e) =>
-                      handleSlaChange("taskViewMinutes", e.target.value)
-                    }
-                  />
-                  <Label>minute(s).</Label>
-                </div>
-                <div className="flex items-center space-x-4 text-sm">
                   <Label>Resolution must be provided within</Label>
                   <Input
                     type="text"
                     className="w-10 h-10 p-2"
-                    placeholder="01"
-                    value={slaTarget.resolutionDays}
-                    onChange={(e) =>
-                      handleSlaChange("resolutionDays", e.target.value)
-                    }
+                    placeholder="03"
+                    value="03"
+                    readOnly
                   />
                   <Label>day(s)</Label>
                   <Input
                     type="text"
                     className="w-10 h-10 p-2"
                     placeholder="00"
-                    value={slaTarget.resolutionHours}
-                    onChange={(e) =>
-                      handleSlaChange("resolutionHours", e.target.value)
-                    }
+                    value="00"
+                    readOnly
                   />
                   <Label>hour(s)</Label>
                   <Input
                     type="text"
                     className="w-10 h-10 p-2"
                     placeholder="00"
-                    value={slaTarget.resolutionMinutes}
-                    onChange={(e) =>
-                      handleSlaChange("resolutionMinutes", e.target.value)
-                    }
-                  />
-                  <Label>minute(s).</Label>
-                </div>
-              </div>
-            </div>
-            {/* Reminder section */}
-            <div className="border rounded-lg">
-              <div className="p-4 border-b">
-                <h2 className="text-xl font-bold">Send a reminder</h2>
-                <p className="mt-1 truncate text-sm md:text-md leading-5 text-gray-500">
-                  Decide when to notify users about tasks.
-                </p>
-              </div>
-              <div className="space-y-4 p-4">
-                <div className="flex items-center space-x-4 text-sm">
-                  <Label>
-                    When the SLA for opening and viewing task is within
-                  </Label>
-                  <Input
-                    type="text"
-                    className="w-10 h-10 p-2"
-                    placeholder="00"
-                    value={reminder.taskViewDays}
-                    onChange={(e) =>
-                      handleReminderChange("taskViewDays", e.target.value)
-                    }
-                  />
-                  <Label>day(s)</Label>
-                  <Input
-                    type="text"
-                    className="w-10 h-10 p-2"
-                    placeholder="00"
-                    value={reminder.taskViewHours}
-                    onChange={(e) =>
-                      handleReminderChange("taskViewHours", e.target.value)
-                    }
-                  />
-                  <Label>hour(s)</Label>
-                  <Input
-                    type="text"
-                    className="w-10 h-10 p-2"
-                    placeholder="10"
-                    value={reminder.taskViewMinutes}
-                    onChange={(e) =>
-                      handleReminderChange("taskViewMinutes", e.target.value)
-                    }
-                  />
-                  <Label>minute(s)</Label>
-                </div>
-                <div className="flex items-center space-x-4 text-sm">
-                  <Label>When the SLA for task resolution is within</Label>
-                  <Input
-                    type="text"
-                    className="w-10 h-10 p-2"
-                    placeholder="00"
-                    value={reminder.resolutionDays}
-                    onChange={(e) =>
-                      handleReminderChange("resolutionDays", e.target.value)
-                    }
-                  />
-                  <Label>day(s)</Label>
-                  <Input
-                    type="text"
-                    className="w-10 h-10 p-2"
-                    placeholder="08"
-                    value={reminder.resolutionHours}
-                    onChange={(e) =>
-                      handleReminderChange("resolutionHours", e.target.value)
-                    }
-                  />
-                  <Label>hour(s)</Label>
-                  <Input
-                    type="text"
-                    className="w-10 h-10 p-2"
-                    placeholder="00"
-                    value={reminder.resolutionMinutes}
-                    onChange={(e) =>
-                      handleReminderChange("resolutionMinutes", e.target.value)
-                    }
+                    value="00"
+                    readOnly
                   />
                   <Label>minute(s)</Label>
                 </div>

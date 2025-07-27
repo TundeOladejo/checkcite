@@ -32,8 +32,6 @@ const IssueAssignment = ({
 }) => {
   const [escalationLevels, setEscalationLevels] = useState([
     { id: 1, delay: "", user: [] },
-    { id: 2, delay: "", user: [] },
-    { id: 3, delay: "", user: [] },
   ]);
 
   const rolesHierarchy = ["inspector", "supervisor", "admin"];
@@ -93,30 +91,41 @@ const IssueAssignment = ({
       (level) => level.delay.trim() && level.user.length > 0
     );
 
-    return (
-      !areEscalationLevelsComplete
-    );
+    return !areEscalationLevelsComplete;
   };
 
   const handleSave = (categoryIndex, categoryName) => {
     setCategoryData((prevData) =>
-      prevData.map((item, index) =>
-        index === categoryIndex
-          ? {
-              ...item,
-              category: categoryName,
-              savedEntries: [
-                ...item.savedEntries,
-                {
-                  category: categoryName,
-                  user: item.selectedUser,
-                  escalations: escalationLevels,
-                },
-              ],
-              selectedUser: "",
-            }
-          : item
-      )
+      prevData.map((item, index) => {
+        if (index !== categoryIndex) return item;
+
+        const updatedEntry = {
+          category: categoryName,
+          user: item.selectedUser,
+          escalations: escalationLevels,
+        };
+
+        const entryExistsIndex = item.savedEntries.findIndex(
+          (entry) => entry.category === categoryName
+        );
+
+        let newSavedEntries;
+        if (entryExistsIndex !== -1) {
+          // Replace existing entry
+          newSavedEntries = [...item.savedEntries];
+          newSavedEntries[entryExistsIndex] = updatedEntry;
+        } else {
+          // Add new entry
+          newSavedEntries = [...item.savedEntries, updatedEntry];
+        }
+
+        return {
+          ...item,
+          category: categoryName,
+          savedEntries: newSavedEntries,
+          selectedUser: "",
+        };
+      })
     );
   };
 
@@ -134,27 +143,12 @@ const IssueAssignment = ({
               {category.label}
             </AccordionTrigger>
             <AccordionContent className="p-4">
-
               <div>
                 <div className="py-4">
                   <h2 className="text-xl font-bold">Escalations</h2>
                   <p className="mt-1 truncate text-sm md:text-md leading-5 text-gray-500">
                     Configure what happens when SLA is violated
                   </p>
-                </div>
-
-                <div className="border rounded-md p-4 mb-8">
-                  <p className="font-bold mb-2">Guideline</p>
-                  <ol className="text-sm mb-4 flex flex-col gap-2">
-                    <li>
-                      If an admin is selected on level 1, every user in
-                      subsequent levels must also be an admin.
-                    </li>
-                    <li>
-                      If a supervisor is selected on level 1, every user in
-                      subsequent levels can only be supervisors and above.
-                    </li>
-                  </ol>
                 </div>
 
                 {escalationLevels.map((level) => (
@@ -180,7 +174,7 @@ const IssueAssignment = ({
                           type="number"
                           className="w-full max-w-xs"
                           placeholder="Enter delay in days"
-                          min={1}
+                          min={0}
                           value={level.delay}
                           onChange={(e) =>
                             updateEscalationLevel(
@@ -279,7 +273,8 @@ const IssueAssignment = ({
                 Save
               </Button>
 
-              {facilityType && (<div className="my-4">
+              {facilityType && (
+                <div className="my-4">
                   <h4 className="text-lg font-semibold">Overview</h4>
                   {categoryData[index].savedEntries.map((entry, idx) => (
                     <div key={idx} className="border rounded-md p-2 mt-2">
@@ -338,7 +333,8 @@ const IssueAssignment = ({
                       </div>
                     </div>
                   ))}
-                </div>)}
+                </div>
+              )}
             </AccordionContent>
           </AccordionItem>
         ))}

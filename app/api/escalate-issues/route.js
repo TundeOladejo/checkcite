@@ -20,12 +20,38 @@ const transporter = nodemailer.createTransport({
   },
 });
 
+// Helper to generate simple .ics calendar event string
+function generateICS(issue, newDueDate) {
+  const startDate = dayjs(newDueDate).startOf("day").format("YYYYMMDD");
+  const endDate = dayjs(newDueDate)
+    .add(1, "day")
+    .startOf("day")
+    .format("YYYYMMDD");
+
+  return `BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//YourOrg//Issue Escalation//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+DTSTAMP:${dayjs().format("YYYYMMDDTHHmmss")}Z
+DTSTART;VALUE=DATE:${startDate}
+DTEND;VALUE=DATE:${endDate}
+SUMMARY:Issue Escalation - ${issue.serialNumber}
+DESCRIPTION:Escalation due date for issue ${
+    issue.serialNumber
+  }.\nPlease take necessary action before this date.
+STATUS:CONFIRMED
+SEQUENCE:0
+UID:${issue.id}@yourdomain.com
+END:VEVENT
+END:VCALENDAR`;
+}
+
 export async function GET(request) {
   try {
     const now = dayjs();
     let totalEmailsSent = 0;
 
-    // Get pending issues
     const { data: issues, error: issueError } = await supabase
       .from("Issue")
       .select("*")
@@ -33,11 +59,14 @@ export async function GET(request) {
 
     if (issueError) throw issueError;
 
-    for (const issue of issues) {
-      // ✅ Only escalate if due date was exactly one day ago
-      if (!issue.dueDate || !dayjs(issue.dueDate).isSame(now, "day")) continue;
+    for (const issue of issues || []) {
+      if (!issue.dueDate) continue;
 
-      // Get escalation config for this issue's org
+      const dueDate = dayjs(issue.dueDate);
+      const sendDate = dueDate.add(1, "day");
+
+      if (!now.isSame(sendDate, "day")) continue;
+
       const { data: escalation, error: escError } = await supabase
         .from("Escalation")
         .select("*")
@@ -47,125 +76,146 @@ export async function GET(request) {
       if (escError || !escalation || escalation.length === 0) continue;
 
       const escalationData = escalation[0];
-
       if (escalationData.facility?.value !== issue.type) continue;
 
       const escalationCategory = escalationData.categoryData;
-
-      // Match by category
-      const categoryConfig = escalationCategory.find(
+      const categoryConfig = escalationCategory?.find(
         (c) => c.category === issue.category
       );
-
-      if (!categoryConfig || !categoryConfig.savedEntries.length) continue;
+      if (!categoryConfig?.savedEntries?.[0]?.escalations?.length) continue;
 
       const escalations = categoryConfig.savedEntries[0].escalations;
-      if (!escalations || escalations.length === 0) continue;
 
-      // Determine which escalation level should trigger
-      let baseDate = dayjs(issue.dueDate);
-      let triggeredLevel = -1;
       const currentLevel = issue.currentEscalationLevel || 0;
+      const nextEscalation = escalations[currentLevel];
+      if (!nextEscalation) continue;
 
-      for (let i = currentLevel; i < escalations.length; i++) {
-        const delay = parseInt(escalations[i].delay, 10);
-        baseDate = baseDate.add(delay, "day");
-        const isTriggered = now.isAfter(baseDate);
+      let recipients = nextEscalation.user || [];
 
-        if (isTriggered) {
-          triggeredLevel = (currentLevel === 0) ? 0 : i;
+      if (recipients.length === 0) {
+        const { data: orgData, error: orgError } = await supabase
+          .from("Organization")
+          .select("groupEmail")
+          .eq("id", issue.organizationId)
+          .single();
+
+        if (orgError || !orgData?.groupEmail) {
+          recipients = ["checkcitedb@gmail.com.ng"];
         } else {
-          break; // Stop checking further levels if not triggered
+          recipients = [orgData.groupEmail];
         }
       }
 
-      // Skip if no new escalation level
-      if (currentLevel >= escalations.length) continue;
+      const isFinalLevel = currentLevel === escalations.length - 1;
+      const escalationLevelNumber = currentLevel + 1;
 
-      const usersRaw = escalations[triggeredLevel].user;
-      const users = Array.isArray(usersRaw) ? usersRaw : [usersRaw];
+      // Calculate new due date
+      let newDueDate;
+      if (isFinalLevel) {
+        newDueDate = now.add(3, "day").format("YYYY-MM-DD");
+      } else {
+        const nextDelay = parseInt(
+          escalations[currentLevel + 1]?.delay || "0",
+          10
+        );
+        newDueDate = now.add(nextDelay, "day").format("YYYY-MM-DD");
+      }
 
-      for (const email of users) {
+      const actionNote = isFinalLevel
+        ? `<p><strong>This is the final escalation level.</strong> Please resolve the issue by <strong>${newDueDate}</strong> or further actions will be taken.</p>`
+        : `<p>Please take immediate action. The next escalation will occur if the issue is not resolved by <strong>${newDueDate}</strong>.</p>`;
+
+      // Prepare CC email (person assigned to the issue)
+      const ccEmails = [];
+      if (issue.inspectionAssignee?.email) {
+        ccEmails.push(issue.inspectionAssignee.email);
+      }
+
+      const icsContent = generateICS(issue, newDueDate);
+
+      for (const email of recipients) {
         try {
-          // Check if the escalation has valid user data
-          const escalationLevel = escalations[triggeredLevel];
-          if (!escalationLevel || !escalationLevel.user) {
-            console.error(`No users found for escalation level ${triggeredLevel} in issue ${issue.serialNumber}`);
-            continue; // Skip this level if no user data
-          }
+          await transporter.sendMail({
+            from: process.env.EMAIL_USERNAME,
+            to: email,
+            cc: ccEmails.length > 0 ? ccEmails.join(",") : undefined,
+            subject: `🚨 Escalation Alert: Issue ${issue.serialNumber}`,
+            html: `
+              <div style="font-family: Arial, sans-serif; padding: 20px; background: #f9f9f9; border: 1px solid #ddd;">
+                <h2 style="color: #d9534f;">⚠️ Escalation Alert</h2>
+                <p><strong>Issue:</strong> ${issue.serialNumber}</p>
+                <p><strong>Issue Handler:</strong> ${issue.issueHandler}</p>
+                <p><strong>Facility:</strong> ${
+                  issue.facility?.name || "Unknown"
+                }</p>
+                <p><strong>Category:</strong> ${issue.category}</p>
+                <p><strong>Assignee:</strong> ${
+                  issue.inspectionAssignee?.name || "Unassigned"
+                }</p>
+                <p><strong>Created:</strong> ${dayjs(issue.createdAt).format(
+                  "YYYY-MM-DD HH:mm"
+                )}</p>
+                <p><strong>Original Due Date:</strong> ${dueDate.format(
+                  "YYYY-MM-DD"
+                )}</p>
+                <p><strong>Escalation Level:</strong> ${escalationLevelNumber}</p>
+                <p><strong>New Due Date:</strong> ${newDueDate}</p>
+                <p><strong>Flagged Issues:</strong></p>
+                <ul>
+                  ${
+                    Array.isArray(issue.flaggedIssues) &&
+                    issue.flaggedIssues.length > 0
+                      ? issue.flaggedIssues
+                          .map((flag) => `<li>${flag}</li>`)
+                          .join("")
+                      : "<li>No flagged issues</li>"
+                  }
+                </ul>
+                <hr />
+                ${actionNote}
+              </div>
+            `,
+            alternatives: [
+              {
+                contentType: "text/calendar; charset=UTF-8; method=REQUEST",
+                content: icsContent,
+              },
+            ],
+          });
 
-          // Proceed if the user data exists
-          const usersRaw = Array.isArray(escalationLevel.user) ? escalationLevel.user : [escalationLevel.user];
+          totalEmailsSent++;
 
-          for (const email of usersRaw) {
-            try {
-              await transporter.sendMail({
-                from: process.env.EMAIL_USERNAME,
-                to: email,
-                subject: `🚨 Escalation Alert: Issue ${issue.serialNumber}`,
-                html: `
-                  <div style="font-family: Arial, sans-serif; padding: 20px; background: #f9f9f9; border: 1px solid #ddd;">
-                    <h2 style="color: #d9534f;">⚠️ Escalation Alert</h2>
-                    <p><strong>Issue:</strong> ${issue.serialNumber}</p>
-                    <p><strong>Issue Handler:</strong> ${issue.issueHandler}</p>
-                    <p><strong>Facility:</strong> ${
-                      issue.facility?.name || "Unknown"
-                    }</p>
-                    <p><strong>Category:</strong> ${issue.category}</p>
-                    <p><strong>Assignee:</strong> ${
-                      issue.inspectionAssignee?.name || "Unassigned"
-                    }</p>
-                    <p><strong>Created:</strong> ${dayjs(issue.createdAt).format(
-                      "YYYY-MM-DD HH:mm"
-                    )}</p>
-                    <p><strong>Original Due Date:</strong> ${dayjs(
-                      issue.dueDate
-                    ).format("YYYY-MM-DD")}</p>
-                    <p><strong>Current Escalation Level:</strong> ${
-                      triggeredLevel + 1
-                    }</p>
-                    <p><strong>Flagged Issues:</strong></p>
-                    <ul>
-                      ${
-                        Array.isArray(issue.flaggedIssues) && issue.flaggedIssues.length > 0
-                          ? issue.flaggedIssues
-                              .map((flaggedIssue) => `<li>${flaggedIssue}</li>`)
-                              .join("")
-                          : "<li>No flagged issues</li>"
-                      }
-                    </ul>
-                    <hr />
-                    <p>This issue is overdue and has now triggered escalation level <strong>${
-                      triggeredLevel + 1
-                    }</strong>. Please take immediate action.</p>
-                  </div>
-                `,
-              });
+          // Update issue with new escalation level and due date
+          await supabase
+            .from("Issue")
+            .update({
+              currentEscalationLevel: escalationLevelNumber,
+              dueDate: newDueDate,
+            })
+            .eq("id", issue.id);
 
-              totalEmailsSent++; // ✅ Count the email sent
-            } catch (emailError) {
-              console.error(`Failed to send email to ${email} for issue ${issue.serialNumber}:`, emailError);
-              // You can choose to log this email failure to a database or alert system for monitoring
-            }
-          }
-        } catch (err) {
-          console.error(`Error while processing escalation for issue ${issue.serialNumber}:`, err);
+          console.log(
+            `Escalation email sent for issue ${issue.serialNumber} to ${email}, updated level to ${escalationLevelNumber} and due date to ${newDueDate}`
+          );
+
+          break; // Only send one email per issue per run
+        } catch (error) {
+          console.error(
+            `Failed sending email to ${email} for issue ${issue.serialNumber}:`,
+            error
+          );
         }
       }
-
-      // Update escalation level in the Issue table
-      const newLevel = currentLevel + 1;
-      await supabase
-        .from("Issue")
-        .update({ currentEscalationLevel: newLevel })
-        .eq("id", issue.id);
     }
 
-    return NextResponse.json({ message: "Escalation check complete." });
+    return NextResponse.json({
+      message: "Escalation check complete.",
+      totalEmailsSent,
+    });
   } catch (err) {
     console.error("[Escalation Error]", err);
     return NextResponse.json(
-      { error: "Internal Server Error", details: err.message },
+      { error: "Internal Server Error", details: err.message || String(err) },
       { status: 500 }
     );
   }

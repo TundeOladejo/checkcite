@@ -474,10 +474,33 @@ const InspectionContent = () => {
         const resolutionHours = parseInt(target.resolutionHours || 0, 10);
         const resolutionMinutes = parseInt(target.resolutionMinutes || 0, 10);
 
+        // Add delay from first escalation level (if exists)
+        let delayDays = 0;
+
+        const category = inspectionDetails.category;
+        const categoryData = escalation.categoryData.find(
+          (item) => item.category === category
+        );
+
+        if (categoryData && categoryData.savedEntries.length > 0) {
+          const firstSavedEntry = categoryData.savedEntries[0];
+
+          if (
+            firstSavedEntry.escalations &&
+            firstSavedEntry.escalations.length > 0
+          ) {
+            const firstEscalation = firstSavedEntry.escalations[0];
+            delayDays = parseInt(firstEscalation.delay || "0", 10);
+          }
+        }
+
+        // Combine base + delay
+        const totalDays = resolutionDays + delayDays;
+
         const baseDueDate = new Date();
         dueDate = new Date(
           baseDueDate.getTime() +
-            resolutionDays * 24 * 60 * 60 * 1000 +
+            totalDays * 24 * 60 * 60 * 1000 +
             resolutionHours * 60 * 60 * 1000 +
             resolutionMinutes * 60 * 1000
         );
@@ -494,8 +517,6 @@ const InspectionContent = () => {
           // const matchedIssues = flaggedIssues.filter((issue) =>
           //   escalation.questions.includes(issue.question)
           // );
-
-          console.log("matchedIssues", matchedIssues);
 
           return matchedIssues.length > 0
             ? {
@@ -529,8 +550,6 @@ const InspectionContent = () => {
             isReassigned: "no",
             inspectionAssignee: inspectionDetails.assignee,
           });
-
-          console.log("issuesToCreate", issuesToCreate);
         });
       }
 
