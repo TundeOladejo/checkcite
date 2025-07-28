@@ -127,8 +127,8 @@ export async function GET(request) {
 
       // Prepare CC email (person assigned to the issue)
       const ccEmails = [];
-      if (issue.inspectionAssignee?.email) {
-        ccEmails.push(issue.inspectionAssignee.email);
+      if (issue.inspectionAssignee?.name) {
+        ccEmails.push(issue.inspectionAssignee.name);
       }
 
       const icsContent = generateICS(issue, newDueDate);
