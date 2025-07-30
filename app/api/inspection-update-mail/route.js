@@ -95,28 +95,6 @@ export async function POST(req) {
             </div>
 
             <div
-                style="background-color: #ffffff; margin-top: 20px; padding: 1px 15px; border-radius: 10px; font-size: 12px; text-align: center;">
-                <p>Coming soon!</p>
-                <table style="width: 100%; padding-bottom: 10px; border-spacing: 5px;">
-                    <tr>
-                        <td style="width: 50%; font-size: 10px; background-color: black; color: white; border-radius: 10px; padding: 10px; text-align: center;">
-                            <img src="${
-                              process.env.IMAGE_URL
-                            }/appStore.png" width="32" height="29" alt="app store logo" style="display: block; margin: 0 auto;">
-                            <p>Download on the <br> <strong>App Store</strong></p>
-                        </td>
-                        <td style="width: 50%; font-size: 10px; background-color: black; color: white; border-radius: 10px; padding: 10px; text-align: center;">
-                            <img src="${
-                              process.env.IMAGE_URL
-                            }/googlePlay.png" width="32" height="29" alt="google play logo" style="display: block; margin: 0 auto;">
-                            <p>Available on <br> <strong>Google Play</strong></p>
-                        </td>
-                    </tr>
-                </table>
-
-            </div>
-
-            <div
                 style="margin-top:10px; padding: 20px; display: block; color: #231F20; justify-content: center; text-align: center; font-size: 11px;">
                 <p>You are getting this message because you
                     have signed up on CheckCITE.</p>
